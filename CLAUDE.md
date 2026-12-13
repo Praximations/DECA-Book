@@ -43,7 +43,9 @@ A DECA Business Operations Research written entry (2026–27 topic: customer loy
 
 ## Conventions
 - Change colors, fonts and spacing only in `src/styles/tokens.css`. Don't hard-code hex values in pages.
-- Each page is a `<section class="page body">` in its own file. Filenames set the order.
+- Each page is a `<section class="page body">` in its own file. Filenames set the order. The page allocation is in
+  `docs/page-plan.md` (no appendix; Budget and Bibliography share page 20). A section's first page opens with a
+  `.section-head`; continuation pages open with a `.running-head`.
 - Subsection `<h2>`s start with the outline letter (`A. …`) so the table of contents can find their page.
 - Reuse the classes in `components.css` (`card`, `stat`, `callout`, `grid-2/3/4`, `table.data`, `figure.chart`). Add new components there, not inline.
 - Charts: `<figure class="chart" data-chart="name" data-height="2">` with data in `src/charts/name.json`.

@@ -3,6 +3,26 @@
 
 /* Section header: eyebrow number + title */
 .section-head { display: flex; flex-direction: column; gap: 6px; }
+.section-head .rule { width: 30px; height: 1px; background: var(--color-gold); margin-top: 10px; }
+
+/* Subsection title: the outline letter in gold, as on the contents page */
+h2 .letter { color: var(--color-gold-deep); }
+
+/* Running head on a page that continues a section: section at left, what continues at right */
+.running-head {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 16px;
+  padding-bottom: 8px; border-bottom: 1px solid var(--color-line);
+}
+.rh-section {
+  font-family: var(--font-display); font-size: 9pt; font-weight: 500;
+  letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--color-gold-deep);
+}
+.rh-sub { font-family: var(--font-display); font-style: italic; font-size: 10.5pt; color: var(--color-muted); }
+
+/* Several titled parts sharing one page evenly, and a page split in two halves */
+.spread { flex: 1; display: flex; flex-direction: column; }
+.spread > * { flex: 1; }
+.half { flex: 1; display: flex; flex-direction: column; gap: var(--gap); min-height: 0; }
 .eyebrow {
   font-family: var(--font-display);
   font-size: 9pt;

@@ -23,8 +23,7 @@
     "IV. Findings and Conclusions of the Study",
     "V. Proposed Strategic Plan",
     "VI. Proposed Budget",
-    "VII. Bibliography",
-    "VIII. Appendix"
+    "VII. Bibliography"
   ],
   "fonts": [
     {
@@ -115,11 +114,6 @@
       "section": "VII",
       "title": "Bibliography",
       "desc": "Sources of information used in the written document"
-    },
-    {
-      "section": "VIII",
-      "title": "Appendix",
-      "desc": "Supporting exhibits: survey instrument, interview guide and data tables"
     }
   ]
 }
