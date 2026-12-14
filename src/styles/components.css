@@ -109,7 +109,54 @@ figure.chart figcaption { font-size: var(--size-caption); color: var(--color-mut
 /* Images */
 .photo { width: 100%; object-fit: cover; border-radius: var(--radius); display: block; }
 
-/* Title page: see cover.css */
+/* Photo sizes and shapes (the studio's photo toolbar sets these). Shapes stay ones the
+   PowerPoint export can bake: one corner radius for every corner, or a polygon in % */
+.photo.square { border-radius: 0; }
+.photo.circle { border-radius: 50%; aspect-ratio: 1 / 1; width: auto; max-width: 100%; height: 2.4in; align-self: center; }
+.photo.cut { border-radius: 0; clip-path: polygon(0 0, 86% 0, 100% 14%, 100% 100%, 14% 100%, 0 86%); }
+.photo.contain { object-fit: contain; border-radius: 0; }
+.photo.h-s  { height: 1.6in; }
+.photo.h-m  { height: 2.4in; }
+.photo.h-l  { height: 3.4in; }
+.photo.h-xl { height: 4.6in; }
+
+/* Text pieces */
+.quote {
+  font-family: var(--font-display); font-style: italic; font-size: 15pt; line-height: 1.3;
+  color: var(--color-ink); border-left: 2px solid var(--color-gold); padding-left: 14px;
+}
+.note { font-family: var(--font-hand); font-size: 15pt; line-height: 1.2; color: var(--color-gold-deep); }
+.divider { height: 1px; background: var(--color-line); flex: none; }
+
+/* Text colour, from the palette */
+.tc-ink    { color: var(--color-ink); }
+.tc-soft   { color: var(--color-ink-soft); }
+.tc-muted  { color: var(--color-muted); }
+.tc-gold   { color: var(--color-gold-deep); }
+.tc-wheat  { color: var(--tone-wheat-deep); }
+.tc-olive  { color: var(--tone-olive-deep); }
+.tc-clay   { color: var(--tone-clay-deep); }
+.tc-sage   { color: var(--tone-sage-deep); }
+.tc-cream  { color: var(--tone-cream-deep); }
+.tc-white  { color: var(--color-on-dark); }
+
+/* Text alignment */
+.ta-center { text-align: center; }
+.ta-right  { text-align: right; }
+
+/* Fills for pages, cards and panels (after .card so they win over its default fill) */
+.bg-white { background: var(--color-surface); }
+.bg-paper { background: var(--color-paper); }
+.bg-linen { background: var(--color-surface-2); }
+.bg-sand  { background: var(--color-sand); }
+.bg-wash  { background: var(--color-gold-wash); }
+.bg-wheat { background: var(--tone-wheat-paper); }
+.bg-olive { background: var(--tone-olive-paper); }
+.bg-clay  { background: var(--tone-clay-paper); }
+.bg-sage  { background: var(--tone-sage-paper); }
+.bg-cream { background: var(--tone-cream-paper); }
+
+/* Title page: see front.css */
 
 /* Placeholder marker for pages not yet written (lint warns on these) */
 .todo {

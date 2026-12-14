@@ -9,21 +9,22 @@ The written entry is built from code: every page is an HTML file and every color
 | `dist/Blis-Farms-DECA-Book-Canva-Kit.zip` | The PowerPoint plus every photo, the logo, the fonts and a reference image of each page, with import steps |
 | `dist/preview/*.png` | Quick page images for review |
 
-## Studio: edit the book like a simple Canva, next to VS Code
+## Studio: edit the book like Canva
 
 ```bash
 npm run studio
 ```
 
-Then open http://localhost:4321 (in a browser, or inside VS Code with the **Live Preview** extension's "Open Browser" view). You get:
+Then open http://localhost:4321 in a browser (or inside VS Code: **Terminal → Run Task → DECA Book: Studio**, then the **Live Preview** extension's "Open Browser" view).
 
-- **Live preview.** Save a file in VS Code and the page refreshes; drag the window to zoom.
-- **Click to edit.** Click anything on a page to select it. Double-click text to edit it in place (Enter saves, Esc cancels); the change is written straight into `src/pages/*.html`. Click a photo to replace it with any image from `src/assets/images/raw`. "Open in VS Code" jumps to the element's source line.
-- **Brand kit.** Every colour, font and size from `tokens.css`, with colour pickers and live preview.
-- **Book details.** The title-page facts from `book.config.json`.
-- **Export.** Buttons for the PDF, PowerPoint + Canva kit, a condensed PDF and the penalty check, with the log and the file sizes.
+- **Canvas.** The pages stacked as in Canva, each with a page bar to move, duplicate, delete or add a page. Zoom with the slider or Ctrl + scroll; grid view shows every page at once. The strip at the bottom shows thumbnails: click one to jump to it, drag it to reorder the pages.
+- **Select and edit.** A click selects the outer group and the next click goes inside it (Ctrl + click goes straight to the innermost element). Double-click text to type on the page; Enter or Esc finishes. The floating bar over a selection moves it up or down, duplicates or deletes it, and its handle drags it anywhere, even onto another page.
+- **Toolbar.** It changes with what you select: text style, bold and italic, brand colours and alignment for text; replace, shape (rounded, square, circle, cut corners), size and alt text for photos; data, type and size for charts; fills for cards, panels and whole pages.
+- **Panels on the left.** Text, Elements (cards, numbers, layouts, tables), Photos (upload, or drop photos from your computer straight onto a page), Charts (add one, then edit its numbers in a table), Pages, Brand kit (every colour, font and size in `tokens.css`), Book details (`book.config.json`) and Advanced (classes, inline style, the source line and "Open in VS Code"). Panel items are drawn with the book's own CSS: click one to add it after the selection, or drag it to the exact spot.
+- **Undo and redo** for every change (Ctrl + Z, Ctrl + Shift + Z). Uploaded photos stay in `src/assets/images/raw`.
+- **Check and Download.** The penalty-point check, the PDF, the compact PDF and the PowerPoint + Canva kit, with the log and links to the files. Body pages over the limit and text running past the bottom margin are flagged on the page as you work.
 
-Text that comes from `book.config.json` (the `{{placeholders}}`) is edited under Book details, and generated parts (page numbers, the contents rows, charts) are edited in their data, not on the page. VS Code: **Terminal → Run Task → DECA Book: Studio** starts it.
+Everything is written straight back into the same files you edit in VS Code (`src/pages`, `src/charts`, `tokens.css`, `book.config.json`), using the classes in `components.css`, and saving a file in VS Code refreshes the studio. Text that comes from `book.config.json` (the `{{placeholders}}`) is edited under Book details; generated parts (page numbers, the contents rows, charts) are edited in their data, not on the page.
 
 ## Commands
 
@@ -38,7 +39,7 @@ npm run preview      # PNG of every page (npm run preview -- 3 4 renders only sh
 npm run check        # penalty-point checklist + layout lint
 ```
 
-Playwright/Chromium is preinstalled in the Claude Code cloud environment. To run it on your own computer, install it with `npm i -D playwright` and then `npx playwright install chromium`.
+Playwright/Chromium is preinstalled in the Claude Code cloud environment. On your own computer (Windows, macOS or Linux), `npm install` brings in Playwright; then run `npx playwright install chromium` once to download its browser. Every command above works in any shell, Windows cmd and PowerShell included.
 
 ## Where things live
 

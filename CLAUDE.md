@@ -28,9 +28,14 @@ A DECA Business Operations Research written entry (2026–27 topic: customer loy
   `src/assets/images/raw/`. Where no photo fits, use a labelled placeholder.
 
 ## Studio and file size
-- `npm run studio` serves a local editor (http://localhost:4321): live preview, click-to-edit text, photo swap,
-  brand kit, book details, export buttons. It writes back into `src/pages`, `tokens.css` and `book.config.json`
-  (scripts/studio.mjs + studio/index.html). Elements the runtime generates carry `data-generated` and are not editable there.
+- `npm run studio` serves a Canva-style editor (http://localhost:4321): pages canvas with thumbnails, contextual
+  toolbar, panels (text, elements, photos, charts, pages, brand kit, details), drag and drop, undo/redo, exports.
+  The server (`scripts/studio.mjs`) is the only part that writes: `src/pages`, `src/charts`, `tokens.css`,
+  `book.config.json` and uploads into `src/assets/images/raw`. The browser side is `studio/` (`studio.js`, and
+  `library.js` for what the panels add). Elements the runtime generates carry `data-generated` and are not editable there.
+- What the studio adds uses classes from `components.css`, never inline styles: text colour `tc-*`, alignment `ta-*`,
+  fills `bg-*` (pages, cards, panels), photo `square/circle/cut/contain` and `h-s/m/l/xl`, plus `quote`, `note`, `divider`.
+  If you add a snippet to `studio/library.js`, keep it to those classes so it exports to PDF, PowerPoint and Canva.
 - Keep the PDF light: photos go through `optimize-images.mjs` (2400 px max). `npm run condense` makes a 1600 px copy.
   Don't add heavy decoration (big textures, many full-page photos) that would bloat the PDF.
 
