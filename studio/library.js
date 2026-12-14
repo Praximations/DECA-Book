@@ -48,6 +48,10 @@ export const ICONS = {
   chevron: svg('<path d="M6 9l6 6 6-6"/>'),
   more: svg('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'),
   warn: svg('<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h0"/>'),
+  layers: svg('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'),
+  search: svg('<circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/>'),
+  spacing: svg('<path d="M4 4h16M4 20h16M12 8v8M9 11l3-3 3 3M9 13l3 3 3-3"/>'),
+  columns: svg('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/>'),
   file: svg('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>'),
 };
 export const icon = (name) => ICONS[name] || '';
@@ -83,15 +87,36 @@ export const ELEMENTS = [
       { label: 'Gold card', html: '<div class="card brand">\n  <h3>Card title</h3>\n  <p>Short supporting text.</p>\n</div>' },
       { label: 'Olive card', html: '<div class="card bg-olive">\n  <h3 class="tc-olive">Card title</h3>\n  <p>Short supporting text.</p>\n</div>' },
       { label: 'Clay card', html: '<div class="card bg-clay">\n  <h3 class="tc-clay">Card title</h3>\n  <p>Short supporting text.</p>\n</div>' },
+      { label: 'Recommendation', html: '<div class="callout">\n  <span class="tag">Recommendation</span>\n  <p>What Blis Farms should do, and the finding it rests on.</p>\n</div>' },
+      { label: 'Quote card', html: '<div class="card bg-paper">\n  <p class="quote">“A sentence a customer said that sums up the finding.”</p>\n  <p class="caption">Survey respondent, age 34</p>\n</div>' },
       { label: 'Key insight', html: '<div class="callout">\n  <span class="tag">Key insight</span>\n  <p>The one thing the reader should take from this page.</p>\n</div>' },
     ],
   },
   {
     group: 'Numbers',
     items: [
+      { label: 'ROI summary', wide: true, html: '<div class="grid-3">\n  <div class="card">\n    <div class="stat">\n      <span class="value">$4,800</span>\n      <span class="label">Investment</span>\n    </div>\n  </div>\n  <div class="card">\n    <div class="stat">\n      <span class="value">$11,200</span>\n      <span class="label">Expected return in year one</span>\n    </div>\n  </div>\n  <div class="card brand">\n    <div class="stat">\n      <span class="value">133%</span>\n      <span class="label">Return on investment</span>\n    </div>\n  </div>\n</div>' },
       { label: 'Big number', html: '<div class="stat">\n  <span class="value">68%</span>\n  <span class="label">Describe what this number measures</span>\n</div>' },
       { label: 'Number card', html: '<div class="card">\n  <div class="stat">\n    <span class="value">68%</span>\n    <span class="label">Describe what this number measures</span>\n  </div>\n</div>' },
       { label: 'Three numbers', wide: true, html: '<div class="grid-3">\n  <div class="card">\n    <div class="stat">\n      <span class="value">68%</span>\n      <span class="label">First measure</span>\n    </div>\n  </div>\n  <div class="card">\n    <div class="stat">\n      <span class="value">3.4×</span>\n      <span class="label">Second measure</span>\n    </div>\n  </div>\n  <div class="card dark">\n    <div class="stat">\n      <span class="value">$12k</span>\n      <span class="label">Third measure</span>\n    </div>\n  </div>\n</div>' },
+    ],
+  },
+  {
+    group: 'Plans and timelines',
+    items: [
+      { label: 'Timeline', wide: true, html: '<div class="timeline">\n  <div class="tl-rail"></div>\n  <div class="tl-step">\n    <span class="tl-dot"></span>\n    <span class="tl-when">Month 1</span>\n    <h3>Plan</h3>\n    <p class="small">What happens first.</p>\n  </div>\n  <div class="tl-step">\n    <span class="tl-dot"></span>\n    <span class="tl-when">Month 2</span>\n    <h3>Launch</h3>\n    <p class="small">What happens next.</p>\n  </div>\n  <div class="tl-step">\n    <span class="tl-dot"></span>\n    <span class="tl-when">Month 4</span>\n    <h3>Review</h3>\n    <p class="small">What is checked.</p>\n  </div>\n  <div class="tl-step">\n    <span class="tl-dot"></span>\n    <span class="tl-when">Month 6</span>\n    <h3>Grow</h3>\n    <p class="small">What comes after.</p>\n  </div>\n</div>' },
+      { label: 'Numbered steps', html: '<div class="steps">\n  <div class="step">\n    <span class="step-num">1</span>\n    <div class="step-body">\n      <h3>First step</h3>\n      <p class="small">What happens and who does it.</p>\n    </div>\n  </div>\n  <div class="step">\n    <span class="step-num">2</span>\n    <div class="step-body">\n      <h3>Second step</h3>\n      <p class="small">What happens and who does it.</p>\n    </div>\n  </div>\n  <div class="step">\n    <span class="step-num">3</span>\n    <div class="step-body">\n      <h3>Third step</h3>\n      <p class="small">What happens and who does it.</p>\n    </div>\n  </div>\n</div>' },
+      { label: 'Gantt chart', wide: true, html: '<table class="data gantt">\n  <thead>\n    <tr><th>Activity</th><th>Jan</th><th>Feb</th><th>Mar</th><th>Apr</th><th>May</th><th>Jun</th></tr>\n  </thead>\n  <tbody>\n    <tr><td>Plan the program</td><td class="on"></td><td class="on"></td><td></td><td></td><td></td><td></td></tr>\n    <tr><td>Launch</td><td></td><td></td><td class="key">★</td><td></td><td></td><td></td></tr>\n    <tr><td>Run and promote</td><td></td><td></td><td class="on"></td><td class="on"></td><td class="on"></td><td></td></tr>\n    <tr><td>Measure results</td><td></td><td></td><td></td><td></td><td class="on"></td><td class="key">★</td></tr>\n  </tbody>\n</table>' },
+      { label: 'Objective card', html: '<div class="card">\n  <span class="eyebrow">Objective 1</span>\n  <h3>Raise repeat purchases by 15%</h3>\n  <p class="small">Measured by the share of customers who order again within 90 days.</p>\n</div>' },
+    ],
+  },
+  {
+    group: 'Research',
+    items: [
+      { label: 'Method card', html: '<div class="card">\n  <span class="eyebrow">Survey</span>\n  <h3>Customer survey</h3>\n  <p class="small">Who was asked, how many responded, and when it ran.</p>\n</div>' },
+      { label: 'Persona', wide: true, html: '<div class="card">\n  <div class="row">\n    <img class="photo circle h-xs" src="assets/images/booklet-lady.jpg" alt="Customer persona">\n    <div class="col">\n      <span class="eyebrow">Persona</span>\n      <h3>The loyal home cook</h3>\n      <p class="small">Who they are, what they buy, and why they come back.</p>\n    </div>\n  </div>\n</div>' },
+      { label: 'SWOT', wide: true, html: '<div class="grid-2">\n  <div class="card bg-sage">\n    <span class="eyebrow tc-sage">Strengths</span>\n    <p class="small">What Blis Farms does well.</p>\n  </div>\n  <div class="card bg-clay">\n    <span class="eyebrow tc-clay">Weaknesses</span>\n    <p class="small">Where it falls short.</p>\n  </div>\n  <div class="card bg-cream">\n    <span class="eyebrow tc-cream">Opportunities</span>\n    <p class="small">Openings in the market.</p>\n  </div>\n  <div class="card bg-wheat">\n    <span class="eyebrow tc-wheat">Threats</span>\n    <p class="small">What could get in the way.</p>\n  </div>\n</div>' },
+      { label: 'Before and after', wide: true, html: '<div class="grid-2">\n  <div class="card">\n    <span class="eyebrow">Today</span>\n    <h3>How it works now</h3>\n    <p class="small">The current situation.</p>\n  </div>\n  <div class="card brand">\n    <span class="eyebrow tc-white">With the plan</span>\n    <h3>How it will work</h3>\n    <p class="small">The improved situation.</p>\n  </div>\n</div>' },
     ],
   },
   {
@@ -101,6 +126,8 @@ export const ELEMENTS = [
       { label: 'Three columns', wide: true, html: '<div class="grid-3">\n  <div class="col">\n    <h3>First</h3>\n    <p>Short text.</p>\n  </div>\n  <div class="col">\n    <h3>Second</h3>\n    <p>Short text.</p>\n  </div>\n  <div class="col">\n    <h3>Third</h3>\n    <p>Short text.</p>\n  </div>\n</div>' },
       { label: 'Photo and text', wide: true, html: '<div class="grid-2">\n  <img class="photo h-m" src="assets/images/about-olive-oil.jpg" alt="Blis Farms olive oil">\n  <div class="col">\n    <h3>Heading</h3>\n    <p>Text that sits beside the photo.</p>\n  </div>\n</div>' },
       { label: 'Text and photo', wide: true, html: '<div class="grid-2">\n  <div class="col">\n    <h3>Heading</h3>\n    <p>Text that sits beside the photo.</p>\n  </div>\n  <img class="photo h-m" src="assets/images/rocky-olive-trees.jpg" alt="Olive trees on a rocky hillside">\n</div>' },
+      { label: 'Photo with caption', html: '<figure class="stack">\n  <img class="photo h-m" src="assets/images/closeup-hands-looking-at-olives.jpg" alt="Hands sorting olives">\n  <figcaption class="caption">Caption: what the photo shows</figcaption>\n</figure>' },
+      { label: 'Two photos', wide: true, html: '<div class="grid-2">\n  <img class="photo h-s" src="assets/images/aerial-view-of-olive-grove.jpg" alt="Aerial view of an olive grove">\n  <img class="photo h-s" src="assets/images/about-lemons.jpg" alt="Lemons on the tree">\n</div>' },
       { label: 'Four cards', wide: true, html: '<div class="grid-4">\n  <div class="card">\n    <h3>One</h3>\n    <p class="small">Short text.</p>\n  </div>\n  <div class="card">\n    <h3>Two</h3>\n    <p class="small">Short text.</p>\n  </div>\n  <div class="card">\n    <h3>Three</h3>\n    <p class="small">Short text.</p>\n  </div>\n  <div class="card">\n    <h3>Four</h3>\n    <p class="small">Short text.</p>\n  </div>\n</div>' },
     ],
   },
@@ -109,6 +136,14 @@ export const ELEMENTS = [
     items: [
       { label: 'Table', wide: true, html: '<table class="data">\n  <thead>\n    <tr><th>Item</th><th>Detail</th><th class="num">Value</th></tr>\n  </thead>\n  <tbody>\n    <tr><td>First row</td><td>Description</td><td class="num">0</td></tr>\n    <tr><td>Second row</td><td>Description</td><td class="num">0</td></tr>\n    <tr><td>Third row</td><td>Description</td><td class="num">0</td></tr>\n  </tbody>\n</table>' },
       { label: 'Budget table', wide: true, html: '<table class="data">\n  <thead>\n    <tr><th>Item</th><th>What it pays for</th><th class="num">Cost</th></tr>\n  </thead>\n  <tbody>\n    <tr><td>Item one</td><td>Description</td><td class="num">$0</td></tr>\n    <tr><td>Item two</td><td>Description</td><td class="num">$0</td></tr>\n    <tr class="total"><td>Total</td><td></td><td class="num">$0</td></tr>\n  </tbody>\n</table>' },
+      { label: 'KPI table', wide: true, html: '<table class="data">\n  <thead>\n    <tr><th>KPI</th><th class="num">Baseline</th><th class="num">Target</th><th>How it is measured</th></tr>\n  </thead>\n  <tbody>\n    <tr><td>Repeat purchase rate</td><td class="num">0%</td><td class="num">0%</td><td>Order history</td></tr>\n    <tr><td>Loyalty sign-ups</td><td class="num">0</td><td class="num">0</td><td>Program records</td></tr>\n    <tr><td>Customer satisfaction</td><td class="num">0</td><td class="num">0</td><td>Follow-up survey</td></tr>\n  </tbody>\n</table>' },
+    ],
+  },
+  {
+    group: 'Lists',
+    items: [
+      { label: 'Diamond list', html: '<div class="checks">\n  <div class="check">\n    <span class="mark"></span>\n    <p>First point</p>\n  </div>\n  <div class="check">\n    <span class="mark"></span>\n    <p>Second point</p>\n  </div>\n  <div class="check">\n    <span class="mark"></span>\n    <p>Third point</p>\n  </div>\n</div>' },
+      { label: 'Bibliography', wide: true, html: '<div class="biblio">\n  <p>Author, A. (2026). <em>Title of the work</em>. Publisher. https://example.com</p>\n  <p>Organization Name. (2025, May 4). Title of the web page. <em>Site Name</em>. https://example.com</p>\n</div>' },
     ],
   },
   {
@@ -174,6 +209,40 @@ export const PHOTO_SIZES = [
   { label: 'Large (3.4 in)', cls: 'h-l' },
   { label: 'Extra large (4.6 in)', cls: 'h-xl' },
 ];
+export const SPACE_ABOVE = [
+  { label: 'Normal', cls: '' },
+  { label: 'A little more', cls: 'mt-s' },
+  { label: 'More', cls: 'mt-m' },
+  { label: 'Much more', cls: 'mt-l' },
+  { label: 'Push to the bottom', cls: 'push-down' },
+];
+export const SPACE_INSIDE = [
+  { label: 'Normal', cls: '' },
+  { label: 'None', cls: 'gap-0' },
+  { label: 'Tight', cls: 'gap-s' },
+  { label: 'Loose', cls: 'gap-l' },
+];
+export const GRID_COUNTS = [
+  { label: '2 columns', cls: 'grid-2' },
+  { label: '3 columns', cls: 'grid-3' },
+  { label: '4 columns', cls: 'grid-4' },
+];
+export const GRID_RATIOS = {
+  'grid-2': [
+    { label: 'Equal', cls: '' },
+    { label: 'Wide left (2 : 1)', cls: 'cols-21' },
+    { label: 'Wide right (1 : 2)', cls: 'cols-12' },
+    { label: 'Slightly wide left (3 : 2)', cls: 'cols-32' },
+    { label: 'Slightly wide right (2 : 3)', cls: 'cols-23' },
+  ],
+  'grid-3': [
+    { label: 'Equal', cls: '' },
+    { label: 'Wide first', cls: 'cols-211' },
+    { label: 'Wide middle', cls: 'cols-121' },
+    { label: 'Wide last', cls: 'cols-112' },
+  ],
+  'grid-4': [{ label: 'Equal', cls: '' }],
+};
 export const CHART_SIZES = [
   { label: 'Small', value: '1.6' },
   { label: 'Medium', value: '2.2' },
@@ -201,7 +270,10 @@ export function nameOf(el) {
     ['grid-2', 'Two columns'], ['grid-3', 'Three columns'], ['grid-4', 'Four columns'], ['col', 'Column'], ['row', 'Row'], ['half', 'Half page'], ['spread', 'Spread'],
     ['dash', 'Gold rule'], ['divider', 'Divider'], ['rule', 'Rule'], ['todo', 'Placeholder'], ['quote', 'Pull quote'], ['note', 'Handwritten note'],
     ['eyebrow', 'Label'], ['caption', 'Caption'], ['small', 'Small text'], ['value', 'Number'], ['label', 'Number label'], ['tag', 'Tag'], ['corner', 'Photo corner'],
-    ['rh-section', 'Section name'], ['rh-sub', 'Continued note'], ['stack', 'Stack']];
+    ['rh-section', 'Section name'], ['rh-sub', 'Continued note'], ['stack', 'Stack'],
+    ['timeline', 'Timeline'], ['tl-step', 'Timeline step'], ['tl-rail', 'Timeline line'], ['tl-dot', 'Timeline dot'], ['tl-when', 'Date label'],
+    ['steps', 'Numbered steps'], ['step', 'Step'], ['step-num', 'Step number'], ['step-body', 'Step text'], ['gantt', 'Gantt chart'],
+    ['checks', 'Diamond list'], ['check', 'List point'], ['mark', 'Diamond'], ['biblio', 'Bibliography']];
   for (const [k, v] of named) if (c.contains(k)) return v;
   if (t === 'p') return 'Paragraph';
   if (t === 'figure') return 'Figure';

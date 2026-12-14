@@ -4,7 +4,7 @@
 // file and the child-element indices from the page's <section>.
 import {
   icon, TEXT_STYLES, STYLE_CLASSES, LIST_HTML, ELEMENTS, CHART_INFO, TEXT_COLORS, FILLS, CARD_FILLS,
-  PHOTO_SHAPES, PHOTO_SIZES, CHART_SIZES, nameOf,
+  PHOTO_SHAPES, PHOTO_SIZES, CHART_SIZES, SPACE_ABOVE, SPACE_INSIDE, GRID_COUNTS, GRID_RATIOS, nameOf,
 } from './library.js';
 
 /* =====================================================================
@@ -188,7 +188,8 @@ async function reloadCanvas() {
   trackPage(true);
   updateBadge();
   updateZoomUI();
-  if (panel === 'pages') renderPanel();
+  if (panel === 'pages' || panel === 'layers') renderPanel();
+  if (panel === 'find' && findState.q.trim()) runFind(); else highlightFind();
 }
 async function reloadAll() {
   if (editing) { reloadPending = true; return; }
@@ -209,6 +210,8 @@ const PREVIEW_CSS = `
   .studio-bar b { color: #1d2126; font-weight: 600; margin-right: 4px; }
   .studio-bar .t { flex: 1; overflow: hidden; text-overflow: ellipsis; }
   .studio-bar .warn { color: #d93a3a; font-weight: 600; margin-right: 6px; }
+  .studio-bar .wc { color: #959ba5; margin: 0 6px; font-size: 12px; }
+  ::highlight(studio-find) { background: rgba(186, 149, 97, .45); color: inherit; }
   .studio-bar button { all: unset; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; cursor: pointer; color: #646b75; }
   .studio-bar button:hover { background: rgba(16,24,40,.07); color: #1d2126; }
   .studio-bar button svg { width: 16px; height: 16px; display: block; }
@@ -216,7 +219,7 @@ const PREVIEW_CSS = `
   body.studio-grid { display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 30px 70px; padding: 40px 50px 200px; }
   body.studio-grid .studio-p { margin: 0; padding-top: 90px; cursor: pointer; }
   body.studio-grid .studio-bar { height: 80px; font-size: 44px; }
-  body.studio-grid .studio-bar button, body.studio-grid .studio-bar .t { display: none; }
+  body.studio-grid .studio-bar button, body.studio-grid .studio-bar .t, body.studio-grid .studio-bar .wc { display: none; }
   body.studio-grid .studio-p.current .page { outline: 16px solid #7b61ff; }
   [contenteditable] { outline: none; cursor: text; caret-color: #7b61ff; -webkit-user-drag: none; }
   img { -webkit-user-drag: none; }
@@ -233,8 +236,15 @@ function pageFacts(page) {
   const file = page.dataset.file;
   const num = page.dataset.pageNumber ? +page.dataset.pageNumber : null;
   const label = num ? `Page ${num}` : page.classList.contains('cover') ? 'Title page' : page.querySelector('[data-toc-target]') ? 'Table of contents' : 'Front page';
-  return { file, num, label, section, sub: h2 ? h2.textContent.trim().replace(/\s+/g, ' ') : '', front: !num, overflow: overflows(page) };
+  return { file, num, label, section, sub: h2 ? h2.textContent.trim().replace(/\s+/g, ' ') : '', front: !num, overflow: overflows(page), words: wordCount(page) };
 }
+/** Words a reader sees on the page: not the footer, chart labels or other generated parts. */
+function wordCount(page) {
+  const c = page.cloneNode(true);
+  c.querySelectorAll('.page-footer, [data-generated], svg, script, style').forEach((n) => n.remove());
+  return c.textContent.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+}
+const wordsLabel = (n) => `${n.toLocaleString()} word${n === 1 ? '' : 's'}`;
 function overflows(page) {
   if (!page.classList.contains('body')) return false;
   const r = page.getBoundingClientRect(), pad = parseFloat(cs(page).paddingBottom);
@@ -260,6 +270,7 @@ function prepareDoc(d) {
     if (over) html += `<span class="warn">over the ${state.bodyLimit}-page limit</span>`;
     if (f.overflow) html += `<span class="warn">runs past the bottom margin</span>`;
     html += `<span class="t">${esc([f.section, f.sub].filter(Boolean).join(' · '))}</span>`;
+    if (!f.front) html += `<span class="wc">${wordsLabel(f.words)}</span>`;
     if (!f.front) {
       html += `<button data-act="up" title="Move page up">${icon('up')}</button><button data-act="down" title="Move page down">${icon('down')}</button>` +
         `<button data-act="duplicate" title="Duplicate page">${icon('copy')}</button><button data-act="remove" title="Delete page">${icon('trash')}</button>`;
@@ -364,8 +375,9 @@ function setCurrent(file, quiet) {
   const page = d?.querySelector(`.page[data-file="${CSS.escape(file)}"]`);
   if (page) {
     const f = pageFacts(page), total = +d.body.dataset.total;
-    $('#pageInfo').textContent = f.num ? `Page ${f.num} of ${total}${f.section ? ' · ' + f.section : ''}` : f.label;
+    $('#pageInfo').textContent = f.num ? `Page ${f.num} of ${total}${f.section ? ' · ' + f.section : ''} · ${wordsLabel(f.words)}` : f.label;
   }
+  if (changed && panel === 'layers') renderPanel();
   if (changed && !sel && !quiet) renderToolbar();
   if (changed && panel === 'pages') document.querySelectorAll('.list-row[data-file]').forEach((r) => r.classList.toggle('current', r.dataset.file === file));
 }
@@ -392,8 +404,9 @@ function deepest(t) {
   return el;
 }
 /** The groups from the page down to `el`. Wrappers that only lay out the page (.spread, .half)
-    are skipped, so a first click picks the part you pointed at; "Select parent" still reaches them. */
-const LAYOUT = '.spread, .half';
+    and a table's body are skipped, so a first click picks the part you pointed at (a table goes
+    table → row → cell); "Select parent" still reaches them. */
+const LAYOUT = '.spread, .half, thead, tbody, tfoot';
 function chainOf(el) {
   const page = el.closest('.page'), c = [];
   for (let n = el; n && n !== page; n = n.parentElement) if (n === el || !n.matches(LAYOUT)) c.unshift(n);
@@ -507,6 +520,7 @@ function select(el, opts = {}) {
   positionOverlay();
   renderToolbar();
   if ((panel === 'advanced' || panel === 'charts') && !$('#panelBody').contains(document.activeElement)) renderPanel();
+  if (panel === 'layers') syncLayers();
   if (opts.scroll) revealEl(el);
 }
 function clearSel() {
@@ -515,6 +529,7 @@ function clearSel() {
   positionOverlay();
   renderToolbar();
   if (panel === 'advanced') renderPanel();
+  if (panel === 'layers') syncLayers();
 }
 function restoreSelection() {
   clearTimeout(pendingTimer);
@@ -1001,11 +1016,15 @@ function renderToolbar() {
   if (!sel) return pageTools(tb);
   const el = sel.el, kind = kindOf(el);
   tb.append(h('div', { class: 'what' }, nameOf(el)));
+  if (!sel.front && el.matches('table.gantt td:not(:first-child)')) ganttTools(tb, el);
   if (kind === 'text' || kind === 'list') textTools(tb, el, kind);
   if (kind === 'image') imageTools(tb, el);
   if (kind === 'chart') chartTools(tb, el);
+  if (kind === 'box' && !sel.front && el.matches('.grid-2, .grid-3, .grid-4')) columnTools(tb, el);
   if (kind === 'box' && !sel.front && el.matches('div, header, section, figure, aside')) fillTools(tb, el);
+  if (!sel.front && kind !== 'generated') spacingTools(tb, el);
   if (kind === 'generated') tb.append(h('span', { class: 'hint' }, 'Filled in automatically from book.config.json and the page headings'));
+  if (el.matches('table.gantt')) tb.append(h('span', { class: 'hint' }, 'Ctrl+click a month cell to fill it'));
   tb.append(h('div', { class: 'spacer' }));
   tb.append(btn({ icon: 'advanced', label: 'Advanced', title: 'Classes, inline style and the source line', onClick: () => openPanel('advanced', true) }));
 }
@@ -1077,6 +1096,47 @@ function fillTools(tb, el) {
   fb.onclick = () => openPop(fb, palette(isCard ? 'Card colour' : 'Background', items, cur.cls, (f) => setClass(el, swapClass(el, group, f.cls), 'Fill colour')));
   tb.append(fb);
 }
+/** Space above the element and, for a group, between its items: classes from components.css. */
+function spacingTools(tb, el) {
+  if (el.matches('td, th, tr, thead, tbody, tfoot, li') || isInlineEl(el)) return;
+  const above = SPACE_ABOVE.map((s) => s.cls).filter(Boolean), inside = SPACE_INSIDE.map((s) => s.cls).filter(Boolean);
+  const group = /flex|grid/.test(cs(el).display) && el.children.length > 1;
+  const on = [...above, ...inside].some((c) => el.classList.contains(c));
+  const b = btn({ cls: 'ghost dd' + (on ? ' on' : ''), icon: 'spacing', label: 'Spacing', after: 'chevron', title: 'Space above this, and between the items inside it' });
+  b.onclick = () => {
+    const box = h('div', {}, h('h4', {}, 'Space above'),
+      menu(SPACE_ABOVE, SPACE_ABOVE.indexOf(currentOf(el, SPACE_ABOVE)), (s) => setClass(el, swapClass(el, above, s.cls), 'Spacing')));
+    if (group) box.append(h('h4', {}, 'Space between the items inside'),
+      menu(SPACE_INSIDE, SPACE_INSIDE.indexOf(currentOf(el, SPACE_INSIDE)), (s) => setClass(el, swapClass(el, inside, s.cls), 'Spacing')));
+    openPop(b, box);
+  };
+  tb.append(b);
+}
+/** Number of columns and their widths, for .grid-2/3/4. */
+function columnTools(tb, el) {
+  const counts = GRID_COUNTS.map((g) => g.cls);
+  const count = GRID_COUNTS.find((g) => el.classList.contains(g.cls));
+  const ratios = GRID_RATIOS[count.cls], allRatios = Object.values(GRID_RATIOS).flat().map((r) => r.cls).filter(Boolean);
+  const ratio = currentOf(el, ratios);
+  const cb = btn({ cls: 'ghost dd', icon: 'columns', label: count.label, after: 'chevron', title: 'Number of columns' });
+  cb.onclick = () => openPop(cb, menu(GRID_COUNTS, GRID_COUNTS.indexOf(count), (g) => setClass(el, swapClass(el, [...counts, ...allRatios], g.cls), 'Columns')));
+  tb.append(cb);
+  if (ratios.length > 1) {
+    const rb = btn({ cls: 'ghost dd', label: ratio.label.replace(/ \(.*/, ''), after: 'chevron', title: 'Column widths' });
+    rb.onclick = () => openPop(rb, menu(ratios, ratios.indexOf(ratio), (r) => setClass(el, swapClass(el, allRatios, r.cls), 'Column widths')));
+    tb.append(rb);
+  }
+  tb.append(h('div', { class: 'sep' }));
+}
+/** A month cell in a Gantt chart: empty, a bar (.on) or a milestone (.key). */
+function ganttTools(tb, el) {
+  const states = [['', 'Empty'], ['on', 'Bar'], ['key', 'Milestone']];
+  for (const [cls, label] of states) {
+    const isOn = cls ? el.classList.contains(cls) : !el.classList.contains('on') && !el.classList.contains('key');
+    tb.append(btn({ label, cls: 'ghost' + (isOn ? ' on' : ''), title: `Make this cell ${label.toLowerCase()}`, onClick: () => setClass(el, swapClass(el, ['on', 'key'], cls), 'Gantt cell') }));
+  }
+  tb.append(h('div', { class: 'sep' }));
+}
 function pageTools(tb) {
   const page = current && doc()?.querySelector(`.page[data-file="${CSS.escape(current)}"]`);
   if (!page) return;
@@ -1112,9 +1172,11 @@ const PANELS = [
   { id: 'brand', label: 'Brand', icon: 'brand' },
   { id: 'details', label: 'Details', icon: 'details' },
   { gap: true },
+  { id: 'layers', label: 'Layers', icon: 'layers' },
+  { id: 'find', label: 'Find', icon: 'search' },
   { id: 'advanced', label: 'Advanced', icon: 'advanced' },
 ];
-const TITLES = { text: 'Text', elements: 'Elements', photos: 'Photos', charts: 'Charts', pages: 'Pages', brand: 'Brand kit', details: 'Book details', advanced: 'Advanced' };
+const TITLES = { text: 'Text', elements: 'Elements', photos: 'Photos', charts: 'Charts', pages: 'Pages', brand: 'Brand kit', details: 'Book details', layers: 'Layers', find: 'Find and replace', advanced: 'Advanced' };
 function renderRail() {
   const r = $('#rail');
   r.replaceChildren();
@@ -1129,6 +1191,7 @@ function renderRail() {
 function markRail() {
   const closed = document.body.classList.contains('panel-closed');
   document.querySelectorAll('.rail button').forEach((b) => b.classList.toggle('active', !closed && b.dataset.panel === panel));
+  highlightFind();
 }
 function openPanel(id, keepOpen) {
   const closed = document.body.classList.contains('panel-closed');
@@ -1142,7 +1205,8 @@ function renderPanel() {
   const b = $('#panelBody');
   const top = b.scrollTop;
   b.replaceChildren();
-  ({ text: textPanel, elements: elementsPanel, photos: photosPanel, charts: chartsPanel, pages: pagesPanel, brand: brandPanel, details: detailsPanel, advanced: advancedPanel })[panel](b);
+  ({ text: textPanel, elements: elementsPanel, photos: photosPanel, charts: chartsPanel, pages: pagesPanel, brand: brandPanel, details: detailsPanel, layers: layersPanel, find: findPanel, advanced: advancedPanel })[panel](b);
+  if (panel !== 'find') highlightFind();
   b.scrollTop = top;
 }
 const addHint = () => h('p', { class: 'hint' }, 'Click to add after the selected element (or at the end of the page), or drag it to the exact spot.');
@@ -1285,7 +1349,8 @@ function pagesPanel(b) {
   const pages = [...d.querySelectorAll('.page')].map(pageFacts);
   const bodyN = pages.filter((p) => !p.front).length;
   b.append(h('div', { class: 'row-btns' }, btn({ icon: 'plus', label: 'Add page after this one', cls: 'outline', onClick: () => pageAction('add', current) })));
-  b.append(h('p', { class: 'hint' }, `${bodyN} of ${state.bodyLimit} body pages. The title page and contents don't count. Drag thumbnails in the strip below to reorder.`));
+  const totalWords = pages.filter((p) => !p.front).reduce((n, p) => n + p.words, 0);
+  b.append(h('p', { class: 'hint' }, `${bodyN} of ${state.bodyLimit} body pages, ${wordsLabel(totalWords)}. The title page and contents don't count. Drag thumbnails in the strip below to reorder.`));
   const rows = h('div', { class: 'list-rows' });
   for (const p of pages) {
     const acts = p.front ? h('div', { class: 'acts' }) : h('div', { class: 'acts' },
@@ -1296,7 +1361,7 @@ function pagesPanel(b) {
     const row = h('div', { class: 'list-row' + (p.file === current ? ' current' : ''), 'data-file': p.file, onclick: () => { clearSel(); if (grid) toggleGrid(false); scrollToPage(p.file, true); } },
       h('div', { class: 'num' }, p.num ?? '–'),
       h('div', { class: 'ttl' }, h('div', {}, p.num ? p.section || p.label : p.label), h('small', { style: p.overflow || (p.num > state.bodyLimit) ? { color: 'var(--ui-danger)' } : null },
-        p.num > state.bodyLimit ? 'Over the page limit' : p.overflow ? 'Runs past the bottom margin' : p.sub || p.file)),
+        p.num > state.bodyLimit ? 'Over the page limit' : p.overflow ? 'Runs past the bottom margin' : [p.front ? '' : wordsLabel(p.words), p.sub || (p.front ? p.file : '')].filter(Boolean).join(' · '))),
       acts);
     rows.append(row);
   }
@@ -1347,6 +1412,169 @@ function detailsPanel(b) {
     b.append(h('div', { class: 'field' }, h('label', {}, words(k)), inp));
   }
 }
+/* ---------- Layers: every element on the page in view, as a tree ---------- */
+let layersFile = null;
+function layersPanel(b) {
+  const page = current && doc()?.querySelector(`.page[data-file="${CSS.escape(current)}"]`);
+  layersFile = page ? current : null;
+  if (!page) { b.append(h('p', { class: 'hint' }, 'Scroll to a page to see what is on it.')); return; }
+  const f = pageFacts(page);
+  b.append(h('p', { class: 'hint' }, `${f.label}${f.section ? ' · ' + f.section : ''}. Everything on the page from top to bottom: click a row to select it${f.front ? '' : ', or use the arrows to move it'}.`));
+  const rows = h('div', { class: 'layers' });
+  const walk = (el, depth) => {
+    for (const c of el.children) {
+      if (c.matches('.page-footer, script, style, br, template') || (isInlineEl(c) && c.tagName !== 'svg') || c.tagName === 'svg') continue;
+      const open = !c.matches(ATOMIC) && !c.closest('[data-generated]') && c.children.length > 0;
+      rows.append(layerRow(c, depth, f.front, open));
+      if (open) walk(c, depth + 1);
+    }
+  };
+  walk(page, 0);
+  b.append(rows);
+  syncLayers();
+}
+function layerRow(el, depth, frontPage, open) {
+  const text = el.tagName === 'IMG' ? el.getAttribute('alt') || '' : !open ? el.textContent.trim().replace(/\s+/g, ' ').slice(0, 60) : '';
+  const r = h('div', { class: 'layer', style: { paddingLeft: 8 + depth * 14 + 'px' }, title: nameOf(el) + (text ? ': ' + text : '') },
+    h('span', { class: 'tw' }, open ? '▾' : ''), h('span', { class: 'ln' }, nameOf(el)), h('small', {}, text));
+  r._el = el;
+  const sibs = [...el.parentElement.children].filter((s) => !s.matches('.page-footer'));
+  if (!frontPage && !el.closest('[data-generated]')) {
+    const mv = (dir) => (e) => { e.stopPropagation(); select(el); shiftSel(dir); };
+    r.append(h('span', { class: 'acts' },
+      btn({ icon: 'up', title: 'Move up', disabled: sibs[0] === el, onClick: mv('up') }),
+      btn({ icon: 'down', title: 'Move down', disabled: sibs.at(-1) === el, onClick: mv('down') })));
+  }
+  r.addEventListener('click', () => select(el, { scroll: true }));
+  r.addEventListener('mouseenter', () => { if (el.isConnected) place($('#hoverbox'), rectOf(el), 1); });
+  r.addEventListener('mouseleave', hideHover);
+  return r;
+}
+function syncLayers() {
+  if (panel !== 'layers' || document.body.classList.contains('panel-closed')) return;
+  if ((current || null) !== layersFile) return renderPanel();
+  for (const r of document.querySelectorAll('#panelBody .layer')) {
+    const on = !!sel && r._el === sel.el;
+    r.classList.toggle('sel', on);
+    if (on) {
+      const box = $('#panelBody'), rr = r.getBoundingClientRect(), br = box.getBoundingClientRect();
+      if (rr.top < br.top || rr.bottom > br.bottom) r.scrollIntoView({ block: 'center' });
+    }
+  }
+}
+
+/* ---------- Find and replace (searches every page's text in the source) ---------- */
+const findState = { q: '', with: '', cs: false, results: null, total: 0, err: null, cur: -1 };
+let findBox = null, findSeq = 0;
+function findPanel(b) {
+  const q = h('input', { type: 'search', id: 'findInput', placeholder: 'Find text on every page', value: findState.q });
+  const w = h('input', { type: 'text', id: 'replaceInput', placeholder: 'Replace with', value: findState.with });
+  const cbx = h('input', { type: 'checkbox', checked: findState.cs });
+  const go = debounce(runFind, 250);
+  q.addEventListener('input', () => { findState.q = q.value; go(); });
+  q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); stepFind(e.shiftKey ? -1 : 1); } });
+  w.addEventListener('input', () => { findState.with = w.value; });
+  w.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); replaceAll(); } });
+  cbx.addEventListener('change', () => { findState.cs = cbx.checked; runFind(); });
+  findBox = h('div', { class: 'find-results' });
+  b.append(
+    h('div', { class: 'field' }, h('label', {}, 'Find'), q),
+    h('div', { class: 'field' }, h('label', {}, 'Replace with'), w),
+    h('label', { class: 'check-row' }, cbx, 'Match upper and lower case'),
+    h('div', { class: 'row-btns' },
+      btn({ icon: 'up', title: 'Previous match (Shift+Enter)', cls: 'ico outline', onClick: () => stepFind(-1) }),
+      btn({ icon: 'down', title: 'Next match (Enter)', cls: 'ico outline', onClick: () => stepFind(1) }),
+      btn({ label: 'Replace all', cls: 'primary', onClick: replaceAll })),
+    findBox,
+    h('p', { class: 'hint' }, 'Searches the text you wrote on every page. Text filled in from Book details (names, dates, the title) is changed under Details. Replace all is one step: Ctrl+Z undoes it.'));
+  drawFind();
+  if (findState.q.trim() && !findState.results) runFind();
+}
+async function runFind() {
+  const q = findState.q.trim(), seq = ++findSeq;
+  if (!q) { findState.results = null; findState.err = null; drawFind(); return; }
+  try {
+    const r = await api('find', { q, caseSensitive: findState.cs }, true);
+    if (seq !== findSeq) return;
+    Object.assign(findState, { results: r.results, total: r.total, err: null, cur: Math.min(findState.cur, r.results.length - 1) });
+  } catch (e) {
+    if (seq !== findSeq) return;
+    Object.assign(findState, { results: [], total: 0, err: e.message, cur: -1 });
+  }
+  drawFind();
+}
+const pageLabel = (file) => { const p = doc()?.querySelector(`.page[data-file="${CSS.escape(file)}"]`); return p ? pageFacts(p).label : file; };
+function drawFind() {
+  highlightFind();
+  if (!findBox?.isConnected) return;
+  findBox.replaceChildren();
+  const res = findState.results;
+  if (!res) return;
+  if (findState.err) return findBox.append(h('p', { class: 'hint', style: { color: 'var(--ui-danger)' } }, findState.err));
+  const files = [...new Set(res.map((r) => r.file))];
+  findBox.append(h('p', { class: 'hint' }, res.length ? `${findState.total} match${findState.total === 1 ? '' : 'es'} on ${files.length} page${files.length === 1 ? '' : 's'}${findState.total > res.length ? ` (showing the first ${res.length})` : ''}` : 'No matches.'));
+  for (const file of files) {
+    findBox.append(h('h3', {}, pageLabel(file)));
+    res.forEach((r, i) => {
+      if (r.file !== file) return;
+      const row = h('div', { class: 'find-hit' + (i === findState.cur ? ' cur' : '') },
+        h('div', { class: 'snip' }, r.before, h('mark', {}, r.match), r.after),
+        btn({ label: 'Replace', cls: 'outline', title: 'Replace this one', onClick: (e) => { e.stopPropagation(); replaceOne(r); } }));
+      row.addEventListener('click', () => showHit(i));
+      findBox.append(row);
+    });
+  }
+}
+function showHit(i) {
+  const r = findState.results?.[i];
+  if (!r) return;
+  findState.cur = i;
+  findBox?.querySelectorAll('.find-hit').forEach((x, j) => x.classList.toggle('cur', j === i));
+  findBox?.querySelectorAll('.find-hit')[i]?.scrollIntoView({ block: 'nearest' });
+  if (grid) toggleGrid(false);
+  const el = r.path.length ? byPath(doc(), r.file, r.path) : null;
+  if (el) select(el, { scroll: true }); else { clearSel(); scrollToPage(r.file, true); }
+}
+function stepFind(dir) {
+  const n = findState.results?.length;
+  if (!n) return findState.q.trim() ? runFind() : null;
+  showHit(((findState.cur < 0 && dir < 0 ? 0 : findState.cur) + dir + n) % n);
+}
+async function replaceOne(r) {
+  const out = await op('replace', { q: findState.q, with: findState.with, caseSensitive: findState.cs, file: r.file, index: r.index });
+  if (out) toast('Replaced 1 match');
+}
+async function replaceAll() {
+  const q = findState.q.trim();
+  if (!q) return toast('Type the text to find first', true);
+  if (!findState.results) await runFind();
+  const n = findState.total;
+  if (!n) return toast('No matches to replace', true);
+  if (!confirm(`Replace ${n} match${n === 1 ? '' : 'es'} of "${q}" with "${findState.with}" on every page? You can undo it with Ctrl+Z.`)) return;
+  const out = await op('replace', { q, with: findState.with, caseSensitive: findState.cs });
+  if (out) toast(`Replaced ${out.count} match${out.count === 1 ? '' : 'es'}`);
+}
+/** Marks every match on the canvas (CSS custom highlights), while the Find panel is open. */
+function highlightFind() {
+  const win = front()?.contentWindow, d = doc();
+  if (!win?.CSS?.highlights || !d) return;
+  win.CSS.highlights.delete('studio-find');
+  const q = findState.q.trim();
+  if (panel !== 'find' || document.body.classList.contains('panel-closed') || !q || !findState.results?.length) return;
+  const re = new RegExp(q.split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+'), findState.cs ? 'g' : 'gi');
+  const ranges = [];
+  for (const page of d.querySelectorAll('.page')) {
+    const tw = d.createTreeWalker(page, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement.closest('.page-footer, [data-generated], script, style') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+    for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+      for (const m of n.data.matchAll(re)) {
+        if (!m[0] || ranges.length > 2000) continue;
+        const r = new win.Range(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); ranges.push(r);
+      }
+    }
+  }
+  if (ranges.length) win.CSS.highlights.set('studio-find', new win.Highlight(...ranges));
+}
+
 function advancedPanel(b) {
   if (!sel) { b.append(h('p', { class: 'hint' }, 'Select an element on a page to see its classes, inline style and source line.')); return; }
   const el = sel.el, gen = !!el.closest('[data-generated]') && !el.matches('figure.chart');
@@ -1419,7 +1647,7 @@ function openCheck() {
 function shortcuts() {
   const rows = [['Click', 'Select (again to go into a group)'], ['Ctrl + click', 'Select the innermost element'], ['Double-click', 'Edit text'], ['Enter', 'Edit / finish editing'],
     ['Shift + Enter', 'New line while editing'], ['Esc', 'Finish editing / deselect'], ['Delete', 'Delete the selection'], ['Ctrl + D', 'Duplicate'],
-    ['Ctrl + C / X / V', 'Copy, cut, paste'], ['Alt + ↑ / ↓', 'Move up or down'], ['Ctrl + Z', 'Undo'], ['Ctrl + Shift + Z', 'Redo'],
+    ['Ctrl + C / X / V', 'Copy, cut, paste'], ['Alt + ↑ / ↓', 'Move up or down'], ['Ctrl + F', 'Find and replace'], ['Ctrl + Z', 'Undo'], ['Ctrl + Shift + Z', 'Redo'],
     ['Ctrl + scroll', 'Zoom'], ['Ctrl + 0', 'Zoom to fit']];
   const k = h('div', { class: 'keys' });
   for (const [a, b] of rows) k.append(h('div', {}, ...a.split(' + ').flatMap((x, i) => (i ? [' + ', h('kbd', {}, x)] : [h('kbd', {}, x)]))), h('div', {}, b));
@@ -1434,6 +1662,13 @@ function onKey(e) {
   if (editing) {
     if (k === 'Escape') { e.preventDefault(); commitEdit(); }
     else if (k === 'Enter' && (mod || (!e.shiftKey && !editing.el.matches('ul, ol')))) { e.preventDefault(); commitEdit(); }
+    return;
+  }
+  if (mod && low === 'f' && !e.shiftKey && !e.altKey) {
+    e.preventDefault();
+    openPanel('find', true);
+    const fi = $('#findInput');
+    if (fi) { fi.focus(); fi.select(); }
     return;
   }
   const t = e.target;

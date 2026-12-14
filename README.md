@@ -10,6 +10,7 @@ The written entry is built from code: every page is an HTML file and every color
 | `dist/Blis-Farms-DECA-Book.pptx` | An editable copy for Canva or PowerPoint, one 8.5 × 11 slide per page. Text boxes, shapes and photos stay native objects; charts come in as sharp, high-resolution images |
 | `dist/Blis-Farms-DECA-Book-Canva-Kit.zip` | The PowerPoint plus every photo, the logo, the fonts and a reference image of each page, with import steps |
 | `dist/preview/*.png` | Quick page images for review |
+| `exports/Blis-Farms-DECA-Book-compact.pdf` | The lighter PDF (1600 px photos) from `npm run condense`, kept in the repo so it can be shared from GitHub |
 
 ## Studio: edit the book like Canva
 
@@ -21,10 +22,10 @@ Then open http://localhost:4321 in a browser (or inside VS Code: **Terminal → 
 
 - **Canvas.** The pages stacked as in Canva, each with a page bar to move, duplicate, delete or add a page. Zoom with the slider or Ctrl + scroll; grid view shows every page at once. The strip at the bottom shows thumbnails: click one to jump to it, drag it to reorder the pages.
 - **Select and edit.** A click selects the outer group and the next click goes inside it (Ctrl + click goes straight to the innermost element). Double-click text to type on the page; Enter or Esc finishes. The floating bar over a selection moves it up or down, duplicates or deletes it, and its handle drags it anywhere, even onto another page.
-- **Toolbar.** It changes with what you select: text style, bold and italic, brand colours and alignment for text; replace, shape (rounded, square, circle, cut corners), size and alt text for photos; data, type and size for charts; fills for cards, panels and whole pages.
-- **Panels on the left.** Text, Elements (cards, numbers, layouts, tables), Photos (upload, or drop photos from your computer straight onto a page), Charts (add one, then edit its numbers in a table), Pages, Brand kit (every colour, font and size in `tokens.css`), Book details (`book.config.json`) and Advanced (classes, inline style, the source line and "Open in VS Code"). Panel items are drawn with the book's own CSS: click one to add it after the selection, or drag it to the exact spot.
+- **Toolbar.** It changes with what you select: text style, bold and italic, brand colours and alignment for text; replace, shape (rounded, square, circle, cut corners), size and alt text for photos; data, type and size for charts; fills for cards, panels and whole pages; the number and widths of columns for a grid; bar or milestone for a Gantt chart's month cells; and Spacing (space above anything, and between the items of a group).
+- **Panels on the left.** Text, Elements (cards, numbers, plans and timelines, research, layouts, tables, lists), Photos (upload, or drop photos from your computer straight onto a page), Charts (add one, then edit its numbers in a table), Pages, Brand kit (every colour, font and size in `tokens.css`), Book details (`book.config.json`), Layers (every element on the page in view, as a tree: click to select, arrows to reorder), Find and replace (Ctrl + F: searches the text of every page, replace one match or all of them in one undo step) and Advanced (classes, inline style, the source line and "Open in VS Code"). Panel items are drawn with the book's own CSS: click one to add it after the selection, or drag it to the exact spot.
 - **Undo and redo** for every change (Ctrl + Z, Ctrl + Shift + Z). Uploaded photos stay in `src/assets/images/raw`.
-- **Check and Download.** The penalty-point check, the PDF, the compact PDF and the PowerPoint + Canva kit, with the log and links to the files. Body pages over the limit and text running past the bottom margin are flagged on the page as you work.
+- **Check and Download.** The penalty-point check, the PDF, the compact PDF and the PowerPoint + Canva kit, with the log and links to the files. Body pages over the limit and text running past the bottom margin are flagged on the page as you work, and each page bar shows its word count.
 
 Everything is written straight back into the same files you edit in VS Code (`src/pages`, `src/charts`, `tokens.css`, `book.config.json`), using the classes in `components.css`, and saving a file in VS Code refreshes the studio. Text that comes from `book.config.json` (the `{{placeholders}}`) is edited under Book details; generated parts (page numbers, the contents rows, charts) are edited in their data, not on the page.
 
@@ -36,7 +37,7 @@ npm run all          # build, then PDF, then PPTX, then previews, then the penal
 npm run pdf          # PDF only
 npm run pptx         # PowerPoint only
 npm run canva        # PowerPoint + Canva kit zip
-npm run condense     # a smaller PDF (dist/<name>-compact.pdf) with 1600 px photos, if the full one gets heavy
+npm run condense     # a smaller PDF (dist/<name>-compact.pdf, copied to exports/) with 1600 px photos
 npm run preview      # PNG of every page (npm run preview -- 3 4 renders only sheets 3 and 4)
 npm run check        # penalty-point checklist + layout lint
 ```

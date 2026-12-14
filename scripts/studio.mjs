@@ -297,6 +297,72 @@ function retag(file, idxPath, tag) {
   fs.writeFileSync(path.join(PAGES, file), src);
 }
 
+/* ---------- find and replace ----------
+   Searches the text between tags in every page file: never tags, attributes, comments or
+   {{placeholders}} (text filled from book.config.json is changed under Book details instead).
+   The query is matched against the HTML source, so it is HTML-encoded first, and any run of
+   spaces in it also matches a line break and indentation in the source. */
+const encodeText = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const decodeText = (s) => s.replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+function finder(q, caseSensitive) {
+  const words = encodeText(String(q || '').trim()).split(/\s+/).filter(Boolean);
+  if (!words.length) throw new Error('type something to find');
+  if (words.join(' ').length > 200) throw new Error('that search is too long');
+  return new RegExp(words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+'), caseSensitive ? 'g' : 'gi');
+}
+/** Every match in one page file: { s, e } in the source, the element around it and a snippet. */
+function matchesIn(file, re) {
+  const { src, map, root } = parsePage(file);
+  const out = [];
+  const walk = (node, p) => {
+    if (['script', 'style', 'template', 'svg'].includes(node.tagName)) return;
+    let i = 0;
+    for (const c of node.childNodes || []) {
+      if (c.tagName) { walk(c, [...p, i++]); continue; }
+      if (c.nodeName !== '#text' || !c.sourceCodeLocation) continue;
+      const { startOffset: a, endOffset: b } = c.sourceCodeLocation;
+      // Split the text around any placeholder inside it; only the parts written in the page are searched
+      const cuts = [a, ...map.filter((r) => r.outStart >= a && r.outEnd <= b).flatMap((r) => [r.outStart, r.outEnd]), b];
+      for (let k = 0; k < cuts.length; k += 2) {
+        const sa = toSrc(map, cuts[k]), sb = toSrc(map, cuts[k + 1]);
+        if (sa === null || sb === null || sb <= sa) continue;
+        const text = src.slice(sa, sb);
+        for (const m of text.matchAll(re)) {
+          if (!m[0]) continue;
+          const s = sa + m.index, e = s + m[0].length;
+          const clean = (t) => decodeText(t).replace(/\s+/g, ' ');
+          const before = (s - 50 > sa ? '…' : '') + clean(src.slice(Math.max(sa, s - 50), s)).trimStart();
+          const after = clean(src.slice(e, Math.min(sb, e + 50))).trimEnd() + (e + 50 < sb ? '…' : '');
+          out.push({ file, path: p, s, e, before, match: clean(m[0]), after });
+        }
+      }
+    }
+  };
+  walk(root, []);
+  return out;
+}
+function find(q, caseSensitive) {
+  const re = finder(q, caseSensitive);
+  const results = pageFiles().flatMap((f) => matchesIn(f, re).map(({ s, e, ...m }, index) => ({ ...m, index })));
+  return { results: results.slice(0, 500), total: results.length };
+}
+function replace(q, withText, caseSensitive, file, index) {
+  const re = finder(q, caseSensitive);
+  const rep = encodeText(withText ?? '');
+  let count = 0;
+  for (const f of file ? [file] : pageFiles()) {
+    let found = matchesIn(f, re);
+    if (index != null) found = found.filter((m, i) => i === index);
+    if (!found.length) continue;
+    let src = fs.readFileSync(path.join(PAGES, f), 'utf8');
+    for (const m of found.reverse()) src = src.slice(0, m.s) + rep + src.slice(m.e);
+    fs.writeFileSync(path.join(PAGES, f), src);
+    count += found.length;
+  }
+  if (!count) throw new Error('no matches to replace (has the text changed?)');
+  return { count };
+}
+
 /* ---------- pages ---------- */
 const isBody = (f) => /^p\d+/.test(f);
 const slugOf = (f) => f.replace(/^p\d+-?/, '').replace(/\.html$/, '') || 'page';
@@ -509,6 +575,8 @@ const ACTIONS = {
   chart: (b) => mutate('Edit chart data', () => writeChart(b.name, b.data)),
   token: (b) => mutate('Change brand kit', () => writeToken(b.name, b.value)),
   config: (b) => mutate('Change book details', () => writeConfig(b.key, b.value)),
+  find: (b) => find(b.q, b.caseSensitive),
+  replace: (b) => mutate(b.file ? 'Replace text' : 'Replace all', () => replace(b.q, b.with, b.caseSensitive, b.file, b.index)),
   undo: () => ({ label: step(history.undo, history.redo, 'undo') }),
   redo: () => ({ label: step(history.redo, history.undo, 'redo') }),
   run: (b) => run(b.task),

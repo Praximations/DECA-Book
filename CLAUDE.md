@@ -34,9 +34,12 @@ A DECA Business Operations Research written entry (2026–27 topic: customer loy
   `book.config.json` and uploads into `src/assets/images/raw`. The browser side is `studio/` (`studio.js`, and
   `library.js` for what the panels add). Elements the runtime generates carry `data-generated` and are not editable there.
 - What the studio adds uses classes from `components.css`, never inline styles: text colour `tc-*`, alignment `ta-*`,
-  fills `bg-*` (pages, cards, panels), photo `square/circle/cut/contain` and `h-s/m/l/xl`, plus `quote`, `note`, `divider`.
+  fills `bg-*` (pages, cards, panels), photo `square/circle/cut/contain` and `h-xs/s/m/l/xl`, spacing `mt-s/m/l`,
+  `push-down` and `gap-0/s/l`, grid widths `cols-*`, plus `quote`, `note`, `divider` and the `timeline`, `steps`,
+  `table.gantt` (`td.on`, `td.key`), `checks` and `biblio` components (their dots, rails and diamonds are real elements).
   If you add a snippet to `studio/library.js`, keep it to those classes so it exports to PDF, PowerPoint and Canva.
-- Keep the PDF light: photos go through `optimize-images.mjs` (2400 px max). `npm run condense` makes a 1600 px copy.
+- Keep the PDF light: photos go through `optimize-images.mjs` (2400 px max). `npm run condense` makes a 1600 px copy
+  and copies it to `exports/`, which is committed.
   Don't add heavy decoration (big textures, many full-page photos) that would bloat the PDF.
 
 ## Canva

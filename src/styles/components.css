@@ -156,6 +156,60 @@ figure.chart figcaption { font-size: var(--size-caption); color: var(--color-mut
 .bg-sage  { background: var(--tone-sage-paper); }
 .bg-cream { background: var(--tone-cream-paper); }
 
+/* Timeline: steps side by side on a gold rail (the rail and dots are real elements) */
+.timeline { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 14px; }
+.timeline .tl-rail { position: absolute; left: 7px; right: 0; top: 6px; height: 2px; background: var(--color-gold-light); }
+.tl-step { position: relative; display: flex; flex-direction: column; gap: 4px; }
+.tl-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--color-gold); border: 3px solid var(--color-surface); flex: none; }
+.tl-when {
+  font-family: var(--font-display); font-size: 8.5pt; font-weight: 500; letter-spacing: 0.18em;
+  text-transform: uppercase; color: var(--color-gold-deep); margin-top: 4px;
+}
+
+/* Numbered steps */
+.steps { display: flex; flex-direction: column; gap: 12px; }
+.step { display: flex; gap: 12px; align-items: flex-start; }
+.step-num {
+  flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--color-gold); color: var(--color-on-dark);
+  font-family: var(--font-display); font-size: 11pt; font-weight: 600; line-height: 26px; text-align: center;
+}
+.step-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+/* Gantt chart: a data table whose month cells are filled with .on (.key for a milestone) */
+table.gantt th:not(:first-child), table.gantt td:not(:first-child) { text-align: center; width: 8%; padding-left: 2px; padding-right: 2px; }
+table.gantt td.on { background: var(--color-gold-light); }
+table.gantt td.key { background: var(--color-gold); color: var(--color-on-dark); font-weight: 700; }
+
+/* Diamond bullet list (the diamonds are real 45° squares, so they export) */
+.checks { display: flex; flex-direction: column; gap: 8px; }
+.check { display: flex; gap: 10px; align-items: flex-start; }
+.check .mark { flex: none; width: 7px; height: 7px; margin-top: 0.62em; background: var(--color-gold); transform: rotate(45deg); }
+
+/* Bibliography entries with a hanging indent */
+.biblio { display: flex; flex-direction: column; gap: 6px; }
+.biblio p { font-size: var(--size-small); padding-left: 0.35in; text-indent: -0.35in; }
+.biblio p + p { margin-top: 0; }
+
+/* Space above an element, and between the items of a group (picked in the studio's Spacing menu) */
+.mt-s { margin-top: 0.1in; }
+.mt-m { margin-top: 0.25in; }
+.mt-l { margin-top: 0.5in; }
+.push-down { margin-top: auto; }
+.gap-0 { gap: 0; }
+.gap-s { gap: 6px; }
+.gap-l { gap: 0.32in; }
+
+/* Column widths for the grids (picked in the studio's Columns menu) */
+.grid-2.cols-21 { grid-template-columns: 2fr 1fr; }
+.grid-2.cols-12 { grid-template-columns: 1fr 2fr; }
+.grid-2.cols-32 { grid-template-columns: 3fr 2fr; }
+.grid-2.cols-23 { grid-template-columns: 2fr 3fr; }
+.grid-3.cols-211 { grid-template-columns: 2fr 1fr 1fr; }
+.grid-3.cols-121 { grid-template-columns: 1fr 2fr 1fr; }
+.grid-3.cols-112 { grid-template-columns: 1fr 1fr 2fr; }
+
+.photo.h-xs { height: 0.95in; }
+
 /* Title page: see front.css */
 
 /* Placeholder marker for pages not yet written (lint warns on these) */
