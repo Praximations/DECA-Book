@@ -1,5 +1,7 @@
 # DECA Book — Business Operations Research (2026–27)
 
+**New here? Read [`docs/GUIDE.md`](docs/GUIDE.md) first:** what the project is, how it works, how to edit it and what comes next.
+
 The written entry is built from code: every page is an HTML file and every color or font comes from one CSS file. One command turns that into:
 
 | Output | What it's for |
