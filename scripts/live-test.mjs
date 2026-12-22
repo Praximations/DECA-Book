@@ -221,6 +221,8 @@ async function main() {
   assert((await leo.post('/api/attr', { ...el, name: 'style', value: 'background: url(https://evil.example/x.png)' })).status === 400, 'an outside image in a style was accepted');
   assert((await leo.post('/api/token', { name: '--color-gold', value: 'red; } body { display:none' })).status === 400, 'a broken token value was accepted');
   assert((await web('/api/remove', { method: 'POST', headers: { Cookie: leo.cookie, 'Content-Type': 'text/plain' }, body: JSON.stringify({ file: F01, path: [0] }) })).status === 415, 'a request another website could send was accepted');
+  assert((await web('/api/remove', { method: 'POST', headers: { Cookie: leo.cookie, 'Content-Type': 'application/json', Origin: 'https://evil.example' }, body: JSON.stringify({ file: F01, path: [0] }) })).status === 403, 'a request from another website was accepted');
+  assert((await web('/api/upload?name=x.png', { method: 'POST', headers: { Cookie: leo.cookie, Origin: 'https://evil.example' }, body: 'x' })).status === 403, 'an upload from another website was accepted');
   ok('scripts, event code, outside pictures and requests from other websites are refused');
 
   /* 5b. two people changing the layout of the same page */

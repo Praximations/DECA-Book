@@ -4,7 +4,7 @@
 import { studio } from './studio.js';
 
 const { $, h, toast, api, hooks, doc, byPath, rectOf } = studio;
-let people = [], away = 0, inPanel = 0, teamFrame = null, wanted = new URLSearchParams(location.search).get('page');
+let people = [], away = 0, inPanel = 0, teamFrame = null, ready = false, wanted = new URLSearchParams(location.search).get('page');
 const embedded = window.parent !== window;
 
 const tone = (name) => { let n = 0; for (const c of String(name)) n = (n * 31 + c.charCodeAt(0)) % 360; return n; };
@@ -74,6 +74,7 @@ function tell() {
   }, 250);
 }
 function goTo(file) {
+  if (!ready) { wanted = file; return; }   // asked for before the book has loaded: go there once it has
   if (!studio.state?.pages.includes(file)) return;
   studio.clearSel();
   if (studio.grid) studio.toggleGrid(false);
@@ -82,9 +83,11 @@ function goTo(file) {
 
 /* ---------- the Team panel ---------- */
 function teamPanel(body) {
+  const waiting = Math.max(away, inPanel);   // chat messages that arrived while this panel was closed
   away = 0;
   if (!teamFrame || !body.contains(teamFrame)) {
-    teamFrame = h('iframe', { title: 'Team', src: `/team?embed=1&theme=light&unread=${inPanel}&page=${encodeURIComponent(studio.current || '')}` });
+    inPanel = waiting;
+    teamFrame = h('iframe', { title: 'Team', src: `/team?embed=1&theme=light${embedded ? '&vscode=1' : ''}&unread=${waiting}&page=${encodeURIComponent(studio.current || '')}` });
     body.replaceChildren(teamFrame);
   }
   drawBadge();
@@ -106,6 +109,7 @@ hooks.overlay = drawPeers;
 hooks.page = (file) => { tell(); teamFrame?.contentWindow?.postMessage({ type: 'deca-current', file }, location.origin); };
 hooks.select = tell;
 hooks.reloaded = () => {
+  ready = true;
   drawFaces(); drawPeers(); drawBadge();
   if (wanted) { const f = wanted; wanted = null; goTo(f); }
 };
@@ -132,6 +136,7 @@ window.addEventListener('message', (e) => {
   const fromHost = embedded && e.source === window.parent;
   if ((m.type === 'deca-open-page' && fromTeam) || (m.type === 'deca-goto' && (fromHost || fromTeam))) { if (typeof m.file === 'string') goTo(m.file); }
   else if (m.type === 'deca-unread' && fromTeam) { inPanel = +m.count || 0; if (teamOpen()) away = 0; drawBadge(); }
+  else if (m.type === 'deca-signed-out' && fromTeam) location.href = '/login';
 });
 
 // The first list of people comes with the state; after that, events keep it fresh

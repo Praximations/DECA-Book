@@ -66,29 +66,31 @@ There are three ways. Pick whichever suits the change.
 
 **A. Ask Claude.** Best for designing a page, adding charts or tables, or anything about layout. Paste the text for a section and say which page it's for.
 
-**B. The Studio.** A small editor that runs on your computer, for quick changes without touching code.
+**B. The Studio.** A Canva-style editor for the book. On your own it runs on your computer:
 
 ```bash
 npm run studio
 ```
 
-Then open http://localhost:4321 in a browser.
+Then open http://localhost:4321 in a browser. With the team, it's the same editor behind the live workspace's link (section 7).
 
-**C. Edit the files in VS Code.** Save a file and the Studio preview refreshes.
+**C. Edit the files in VS Code.** Save a file and the Studio refreshes.
 
 | I want to change… | Do this |
 |---|---|
 | Words on a page | Studio: double-click the text, type, press Enter |
-| Names, school, date, title | Studio → **Book details** |
-| A color, font or text size | Studio → **Brand kit** |
-| A photo | Put the new photo in `src/assets/images/raw/`, then in the Studio click the old photo and pick the new one |
-| Numbers in a chart | Edit that chart's file in `src/charts/` |
-| The layout of a page, or a new design | Ask Claude |
-| Which page a subsection starts on | Move its title line to another page file; the contents page follows |
+| Names, school, date, title | Studio → **Details** |
+| A color, font or text size | Studio → **Brand** |
+| A photo | Studio → **Photos**: upload it, then drag it onto the page, or click a photo on the page and choose Replace |
+| Numbers in a chart | Studio: click the chart, then **Edit data** |
+| Add a card, table, timeline, list or chart | Studio → **Elements** or **Charts**: click one to add it, or drag it to the exact spot |
+| Move, copy or delete something | Studio: select it, then use the small bar above it (its handle drags it anywhere) |
+| Add, reorder or delete a page | Studio: the bar above each page, or drag the thumbnails at the bottom |
+| A brand-new layout or design | Ask Claude |
 | Final small touch-ups | Canva: import the PowerPoint from the Canva kit |
 
 Two things to know:
-- **The Studio can't drag things around.** It edits words, photos, colors and details. Moving things is a layout change, so ask Claude or use Canva.
+- **The Studio builds with the book's own blocks.** Everything it adds matches the design and exports cleanly. For something it doesn't have, ask Claude.
 - **Canva is the last step.** Changes made in Canva don't come back into the code, so do everything you can here first.
 
 ## 6. Setting it up on your own computer
@@ -111,10 +113,6 @@ That's enough for the Studio and the live workspace. To host the live workspace 
 [`LIVE.md`](LIVE.md) instead: it is one double-click. To export the PDF and PowerPoint on your own computer as well, install the browser the exporter uses:
 
 ```bash
-npm i -D playwright
-```
-
-```bash
 npx playwright install chromium
 ```
 
@@ -126,13 +124,19 @@ The team shares one live copy of the book. Full instructions are in [`LIVE.md`](
 
 - **The host** double-clicks `Start Live Workspace.cmd` on their Windows laptop. The window prints a link and a
   passcode to send to the team. While that window is open, the workspace is online.
-- **Everyone** opens the link, signs in with their name and the passcode, and edits the same book. A save shows up
-  on everyone's screen within about a second.
+- **Everyone** opens the link, signs in with their name and the passcode, and edits the same book in the same
+  Canva-style editor. A save shows up on everyone's screen within about a second, and you can see who is on which
+  page and where they are typing.
+- **The Team panel** has the page tracker (who has each page and how far along it is), what Claude sessions are
+  doing, each page's history and the team chat.
+- **In VS Code**, the DECA Live add-on that comes with the project shows the same Team panel in the side bar and
+  the book in a tab.
 - **Claude sessions** send their work with `npm run sync`, and the workspace merges it in within seconds.
 - **GitHub** gets every change as it happens, with the name of who made it. Any page can be restored to an
   earlier version.
-- **Nothing gets overwritten.** One person edits a text at a time, a save based on an old copy is refused, a
-  session's work is merged or refused, and sessions claim the pages they work on.
+- **Nothing gets overwritten.** One person types in a text at a time, a change based on an out-of-date screen is
+  refused, undo only takes back your own change, a session's work is merged or refused, and sessions claim the
+  pages they work on.
 - **When the host's laptop is off**, the workspace is offline. Work that sessions send in the meantime waits on
   GitHub and merges when the host starts it again.
 - **Live, letter-by-letter editing** only happens in Canva, at the end.

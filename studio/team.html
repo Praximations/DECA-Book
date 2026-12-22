@@ -128,6 +128,7 @@
 const q = new URLSearchParams(location.search);
 const inEditor = q.get('embed') === '1';            // inside the editor's Team panel
 const framed = window.parent !== window;            // inside the editor, or inside VS Code
+const inVSCode = (framed && !inEditor) || q.get('vscode') === '1';   // VS Code has its own Sign Out command
 if (q.get('theme') === 'light') document.body.classList.add('light');
 
 const $ = (s) => document.querySelector(s);
@@ -280,6 +281,7 @@ $('#copyLink').onclick = async () => { try { await navigator.clipboard.writeText
 $('#signOut').onclick = async () => { await api('logout', {}).catch(() => {}); if (framed) tellParent({ type: 'deca-signed-out' }); else location.href = '/login'; };
 $('#openBook').onclick = () => tellParent({ type: 'deca-open-book' });
 $('#openBook').hidden = !framed || inEditor;
+$('#signOut').hidden = inVSCode;
 
 /* ---------- chat ---------- */
 function addMessage(m) {

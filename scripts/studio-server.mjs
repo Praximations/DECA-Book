@@ -593,15 +593,18 @@ export async function startStudio({ port = 4321, host = '127.0.0.1', live = null
     return rev;
   }
   const currentRevs = () => Object.fromEntries(pageFiles().map((f) => [f, noteRev(f, null)]));
+  /** Is the page still as this browser drew it, apart from this person's own changes since? */
+  function revOk(file, rev, cid) {
+    if (noteRev(file, null) === rev) return true;
+    const l = fileLog.get(file);
+    const i = l.findLastIndex((e) => e.rev === rev);
+    return i !== -1 && !!cid && l.slice(i + 1).every((e) => e.cid === cid);
+  }
   /** Refuses a change aimed at a position in a page that others have changed since this browser drew it. */
   function guardRev(file, rev, cid) {
     if (!rev) return;
     checkFile(file);
-    if (noteRev(file, null) === rev) return;
-    const l = fileLog.get(file);
-    const i = l.findLastIndex((e) => e.rev === rev);
-    if (i !== -1 && cid && l.slice(i + 1).every((e) => e.cid === cid)) return; // only this person's own changes since
-    throw new HttpError(409, 'This page was just changed by someone else, so that was not applied. Your view is refreshing: try again in a moment.', { stale: true });
+    if (!revOk(file, rev, cid)) throw new HttpError(409, 'This page was just changed by someone else, so that was not applied. Your view is refreshing: try again in a moment.', { stale: true });
   }
 
   /* ---------- people ---------- */
@@ -822,7 +825,16 @@ export async function startStudio({ port = 4321, host = '127.0.0.1', live = null
     edit: async (b, ctx) => {
       const other = lockedBy(el(b), ctx.cid);
       if (other) throw new HttpError(423, `${other.name} is editing this right now.`);
-      await change(ctx, 'Edit text', () => editInner(b.file, anchorText(b.file, b.path, b.guard), b.innerHTML));
+      await change(ctx, 'Edit text', () => {
+        let where;
+        try { where = anchorText(b.file, b.path, b.guard); }
+        catch (e) {
+          // The words differ, but nobody else has touched the page since this browser drew it: the position is still right
+          if (!b.rev || !revOk(b.file, b.rev, ctx.cid)) throw e;
+          where = b.path;
+        }
+        editInner(b.file, where, b.innerHTML);
+      });
       if (ctx.me?.editing) { ctx.me.editing = null; emit('presence', { people: peopleList() }); }
     },
     attr: (b, ctx) => change(ctx, b.label || `Change ${b.name}`, () => editAttr(at(ctx, b).file, b.path, b.name, b.value)),
@@ -969,6 +981,15 @@ export async function startStudio({ port = 4321, host = '127.0.0.1', live = null
       }
       if (p.startsWith('/api/')) {
         if (req.method !== 'POST') throw new HttpError(405, 'use POST');
+        // Only this editor's own pages may change the book: a page on another website cannot
+        const from = req.headers.origin;
+        if (from) {
+          const mine = [req.headers.host, req.headers['x-forwarded-host']];
+          try { if (live?.sync.link) mine.push(new URL(live.sync.link).host); } catch {}
+          let host = null;
+          try { host = new URL(from).host; } catch {}
+          if (!host || !mine.includes(host)) throw new HttpError(403, 'not allowed from another website');
+        }
         const name = p.slice(5);
         if (name === 'upload') {
           const fileName = url.searchParams.get('name') || 'photo.jpg';
