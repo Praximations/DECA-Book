@@ -22,7 +22,7 @@ const say = (s = '') => console.log(s);
 const fail = (msg) => { console.error('\n  ' + msg.replace(/\n/g, '\n  ') + '\n'); process.exit(1); };
 
 const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'live.config.json'), 'utf8'));
-if (process.env.LIVE_TEST) Object.assign(cfg, { commitDelaySeconds: 1, fetchSeconds: 2 }); // the automated test runs fast
+if (process.env.LIVE_TEST) Object.assign(cfg, { commitDelaySeconds: 1, fetchSeconds: 2, idleFetchSeconds: 2 }); // the automated test runs fast
 const port = +arg('--port', process.env.PORT || cfg.port);
 const stateDir = path.join(ROOT, '.live');
 const lockFile = path.join(stateDir, 'host.lock');

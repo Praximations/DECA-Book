@@ -40,6 +40,7 @@ export class LiveSync {
     this.lastCycle = 0;
     this.lastPublish = 0;
     this.lastStatus = '';
+    this.lastUrgent = '';
     this.running = false;
     this.online = true;
   }
@@ -122,7 +123,8 @@ export class LiveSync {
     this.timer = setInterval(() => {
       const now = Date.now();
       const saveDue = this.dirtyAt && now - this.dirtyAt >= this.cfg.commitDelaySeconds * 1000;
-      const fetchDue = now - this.lastCycle >= this.cfg.fetchSeconds * 1000;
+      const every = this.people().length ? this.cfg.fetchSeconds : Math.max(this.cfg.fetchSeconds, this.cfg.idleFetchSeconds || 30);
+      const fetchDue = now - this.lastCycle >= every * 1000;
       if (saveDue || fetchDue) this.cycle();
     }, 500);
   }
@@ -155,7 +157,9 @@ export class LiveSync {
   async commitLocal() {
     const out = (await this.git(['status', '--porcelain', '-z'])).stdout;
     if (!out) { this.pending = []; return false; }
-    const files = out.split('\0').filter(Boolean).map((l) => l.slice(3));
+    const files = [];
+    const parts = out.split('\0').filter(Boolean);
+    for (let i = 0; i < parts.length; i++) { files.push(parts[i].slice(3)); if (/^[RC]/.test(parts[i])) i++; } // a rename lists its old name next
     await this.git(['add', '-A']);
     const notes = this.pending; this.pending = [];
     const who = [...new Set(notes.map((n) => n.who))];
@@ -297,9 +301,12 @@ export class LiveSync {
   /** Writes status.json to the `live-status` branch without touching the working copy. */
   async publishStatus(final = false) {
     const body = this.status(final);
-    const key = JSON.stringify(body);
     const now = Date.now();
-    if (!final && key === this.lastStatus && now - this.lastPublish < HEARTBEAT_MS) return;
+    // Verdicts, claims and the link go out at once; who-is-where and the activity list are batched
+    const urgent = JSON.stringify([body.online, body.link, body.claims, body.branches]);
+    const key = JSON.stringify(body);
+    const age = now - this.lastPublish;
+    if (!final && urgent === this.lastUrgent && (key === this.lastStatus ? age < HEARTBEAT_MS : age < 30_000)) return;
     const head = (await this.git(['rev-parse', 'HEAD'])).stdout.trim();
     const json = JSON.stringify({ ...body, head, updated: new Date(now).toISOString() }, null, 1) + '\n';
     try {
@@ -307,7 +314,7 @@ export class LiveSync {
       const tree = (await this.git(['mktree'], { input: `100644 blob ${blob}\tstatus.json\n` })).stdout.trim();
       const commit = (await this.git(['commit-tree', tree, '-m', 'Live workspace status'], { env: IDENT })).stdout.trim();
       const r = await this.git(['push', '-f', 'origin', `${commit}:refs/heads/${STATUS_BRANCH}`], { allowFail: true, timeout: 60000 });
-      if (r.code === 0) { this.lastStatus = key; this.lastPublish = now; }
+      if (r.code === 0) { this.lastStatus = key; this.lastUrgent = urgent; this.lastPublish = now; }
     } catch (e) { this.log('  status problem: ' + e.message); }
   }
 
