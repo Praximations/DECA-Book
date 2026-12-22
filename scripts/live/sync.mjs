@@ -75,10 +75,12 @@ export class LiveSync {
     if (cur && cur.holder !== holder) return { ok: false, by: cur.name, until: cur.until };
     const until = Date.now() + this.cfg.claimMinutes * 60_000;
     if (cur) Object.assign(cur, { until, name });
-    else this.state.claims.push({ path: file, holder, name, until });
+    else { this.state.claims.push({ path: file, holder, name, until }); this.onClaim?.(file, name); }
     return { ok: true };
   }
   release(file, holder) {
+    const had = this.state.claims.find((c) => c.path === file && c.holder === holder);
+    if (had) this.onRelease?.(file, had.name);
     this.state.claims = this.state.claims.filter((c) => !(c.path === file && c.holder === holder));
     // Anything that was refused only because of this claim gets another go
     for (const p of Object.values(this.state.processed)) if (p.state === 'rejected' && p.kind === 'claimed' && p.files?.includes(file)) p.state = 'retry';
@@ -241,7 +243,7 @@ export class LiveSync {
     const base = (await this.git(['merge-base', 'HEAD', sha])).stdout.trim();
     const files = (await this.git(['diff', '--name-only', base, sha])).stdout.trim().split('\n').filter(Boolean);
     const subject = (commits[commits.length - 1]?.body || '').split('\n')[0].slice(0, 90);
-    const meta = { name: display, files, claimsRefused: refused };
+    const meta = { name: display, files, subject, claimsRefused: refused };
     if (!files.length) { this.record(name, sha, 'noop', meta); return false; }
 
     const refuse = (kind, reason, extra = {}) => {
@@ -295,7 +297,13 @@ export class LiveSync {
   }
   team() {
     const held = Object.entries(this.state.processed).filter(([, v]) => v.state === 'held' || v.state === 'rejected').map(([branch, v]) => ({ branch, ...v }));
-    return { ...this.status(), held, github: this.github, activity: this.activity.slice(-40) };
+    const claims = this.activeClaims();
+    const week = Date.now() - 7 * 86400_000;
+    const sessions = Object.entries(this.state.processed)
+      .filter(([, v]) => Date.parse(v.at) > week)
+      .map(([branch, v]) => ({ branch, name: v.name || branch, state: v.state, reason: v.reason, subject: v.subject, at: v.at, files: v.files || [], working: claims.filter((c) => c.holder === branch).map((c) => c.path) }))
+      .sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 12);
+    return { ...this.status(), held, sessions, github: this.github, activity: this.activity.slice(-40) };
   }
 
   /** Writes status.json to the `live-status` branch without touching the working copy. */

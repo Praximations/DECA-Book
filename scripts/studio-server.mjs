@@ -179,6 +179,30 @@ function outputs() {
     .map((f) => ({ file: f, size: mb(fs.statSync(path.join(DIST, f)).size), when: fs.statSync(path.join(DIST, f)).mtime }));
 }
 
+/* ---------- page tracker: who owns each page and how far along it is (docs/page-tracker.json) ---------- */
+const TRACKER = path.join(ROOT, 'docs', 'page-tracker.json');
+const STATUSES = ['todo', 'doing', 'review', 'done'];
+function readTracker() {
+  let saved = {};
+  try { saved = JSON.parse(fs.readFileSync(TRACKER, 'utf8')); } catch {}
+  return Object.fromEntries(pageFiles().map((f) => [f, {
+    owner: String(saved[f]?.owner || '').replace(/[<>"\\]/g, '').slice(0, 30),
+    status: STATUSES.includes(saved[f]?.status) ? saved[f].status : 'todo',
+  }]));
+}
+/** One page per line, so two people changing different pages never collide in git. */
+function writeTracker(t) {
+  fs.writeFileSync(TRACKER, '{\n' + Object.entries(t).map(([f, v]) => `  ${JSON.stringify(f)}: ${JSON.stringify(v)}`).join(',\n') + '\n}\n');
+}
+function setTracker(file, patch) {
+  const t = readTracker();
+  if (!t[file]) throw new HttpError(400, 'unknown page');
+  if (patch.status !== undefined) { if (!STATUSES.includes(patch.status)) throw new HttpError(400, 'unknown status'); t[file].status = patch.status; }
+  if (patch.owner !== undefined) t[file].owner = String(patch.owner).replace(/[<>"\\\x00-\x1f]/g, '').trim().slice(0, 30);
+  writeTracker(t);
+  return t;
+}
+
 /** base + a URL path, or null if the path tries to leave base. */
 function safeJoin(base, rel) {
   const clean = path.posix.normalize('/' + String(rel).replace(/\\/g, '/'));
@@ -221,6 +245,24 @@ export async function startStudio({ port = 4321, host = '127.0.0.1', live = null
     if (gone) emit('presence', { people: peopleList() });
   }, 10000);
 
+  /* ---------- team chat (live only). Kept on the host computer, never sent to GitHub ---------- */
+  const chatFile = path.join(ROOT, '.live', 'chat.jsonl');
+  let chat = [];
+  if (live) try { chat = fs.readFileSync(chatFile, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).slice(-500); } catch {}
+  const lastSaid = new Map();
+  function say(user, text) {
+    text = String(text || '').replace(/[\x00-\x08\x0b-\x1f]/g, '').trim().slice(0, 600);
+    if (!text) throw new HttpError(400, 'Type a message first.');
+    if (Date.now() - (lastSaid.get(user.name) || 0) < 700) throw new HttpError(429, 'Slow down a little.');
+    lastSaid.set(user.name, Date.now());
+    const msg = { id: crypto.randomUUID(), at: new Date().toISOString(), who: user.name, text };
+    chat.push(msg); if (chat.length > 500) chat.shift();
+    fs.mkdirSync(path.dirname(chatFile), { recursive: true });
+    fs.appendFileSync(chatFile, JSON.stringify(msg) + '\n');
+    emit('chat', { msg });
+    return msg;
+  }
+
   /* ---------- rebuild on change ---------- */
   let timer = null, building = false, again = false;
   async function rebuild() {
@@ -235,7 +277,19 @@ export async function startStudio({ port = 4321, host = '127.0.0.1', live = null
   const watchers = [
     fs.watch(SRC, { recursive: true }, (ev, name) => { if (name && !/assets[\\/]images[\\/]optimized/.test(name)) schedule(); }),
     fs.watch(ROOT, (ev, name) => { if (name === 'book.config.json') schedule(); }),
+    // the tracker also changes when a Claude session's work is merged in
+    fs.watch(path.join(ROOT, 'docs'), (ev, name) => { if (name === 'page-tracker.json') { clearTimeout(trackerTimer); trackerTimer = setTimeout(() => emit('tracker', { tracker: readTracker() }), 200); live?.sync.kick(); } }),
   ];
+  let trackerTimer = null;
+  /** A session claimed or released a page: move the tracker along for it. */
+  function autoTracker(event, file, name) {
+    const page = file.replace(/^src\/pages\//, '');
+    const t = readTracker();
+    if (!t[page]) return;
+    if (event === 'claim') { if (t[page].status === 'todo') t[page].status = 'doing'; if (!t[page].owner) t[page].owner = name; }
+    else if (event === 'release' && t[page].status === 'doing' && t[page].owner === name) t[page].status = 'review';
+    writeTracker(t);
+  }
 
   /* ---------- exports ---------- */
   let running = null;
@@ -256,13 +310,13 @@ export async function startStudio({ port = 4321, host = '127.0.0.1', live = null
     const editable = Object.fromEntries(Object.entries(cfg).filter(([, v]) => typeof v === 'string' || (Array.isArray(v) && v.every((x) => typeof x === 'string'))));
     return {
       root: ROOT, boot, pages: pageFiles(), config: editable, tokens: readTokens(), images: images(), outputs: outputs(), tasks: TASKS,
-      limit: cfg.limits.pdfMegabytes, people: peopleList(),
+      limit: cfg.limits.pdfMegabytes, people: peopleList(), tracker: readTracker(), statuses: STATUSES,
       live: live ? { me: user.name, branch: live.sync.cfg.branch, link: live.sync.link } : null,
     };
   }
 
   /* ---------- http ---------- */
-  const json = (res, code, data) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(data)); };
+  const json = (res, code, data) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' }); res.end(JSON.stringify(data)); };
   const readBody = (req) => new Promise((ok, no) => {
     let s = '';
     req.on('data', (c) => { s += c; if (s.length > 1_000_000) { no(new HttpError(413, 'too large')); req.destroy(); } });
@@ -270,7 +324,7 @@ export async function startStudio({ port = 4321, host = '127.0.0.1', live = null
   });
   function serve(res, file, { cache = 'no-store' } = {}) {
     if (!file || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end('not found'); }
-    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff' });
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' });
     fs.createReadStream(file).pipe(res);
   }
   /** Runs a change to the files. In live mode: one at a time, then noted for the next save to GitHub. */
@@ -283,17 +337,30 @@ export async function startStudio({ port = 4321, host = '127.0.0.1', live = null
 
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://x');
-    const p = url.pathname;
+    let p = url.pathname, pathToken = null;
+    // /_s/<sign-in token>/… : the same app without cookies, for panels embedded in VS Code
+    const embedded = p.match(/^\/_s\/([\w.\-]+)(\/.*)?$/);
+    if (embedded) {
+      if (!embedded[2]) { res.writeHead(302, { Location: p + '/' + url.search }); return res.end(); }
+      pathToken = embedded[1]; p = embedded[2];
+    }
     try {
       /* sign-in (live only) */
       let user = { name: 'You' };
-      if (live) {
+      if (live && pathToken) {
+        user = live.auth.user(req, pathToken);
+        if (!user) {
+          if (p.startsWith('/api/')) return json(res, 401, { error: 'This panel is signed out. Connect again.', login: true });
+          res.writeHead(401, { 'Content-Type': 'text/html; charset=utf-8' });
+          return res.end('<body style="font:14px system-ui;background:#1b1b1f;color:#ececf1;padding:24px">This panel is signed out.<br><br>In VS Code, run <b>DECA Live: Connect</b> again with the current link and passcode.</body>');
+        }
+      } else if (live) {
         if (p === '/login') return serve(res, path.join(STUDIO, 'login.html'));
         if (p === '/api/login' && req.method === 'POST') {
           const r = live.auth.login(req, await readBody(req));
           if (r.error) return json(res, r.wait ? 429 : 401, { error: r.error });
           res.setHeader('Set-Cookie', r.cookie);
-          return json(res, 200, { ok: true, name: r.name });
+          return json(res, 200, { ok: true, name: r.name, token: r.token });
         }
         user = live.auth.user(req);
         if (!user) {
@@ -325,6 +392,7 @@ export async function startStudio({ port = 4321, host = '127.0.0.1', live = null
       }
       if (p === '/api/state') return json(res, 200, state(user));
       if (p === '/api/team') return json(res, 200, live ? { ...live.sync.team(), people: peopleList() } : { people: peopleList() });
+      if (p === '/api/chat' && req.method === 'GET') { if (!live) throw new HttpError(400, 'chat is part of the live workspace'); return json(res, 200, { messages: chat.slice(-200) }); }
       if (p === '/api/history') {
         if (!live) throw new HttpError(400, 'history is part of the live workspace');
         const file = url.searchParams.get('file');
@@ -340,6 +408,15 @@ export async function startStudio({ port = 4321, host = '127.0.0.1', live = null
         const page = b.file ? shortName('src/pages/' + b.file) : '';
         switch (p) {
           case '/api/presence': touch(b.cid, user.name, b.page ?? null); return json(res, 200, { ok: true });
+          case '/api/chat': if (!live) throw new HttpError(400, 'chat is part of the live workspace'); return json(res, 200, { ok: true, msg: say(user, b.text) });
+          case '/api/tracker': {
+            if (!pageFiles().includes(b.file)) throw new HttpError(400, 'unknown page');
+            const patch = {}; if (b.status !== undefined) patch.status = b.status; if (b.owner !== undefined) patch.owner = b.owner;
+            const label = patch.status ? `marked ${page} as ${{ todo: 'not started', doing: 'in progress', review: 'ready for review', done: 'done' }[patch.status] || patch.status}` : patch.owner ? `put ${patch.owner} on ${page}` : `cleared the owner of ${page}`;
+            let t; await change(user, label, () => { t = setTracker(b.file, patch); });
+            emit('tracker', { tracker: t });
+            return json(res, 200, { ok: true, tracker: t });
+          }
           case '/api/lock': {
             const el = { file: b.file, path: b.path };
             editableText(b.file, b.path, { tag: b.tag, cls: b.cls }); // say why up front, before anyone starts typing
@@ -392,7 +469,7 @@ export async function startStudio({ port = 4321, host = '127.0.0.1', live = null
   await build({ quiet: true });
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, host, resolve); });
   return {
-    server, emit, peopleList, port: server.address().port,
+    server, emit, peopleList, autoTracker, port: server.address().port,
     close: () => { clearInterval(sweep); watchers.forEach((w) => w.close()); for (const w of [...waiters]) w(); return new Promise((r) => server.close(r)); },
   };
 }

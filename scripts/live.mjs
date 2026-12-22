@@ -65,6 +65,9 @@ try {
   fs.rmSync(lockFile, { force: true });
   fail(e.code === 'EADDRINUSE' ? `Port ${port} is already in use. Is the workspace already running in another window?` : String(e.stack || e));
 }
+// When a Claude session claims or releases a page, the page tracker moves along with it
+sync.onClaim = (file, name) => { studio.autoTracker('claim', file, name); sync.pending.push({ who: name, what: `started ${file.replace(/^src\/pages\/|\.html$/g, '')}` }); };
+sync.onRelease = (file, name) => { studio.autoTracker('release', file, name); sync.pending.push({ who: name, what: `finished ${file.replace(/^src\/pages\/|\.html$/g, '')}` }); };
 sync.start();
 
 /* ---------- addresses ---------- */

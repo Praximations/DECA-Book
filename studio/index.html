@@ -2,35 +2,63 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DECA Book Studio</title>
+<!-- One screen, three layouts (?view=…):
+       full  the editor: pages + book + tools           (default, in a browser)
+       side  team board, page tracker and chat only     (the VS Code side panel)
+       book  the book only                              (a preview tab)
+     Every address is relative, so the same screen also works under /_s/<token>/ in an embedded panel. -->
 <style>
   :root { --bg: #1b1b1f; --panel: #26262b; --line: #3a3a41; --text: #ececf1; --muted: #9a9aa6; --accent: #BA9561; --accent-2: #DBBA87; --danger: #e5484d; --ok: #46a758; --blue: #4f8cff; }
   * { box-sizing: border-box; }
-  body { margin: 0; height: 100vh; display: grid; grid-template-columns: 290px 1fr 330px; grid-template-rows: 46px 1fr; font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
-  header { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 0 14px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  body { margin: 0; height: 100vh; display: grid; grid-template-columns: 300px 1fr 330px; grid-template-rows: 46px 1fr; font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  header { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 0 14px; border-bottom: 1px solid var(--line); background: var(--panel); min-width: 0; }
   header .brand { font-weight: 700; letter-spacing: .02em; white-space: nowrap; }
   header .brand span { color: var(--accent); }
-  header .status { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header .status { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   header .spacer { flex: 1; }
-  .faces { display: flex; }
-  .face { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #111; margin-left: -6px; border: 2px solid var(--panel); }
+  .faces { display: flex; padding-left: 6px; }
+  .face { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #111; margin-left: -6px; border: 2px solid var(--panel); flex: none; }
+  .zoom { white-space: nowrap; }
   .zoom button { margin-left: 4px; }
-  aside { overflow: auto; background: var(--panel); border-right: 1px solid var(--line); }
+  aside { overflow: auto; background: var(--panel); border-right: 1px solid var(--line); min-height: 0; }
   aside.right { border-right: 0; border-left: 1px solid var(--line); display: flex; flex-direction: column; overflow: hidden; }
   main { position: relative; overflow: hidden; background: #111114; }
   iframe { border: 0; width: 100%; height: 100%; background: #111114; }
   h3 { margin: 0; padding: 12px 14px 6px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
   .panel h3 { padding-left: 0; }
-  .pages a { display: flex; justify-content: space-between; gap: 8px; padding: 6px 14px; color: var(--text); text-decoration: none; border-left: 2px solid transparent; cursor: pointer; }
+  .progress { margin: 0 14px 8px; height: 4px; border-radius: 2px; background: #1b1b1f; overflow: hidden; }
+  .progress i { display: block; height: 100%; background: var(--ok); }
+  .pages a { display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 10px; color: var(--text); text-decoration: none; border-left: 2px solid transparent; cursor: pointer; }
   .pages a:hover { background: #2f2f36; }
   .pages a.current { border-left-color: var(--accent); background: #2f2f36; }
+  .pages a .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pages a small { color: var(--muted); white-space: nowrap; }
   .pages a .who { color: var(--accent-2); }
+  .st { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); background: none; padding: 0; flex: none; }
+  .st.doing { border-color: var(--accent); background: var(--accent); }
+  .st.review { border-color: var(--blue); background: var(--blue); }
+  .st.done { border-color: var(--ok); background: var(--ok); }
+  .own { min-width: 26px; height: 20px; padding: 0 5px; border-radius: 10px; font-size: 10px; font-weight: 700; color: #111; border: 0; flex: none; }
+  .own.none { background: none; border: 1px dashed var(--line); color: var(--muted); font-weight: 400; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 0 14px 8px; color: var(--muted); font-size: 11.5px; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend .st { width: 10px; height: 10px; cursor: default; }
   .tabs { display: flex; border-bottom: 1px solid var(--line); flex: none; }
-  .tabs button { flex: 1; background: none; border: 0; color: var(--muted); padding: 10px 2px; cursor: pointer; font: inherit; font-size: 12px; border-bottom: 2px solid transparent; border-radius: 0; }
+  .tabs button { flex: 1; background: none; border: 0; color: var(--muted); padding: 10px 2px; cursor: pointer; font: inherit; font-size: 12px; border-bottom: 2px solid transparent; border-radius: 0; white-space: nowrap; }
   .tabs button.on { color: var(--text); border-bottom-color: var(--accent); }
-  .panel { display: none; padding: 10px 14px 20px; overflow: auto; flex: 1; }
+  .badge { display: none; margin-left: 4px; background: var(--danger); color: #fff; border-radius: 8px; padding: 0 5px; font-size: 10px; font-weight: 700; }
+  .panel { display: none; padding: 10px 14px 20px; overflow: auto; flex: 1; min-height: 0; }
   .panel.on { display: block; }
+  #chat.on { display: flex; flex-direction: column; padding-bottom: 10px; }
+  .chatlist { flex: 1; overflow: auto; min-height: 60px; }
+  .msg { padding: 5px 0; }
+  .msg b { margin-right: 6px; }
+  .msg .meta { color: var(--muted); font-size: 11px; }
+  .msg .tx { white-space: pre-wrap; word-break: break-word; }
+  #chatForm { display: flex; gap: 6px; margin-top: 8px; flex: none; }
+  #chatForm input { flex: 1; }
   label { display: block; margin: 10px 0 4px; color: var(--muted); font-size: 12px; }
   input[type=text], textarea, select { width: 100%; background: #1b1b1f; border: 1px solid var(--line); color: var(--text); padding: 6px 8px; border-radius: 6px; font: inherit; }
   textarea { min-height: 70px; resize: vertical; }
@@ -56,7 +84,7 @@
   .list .bad { color: var(--danger); }
   .list .good { color: var(--ok); }
   .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
-  .toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: #33333b; border: 1px solid var(--line); padding: 8px 14px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 70vw; z-index: 9; }
+  .toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: #33333b; border: 1px solid var(--line); padding: 8px 14px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; z-index: 9; }
   .toast.show { opacity: 1; }
   .toast.err { border-color: var(--danger); }
   .imgpick { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
@@ -68,6 +96,16 @@
   kbd { background: #1b1b1f; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font-size: 11px; }
   .liveonly { display: none; }
   body.live .liveonly { display: revert; }
+
+  /* book only */
+  body.view-book { grid-template-columns: 1fr; }
+  body.view-book aside, body.view-book .faces { display: none; }
+  /* team board, tracker and chat only: one narrow column */
+  body.view-side { grid-template-columns: 1fr; grid-template-rows: 40px minmax(120px, 42%) 1fr; }
+  body.view-side main, body.view-side .zoom, body.view-side .fullonly, body.view-side .howto { display: none !important; }
+  body.view-side aside.left { border-right: 0; border-bottom: 1px solid var(--line); }
+  body.view-side aside.right { border-left: 0; }
+  body.view-side header .status { display: none; }
 </style>
 </head>
 <body>
@@ -82,27 +120,33 @@
 </header>
 
 <aside class="left">
-  <h3>Pages</h3>
+  <h3 id="pagesTitle">Pages</h3>
+  <div class="progress"><i id="progressBar" style="width:0"></i></div>
+  <div class="legend"><span><i class="st"></i>not started</span><span><i class="st doing"></i>in progress</span><span><i class="st review"></i>review</span><span><i class="st done"></i>done</span></div>
   <nav class="pages" id="pages"></nav>
-  <h3>How to use</h3>
-  <div class="hint" style="padding: 0 14px 14px">
-    Click anything on a page to select it. <b>Double-click text</b> to edit it in place; <kbd>Enter</kbd> saves, <kbd>Esc</kbd> cancels.<br><br>
-    <span class="liveonly">Everyone signed in sees the same book. A blue outline means a teammate is editing that text right now.</span>
+  <div class="howto">
+    <h3>How to use</h3>
+    <div class="hint" style="padding: 0 14px 14px">
+      Click anything on a page to select it. <b>Double-click text</b> to edit it in place; <kbd>Enter</kbd> saves, <kbd>Esc</kbd> cancels.<br><br>
+      In the page list, click the <b>circle</b> to change a page's status and the <b>bubble</b> to put your name on it.<br><br>
+      <span class="liveonly">Everyone signed in sees the same book. A blue outline means a teammate is editing that text right now.</span>
+    </div>
   </div>
 </aside>
 
 <main>
   <div class="banner" id="banner"></div>
-  <iframe id="frame" src="/book.html"></iframe>
+  <iframe id="frame"></iframe>
 </main>
 
 <aside class="right">
   <div class="tabs">
-    <button class="on" data-tab="inspect">Element</button>
+    <button class="on fullonly" data-tab="inspect">Element</button>
     <button data-tab="team" class="liveonly">Team</button>
-    <button data-tab="details">Details</button>
-    <button data-tab="brand">Brand</button>
-    <button data-tab="export">Export</button>
+    <button data-tab="chat" class="liveonly">Chat<span class="badge" id="chatBadge"></span></button>
+    <button class="fullonly" data-tab="details">Details</button>
+    <button class="fullonly" data-tab="brand">Brand</button>
+    <button class="fullonly" data-tab="export">Export</button>
   </div>
 
   <div class="panel on" id="inspect">
@@ -137,17 +181,23 @@
     </div>
     <h3>Here now</h3>
     <div class="list" id="peopleList"></div>
-    <h3>GitHub</h3>
-    <div id="ghStatus" class="hint"></div>
-    <h3>Pages Claude sessions are working on</h3>
-    <div class="list" id="claimList"></div>
+    <h3>Claude sessions</h3>
+    <div class="list" id="sessionList"></div>
     <h3>Not merged</h3>
     <div class="list" id="heldList"></div>
-    <h3>History of this page</h3>
-    <div class="list" id="historyList"></div>
     <h3>Recent activity</h3>
     <div class="list" id="activityList"></div>
-    <div class="row"><button id="signOut" class="small">Sign out</button></div>
+    <h3 id="historyTitle">History of this page</h3>
+    <div class="list" id="historyList"></div>
+    <h3>GitHub</h3>
+    <div id="ghStatus" class="hint"></div>
+    <div class="row"><button id="openBook" class="small" style="display:none">Open the book</button><button id="signOut" class="small">Sign out</button></div>
+  </div>
+
+  <div class="panel" id="chat">
+    <div class="chatlist" id="chatList"></div>
+    <form id="chatForm"><input type="text" id="chatText" placeholder="Message the team…" maxlength="600" autocomplete="off"><button class="primary">Send</button></form>
+    <div class="hint">Chat stays on the host's laptop. It is not saved to GitHub, and Claude sessions don't see it.</div>
   </div>
 
   <div class="panel" id="details">
@@ -175,23 +225,27 @@
 <script>
 const $ = (s) => document.querySelector(s);
 const frame = $('#frame');
+const view = { side: 'side', book: 'book' }[new URLSearchParams(location.search).get('view')] || 'full';
+document.body.classList.add('view-' + view);
+const embedded = window.parent !== window;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let cid; try { cid = sessionStorage.getItem('deca-cid'); if (!cid) { cid = crypto.randomUUID(); sessionStorage.setItem('deca-cid', cid); } } catch { cid = String(Math.random()).slice(2); }
-const isHost = ['localhost', '127.0.0.1'].includes(location.hostname);
-let state = null, sel = null, editing = null, zoom = 'fit', currentPage = null, people = [], team = null, pendingReload = false;
+const isHost = ['localhost', '127.0.0.1'].includes(location.hostname) && !embedded;
+const STATUS = { todo: 'not started', doing: 'in progress', review: 'ready for review', done: 'done' };
+let state = null, sel = null, editing = null, zoom = 'fit', currentPage = null, people = [], team = null, pendingReload = false, unread = 0, chatLoaded = false;
 
 /* ---------- helpers ---------- */
 const api = async (url, data) => {
   const r = await fetch(url, data ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cid, ...data }) } : {});
   const j = await r.json().catch(() => ({}));
-  if (r.status === 401 && j.login) { location.href = '/login'; throw new Error('Sign in again.'); }
+  if (r.status === 401 && j.login) { location.href = 'login'; throw new Error('Sign in again.'); }
   if (!r.ok) { const e = new Error(j.error || r.statusText); e.status = r.status; e.info = j; throw e; }
   return j;
 };
 let toastTimer;
 const toast = (text, err) => { const t = $('#toast'); t.textContent = text; t.className = 'toast show' + (err ? ' err' : ''); clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.className = 'toast'), err ? 7000 : 2400); };
-const doc = () => frame.contentDocument;
+const doc = () => (view === 'side' ? null : frame.contentDocument);
 const pageOf = (el) => el.closest('.page');
 const pathOf = (el) => { const p = []; let n = el; while (n && !n.classList.contains('page')) { p.unshift([...n.parentElement.children].indexOf(n)); n = n.parentElement; } return n ? p : null; };
 const byPath = (file, p) => { let n = doc()?.querySelector(`.page[data-file="${file}"]`); for (const i of p) { n = n && n.children[i]; } return n; };
@@ -199,8 +253,12 @@ const isText = (el) => (el.tagName !== 'IMG' && el.tagName !== 'svg' && [...el.c
 const guardOf = (el) => ({ tag: el.tagName.toLowerCase(), cls: typeof el.className === 'string' ? el.className : (el.getAttribute('class') || '') });
 const label = (f) => f.replace(/^\d+-|^p\d+-/, '').replace(/\.html$/, '').replace(/-/g, ' ');
 const pageNum = (f) => (/^p(\d+)/.test(f) ? 'p.' + +f.match(/^p(\d+)/)[1] : '');
-const hue = (name) => { let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h} 70% 68%)`; };
+const hue = (name) => { let h = 0; for (const c of String(name)) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h} 70% 68%)`; };
+const initials = (name) => String(name).trim().split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || '?';
 const ago = (iso) => { const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000); return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : new Date(iso).toLocaleDateString(); };
+const clock = (iso) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const me = () => { if (state?.live) return state.live.me; try { return localStorage.getItem('deca-name') || 'Me'; } catch { return 'Me'; } };
+const tellParent = (msg) => { if (embedded) window.parent.postMessage(msg, '*'); };
 
 /* ---------- preview ---------- */
 function applyZoom() {
@@ -209,7 +267,7 @@ function applyZoom() {
 }
 function wireFrame() {
   const d = doc();
-  if (!d || d.__wired) return;
+  if (!d || d.__wired || !d.querySelector('.page')) return;
   d.__wired = true;
   const style = d.createElement('style');
   style.textContent = `
@@ -219,17 +277,19 @@ function wireFrame() {
     [contenteditable="true"] { outline: 2px solid #46a758 !important; outline-offset: 2px; cursor: text; }
     .page { cursor: default; }`;
   d.head.appendChild(style);
-  let hover = null;
-  d.addEventListener('mouseover', (e) => { if (editing) return; hover?.removeAttribute('data-studio-hover'); hover = target(e); hover?.setAttribute('data-studio-hover', ''); });
-  d.addEventListener('mouseout', () => { hover?.removeAttribute('data-studio-hover'); hover = null; });
-  d.addEventListener('click', (e) => { if (editing) return; e.preventDefault(); const t = target(e); if (t) select(t); }, true);
-  d.addEventListener('dblclick', (e) => { if (editing) return; e.preventDefault(); const t = target(e); if (t && isText(t)) { select(t); startEdit(); } }, true);
+  if (view === 'full') {
+    let hover = null;
+    d.addEventListener('mouseover', (e) => { if (editing) return; hover?.removeAttribute('data-studio-hover'); hover = target(e); hover?.setAttribute('data-studio-hover', ''); });
+    d.addEventListener('mouseout', () => { hover?.removeAttribute('data-studio-hover'); hover = null; });
+    d.addEventListener('click', (e) => { if (editing) return; e.preventDefault(); const t = target(e); if (t) select(t); }, true);
+    d.addEventListener('dblclick', (e) => { if (editing) return; e.preventDefault(); const t = target(e); if (t && isText(t)) { select(t); startEdit(); } }, true);
+    d.addEventListener('keydown', (e) => {
+      if (!editing) return;
+      if (e.key === 'Escape') { e.preventDefault(); cancelEdit(); }
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); saveEdit(); }
+    });
+  }
   d.addEventListener('scroll', trackPage, { passive: true });
-  d.addEventListener('keydown', (e) => {
-    if (!editing) return;
-    if (e.key === 'Escape') { e.preventDefault(); cancelEdit(); }
-    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); saveEdit(); }
-  });
   applyZoom();
   if (sel) { const el = byPath(sel.file, sel.path); if (el) select(el, true); else clearSel(); }
   trackPage();
@@ -244,20 +304,28 @@ function target(e) {
   return el;
 }
 let pageTimer;
+function setPage(file) {
+  if (!file || file === currentPage) return;
+  currentPage = file;
+  document.querySelectorAll('.pages a').forEach((a) => a.classList.toggle('current', a.dataset.file === currentPage));
+  clearTimeout(pageTimer);
+  pageTimer = setTimeout(() => { api('api/presence', { page: currentPage }).catch(() => {}); if ($('#team').classList.contains('on')) loadHistory(); showBanner(); }, 700);
+}
 function trackPage() {
   const d = doc(); if (!d) return;
   const mid = d.documentElement.clientHeight / 2;
   let best = null;
   for (const p of d.querySelectorAll('.page')) { const r = p.getBoundingClientRect(); if (r.top <= mid && r.bottom >= mid) best = p; }
-  if (best && best.dataset.file !== currentPage) {
-    currentPage = best.dataset.file;
-    document.querySelectorAll('.pages a').forEach((a) => a.classList.toggle('current', a.dataset.file === currentPage));
-    clearTimeout(pageTimer);
-    pageTimer = setTimeout(() => { api('/api/presence', { page: currentPage }).catch(() => {}); if ($('#team').classList.contains('on')) loadHistory(); showBanner(); }, 700);
-  }
+  if (best) setPage(best.dataset.file);
+}
+function gotoPage(file) {
+  setPage(file);
+  doc()?.querySelector(`.page[data-file="${file}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (view === 'side') tellParent({ type: 'deca-open-page', file });
 }
 function reloadFrame() {
-  const d = doc(); const y = d ? d.documentElement.scrollTop : 0;
+  const d = doc(); if (!d) return;
+  const y = d.documentElement.scrollTop;
   frame.addEventListener('load', () => { wireFrame(); doc().documentElement.scrollTop = y; }, { once: true });
   frame.contentWindow.location.reload();
 }
@@ -273,7 +341,7 @@ function drawLocks() {
   }
 }
 function renderPeople() {
-  $('#faces').innerHTML = people.map((p) => `<div class="face" title="${esc(p.name)}${p.page ? ' · ' + esc(label(p.page)) : ''}" style="background:${hue(p.name)}">${esc(p.name.slice(0, 2).toUpperCase())}</div>`).join('');
+  $('#faces').innerHTML = people.map((p) => `<div class="face" title="${esc(p.name)}${p.page ? ' · ' + esc(label(p.page)) : ''}" style="background:${hue(p.name)}">${esc(initials(p.name))}</div>`).join('');
   $('#peopleList').innerHTML = people.map((p) => `<div><span><span class="dot" style="background:${hue(p.name)}"></span>${esc(p.name)}${p.cid === cid ? ' (you)' : ''}</span><span class="meta">${p.editing ? 'editing ' : ''}${p.page ? esc(label(p.page)) + ' ' + pageNum(p.page) : ''}</span></div>`).join('') || '<div class="meta">Nobody else yet.</div>';
   document.querySelectorAll('.pages a').forEach((a) => {
     const here = people.filter((p) => p.cid !== cid && p.page === a.dataset.file).map((p) => p.name);
@@ -286,7 +354,7 @@ function showBanner() {
   const claim = team?.claims?.find((c) => c.path === 'src/pages/' + currentPage);
   const b = $('#banner');
   b.style.display = claim ? 'block' : 'none';
-  if (claim) b.textContent = `${claim.name} (a Claude session) is working on this page until ${new Date(claim.until).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. You can still edit; its changes merge around yours.`;
+  if (claim) b.textContent = `${claim.name} (a Claude session) is working on this page until ${clock(claim.until)}. You can still edit; its changes merge around yours.`;
 }
 
 /* ---------- selection ---------- */
@@ -311,9 +379,9 @@ async function select(el, keep) {
   $('#vscode').style.display = isHost ? '' : 'none';
   $('#vscode').href = '#';
   if (isHost && !generated) {
-    try { const l = await api('/api/locate', { file: sel.file, path: sel.path }); $('#vscode').href = `vscode://file/${l.file}${l.line ? ':' + l.line : ''}`; } catch {}
+    try { const l = await api('api/locate', { file: sel.file, path: sel.path }); $('#vscode').href = `vscode://file/${l.file}${l.line ? ':' + l.line : ''}`; } catch {}
   } else if (isHost) $('#vscode').href = `vscode://file/${state.root.replace(/\\/g, '/')}/book.config.json`;
-  if (!keep) document.querySelector('[data-tab="inspect"]').click();
+  if (!keep) showTab('inspect');
 }
 $('#parentBtn').onclick = () => { if (sel && sel.el.parentElement && !sel.el.parentElement.classList.contains('page')) select(sel.el.parentElement); };
 
@@ -321,7 +389,7 @@ $('#parentBtn').onclick = () => { if (sel && sel.el.parentElement && !sel.el.par
 async function startEdit() {
   if (!sel || editing) return;
   const el = sel.el;
-  try { await api('/api/lock', { file: sel.file, path: sel.path, ...guardOf(el) }); }
+  try { await api('api/lock', { file: sel.file, path: sel.path, ...guardOf(el) }); }
   catch (e) { return toast(e.message, true); }
   editing = { el, original: el.innerHTML, baseText: el.textContent, guard: guardOf(el) };
   el.contentEditable = 'true'; el.focus();
@@ -336,13 +404,13 @@ function stopEdit() {
   $('#editBtn').style.display = ''; $('#saveBtn').style.display = 'none'; $('#cancelBtn').style.display = 'none';
   if (pendingReload) { pendingReload = false; reloadFrame(); }
 }
-function cancelEdit() { if (!editing) return; editing.el.innerHTML = editing.original; stopEdit(); api('/api/unlock', {}).catch(() => {}); }
+function cancelEdit() { if (!editing) return; editing.el.innerHTML = editing.original; stopEdit(); api('api/unlock', {}).catch(() => {}); }
 async function saveEdit() {
   if (!editing) return;
   const el = editing.el;
   const html = el.innerHTML.replace(/<div><br><\/div>/g, '<br>').replace(/<div>/g, '<br>').replace(/<\/div>/g, '').replace(/&nbsp;/g, ' ');
   try {
-    await api('/api/edit', { file: sel.file, path: sel.path, innerHTML: html, baseText: editing.baseText, ...editing.guard });
+    await api('api/edit', { file: sel.file, path: sel.path, innerHTML: html, baseText: editing.baseText, ...editing.guard });
     stopEdit(); toast('Saved');
   } catch (e) {
     toast(e.message, true);
@@ -356,8 +424,8 @@ $('#applyAttrs').onclick = async () => {
   if (!sel) return;
   try {
     const g = guardOf(sel.el), cls = $('#classField').value.trim(), st = $('#styleField').value.trim();
-    if (cls !== g.cls.trim()) await api('/api/attr', { file: sel.file, path: sel.path, name: 'class', value: cls || null, ...g });
-    if (st !== (sel.el.getAttribute('style') || '')) await api('/api/attr', { file: sel.file, path: sel.path, name: 'style', value: st || null, tag: g.tag, cls });
+    if (cls !== g.cls.trim()) await api('api/attr', { file: sel.file, path: sel.path, name: 'class', value: cls || null, ...g });
+    if (st !== (sel.el.getAttribute('style') || '')) await api('api/attr', { file: sel.file, path: sel.path, name: 'style', value: st || null, tag: g.tag, cls });
     toast('Saved');
   } catch (e) { toast(e.message, true); }
 };
@@ -366,9 +434,9 @@ function buildImagePicker(el) {
   for (const im of state.images) {
     if (/\.svg$/i.test(im.raw) !== /\.svg(\?|$)/i.test(el.getAttribute('src') || '')) continue;
     const b = document.createElement('button'); b.title = im.raw;
-    b.innerHTML = `<img src="/raw-images/${encodeURIComponent(im.raw)}" alt="" loading="lazy">`;
+    b.innerHTML = `<img src="raw-images/${encodeURIComponent(im.raw)}" alt="" loading="lazy">`;
     b.onclick = async () => {
-      try { await api('/api/attr', { file: sel.file, path: sel.path, name: 'src', value: im.built, ...guardOf(el) }); toast('Photo replaced: ' + im.raw); }
+      try { await api('api/attr', { file: sel.file, path: sel.path, name: 'src', value: im.built, ...guardOf(el) }); toast('Photo replaced: ' + im.raw); }
       catch (e) { toast(e.message, true); }
     };
     box.appendChild(b);
@@ -377,24 +445,47 @@ function buildImagePicker(el) {
 }
 
 /* ---------- panels ---------- */
-document.querySelectorAll('.tabs button').forEach((b) => (b.onclick = () => {
-  document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
-  document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('on', p.id === b.dataset.tab));
-  if (b.dataset.tab === 'team') { loadTeam(); loadHistory(); }
-}));
+function showTab(name) {
+  document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x.dataset.tab === name));
+  document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('on', p.id === name));
+  if (name === 'team') { loadTeam(); loadHistory(); }
+  if (name === 'chat') { unread = 0; renderBadge(); loadChat().then(() => { const l = $('#chatList'); l.scrollTop = l.scrollHeight; $('#chatText').focus(); }); }
+}
+document.querySelectorAll('.tabs button').forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
 document.querySelectorAll('[data-zoom]').forEach((b) => (b.onclick = () => { zoom = b.dataset.zoom; applyZoom(); }));
 
+/* ---------- pages + tracker ---------- */
 function renderPages() {
   const nav = $('#pages'); nav.innerHTML = '';
+  const t = state.tracker || {};
+  const done = state.pages.filter((f) => t[f]?.status === 'done').length;
+  $('#pagesTitle').textContent = `Pages · ${done} of ${state.pages.length} done`;
+  $('#progressBar').style.width = `${(100 * done) / state.pages.length}%`;
   for (const f of state.pages) {
+    const row = t[f] || { owner: '', status: 'todo' };
     const a = document.createElement('a'); a.dataset.file = f;
-    a.innerHTML = `<span>${esc(label(f))} <small class="who"></small></span><small>${pageNum(f)}</small>`;
+    a.innerHTML = `<button class="st ${row.status}" title="${STATUS[row.status]}: click to change"></button>` +
+      `<span class="nm">${esc(label(f))} <small class="who"></small></span>` +
+      `<button class="own ${row.owner ? '' : 'none'}" ${row.owner ? `style="background:${hue(row.owner)}"` : ''} title="${row.owner ? esc(row.owner) + ' has this page: click to change' : 'Nobody has this page: click to take it'}">${row.owner ? esc(initials(row.owner)) : '+'}</button>` +
+      `<small>${pageNum(f)}</small>`;
     a.classList.toggle('current', f === currentPage);
-    a.onclick = () => doc().querySelector(`.page[data-file="${f}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    a.onclick = () => gotoPage(f);
+    a.querySelector('.st').onclick = (e) => { e.stopPropagation(); const order = state.statuses; track(f, { status: order[(order.indexOf(row.status) + 1) % order.length] }); };
+    a.querySelector('.own').onclick = (e) => {
+      e.stopPropagation();
+      if (!row.owner) return track(f, { owner: me() });
+      if (row.owner === me()) return track(f, { owner: '' });
+      if (confirm(`${row.owner} has "${label(f)}". Put your name on it instead?`)) track(f, { owner: me() });
+    };
     nav.appendChild(a);
   }
   renderPeople();
 }
+async function track(file, patch) {
+  try { const r = await api('api/tracker', { file, ...patch }); state.tracker = r.tracker; renderPages(); }
+  catch (e) { toast(e.message, true); }
+}
+
 function renderDetails() {
   const form = $('#detailsForm'); form.innerHTML = '';
   for (const [k, v] of Object.entries(state.config)) {
@@ -402,7 +493,7 @@ function renderDetails() {
     const multi = Array.isArray(v) || /<br>/.test(v) || v.length > 60;
     const inp = document.createElement(multi ? 'textarea' : 'input'); if (!multi) inp.type = 'text';
     inp.value = Array.isArray(v) ? v.join('\n') : v;
-    inp.onchange = async () => { try { await api('/api/config', { key: k, value: inp.value }); toast('Saved'); } catch (e) { toast(e.message, true); } };
+    inp.onchange = async () => { try { await api('api/config', { key: k, value: inp.value }); toast('Saved'); } catch (e) { toast(e.message, true); } };
     form.appendChild(inp);
   }
 }
@@ -415,7 +506,7 @@ function renderTokens() {
     const row = document.createElement('div'); row.className = 'token';
     const code = document.createElement('code'); code.textContent = t.name.slice(2); code.title = t.note || t.name; row.appendChild(code);
     const text = document.createElement('input'); text.type = 'text'; text.value = t.value;
-    const save = async (v) => { try { await api('/api/token', { name: t.name, value: v }); } catch (e) { toast(e.message, true); } };
+    const save = async (v) => { try { await api('api/token', { name: t.name, value: v }); } catch (e) { toast(e.message, true); } };
     if (/^#[0-9a-f]{6}$/i.test(t.value)) { const c = document.createElement('input'); c.type = 'color'; c.value = t.value; c.oninput = () => { text.value = c.value.toUpperCase(); }; c.onchange = () => save(text.value); row.appendChild(c); }
     text.onchange = () => save(text.value.trim());
     row.appendChild(text); box.appendChild(row);
@@ -425,67 +516,99 @@ function renderExport() {
   const box = $('#tasks'); box.innerHTML = '';
   for (const [task, name] of Object.entries(state.tasks)) {
     const b = document.createElement('button'); b.textContent = name; if (task === 'pdf' || task === 'canva') b.className = 'primary';
-    b.onclick = async () => { try { await api('/api/run', { task }); document.querySelector('[data-tab="export"]').click(); } catch (e) { toast(e.message, true); } };
+    b.onclick = async () => { try { await api('api/run', { task }); showTab('export'); } catch (e) { toast(e.message, true); } };
     box.appendChild(b);
   }
   $('#limit').textContent = state.limit;
   renderOutputs(state.outputs);
 }
 function renderOutputs(list) {
-  $('#outputs').innerHTML = list.length ? list.map((o) => `<div><a href="/${encodeURIComponent(o.file)}" download>${esc(o.file)}</a><span>${esc(o.size)}</span></div>`).join('') : '<div class="hint">No exports yet.</div>';
+  $('#outputs').innerHTML = list.length ? list.map((o) => `<div><a href="${encodeURIComponent(o.file)}" download>${esc(o.file)}</a><span>${esc(o.size)}</span></div>`).join('') : '<div class="hint">No exports yet.</div>';
 }
 function log(text) { const l = $('#log'); l.textContent += text + '\n'; l.scrollTop = l.scrollHeight; }
 
-/* ---------- team (live workspace) ---------- */
+/* ---------- team board (live workspace) ---------- */
 let teamTimer;
 const refreshTeam = () => { clearTimeout(teamTimer); teamTimer = setTimeout(loadTeam, 300); };
 async function loadTeam() {
   if (!state?.live) return;
-  try { team = await api('/api/team'); } catch { return; }
+  try { team = await api('api/team'); } catch { return; }
   people = team.people || people;
   $('#linkArea').style.display = team.link ? '' : 'none';
   $('#teamLink').value = team.link || '';
   $('#ghStatus').innerHTML = `<span class="dot" style="background:${team.github.ok ? 'var(--ok)' : 'var(--danger)'}"></span>${esc(team.github.ok ? `Every change is saved to GitHub (branch "${team.branch}").` : team.github.msg)}`;
-  $('#claimList').innerHTML = team.claims.map((c) => `<div><span>${esc(label(c.path.split('/').pop()))}</span><span class="meta">${esc(c.name)} · until ${new Date(c.until).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span></div>`).join('') || '<div class="meta">None right now.</div>';
+  const word = { merged: 'sent', noop: 'checked in', rejected: 'not merged', held: 'waiting for the host', retry: 'merging' };
+  $('#sessionList').innerHTML = team.sessions.map((s) => `<div class="col"><div><span class="dot" style="background:${hue(s.name)}"></span><b>${esc(s.name)}</b> <span class="meta">${ago(s.at)}</span></div>` +
+    (s.working.length ? `<div class="good">working on ${esc(s.working.map((p) => label(p.split('/').pop())).join(', '))}</div>` : '') +
+    `<div class="${s.state === 'rejected' ? 'bad' : 'meta'}">${esc(word[s.state] || s.state)}${s.subject ? ': ' + esc(s.subject) : ''}</div></div>`).join('') || '<div class="meta">None yet. A session shows up here when it runs <code>npm run sync</code>.</div>';
   $('#heldList').innerHTML = team.held.map((h) => `<div class="col"><div><b>${esc(h.name || h.branch)}</b> <span class="meta">${ago(h.at)}</span></div><div class="${h.state === 'held' ? '' : 'bad'}">${esc(h.state === 'held' ? 'Waiting for the host: ' : 'Refused: ')}${esc(h.reason)}</div>${h.state === 'held' ? `<div class="row"><button class="small primary" data-approve="${esc(h.branch)}">Approve (host)</button></div>` : ''}</div>`).join('') || '<div class="meta">Nothing waiting.</div>';
   $('#heldList').querySelectorAll('[data-approve]').forEach((b) => (b.onclick = async () => {
     let key = sessionStorage.getItem('deca-hostkey') || prompt('Host key (shown in the window where the workspace was started):');
     if (!key) return;
-    try { await api('/api/approve', { branch: b.dataset.approve, hostKey: key }); sessionStorage.setItem('deca-hostkey', key); toast('Approved: merging now'); }
+    try { await api('api/approve', { branch: b.dataset.approve, hostKey: key }); sessionStorage.setItem('deca-hostkey', key); toast('Approved: merging now'); }
     catch (e) { sessionStorage.removeItem('deca-hostkey'); toast(e.message, true); }
   }));
   $('#activityList').innerHTML = [...team.activity].reverse().map((a) => `<div class="col"><div><b>${esc(a.who)}</b> <span class="${a.kind === 'refused' || a.kind === 'problem' ? 'bad' : a.kind === 'merge' ? 'good' : ''}">${esc(a.kind === 'refused' ? 'was not merged: ' : a.kind === 'held' ? 'is waiting: ' : '')}${esc(a.text)}</span></div><div class="meta">${ago(a.at)}</div></div>`).join('') || '<div class="meta">Nothing yet.</div>';
   renderPeople(); showBanner();
 }
 async function loadHistory() {
-  if (!state?.live || !currentPage) return;
+  if (!state?.live) return;
+  $('#historyTitle').textContent = currentPage ? `History of ${label(currentPage)}` : 'History: pick a page';
+  if (!currentPage) { $('#historyList').innerHTML = ''; return; }
   const file = currentPage;
   try {
-    const { versions } = await api('/api/history?file=' + encodeURIComponent(file));
+    const { versions } = await api('api/history?file=' + encodeURIComponent(file));
     $('#historyList').innerHTML = versions.map((v, i) => `<div class="col"><div>${esc(v.subject)}</div><div class="meta">${esc(v.who)} · ${ago(v.at)} ${i ? `<button class="small" data-sha="${v.sha}">Restore this version</button>` : '· current'}</div></div>`).join('') || '<div class="meta">No saved versions yet.</div>';
     $('#historyList').querySelectorAll('[data-sha]').forEach((b) => (b.onclick = async () => {
       if (!confirm(`Put "${label(file)}" back to this earlier version? The current version stays in the history, so you can undo this.`)) return;
-      try { await api('/api/restore', { file, sha: b.dataset.sha }); toast('Restored'); loadHistory(); } catch (e) { toast(e.message, true); }
+      try { await api('api/restore', { file, sha: b.dataset.sha }); toast('Restored'); loadHistory(); } catch (e) { toast(e.message, true); }
     }));
   } catch {}
 }
 $('#copyLink').onclick = async () => { try { await navigator.clipboard.writeText($('#teamLink').value); toast('Link copied'); } catch { $('#teamLink').select(); } };
-$('#signOut').onclick = async () => { await api('/api/logout', {}).catch(() => {}); location.href = '/login'; };
+$('#signOut').onclick = async () => { await api('api/logout', {}).catch(() => {}); location.href = 'login'; };
+$('#openBook').onclick = () => tellParent({ type: 'deca-open-book' });
+
+/* ---------- chat ---------- */
+function renderBadge() { const b = $('#chatBadge'); b.style.display = unread ? 'inline-block' : 'none'; b.textContent = unread; tellParent({ type: 'deca-unread', count: unread }); }
+function addMessage(m) {
+  const l = $('#chatList');
+  const stick = l.scrollHeight - l.scrollTop - l.clientHeight < 40;
+  const d = document.createElement('div'); d.className = 'msg';
+  d.innerHTML = `<b style="color:${hue(m.who)}">${esc(m.who)}</b><span class="meta">${clock(m.at)}</span><div class="tx">${esc(m.text)}</div>`;
+  l.appendChild(d);
+  if (stick) l.scrollTop = l.scrollHeight;
+}
+async function loadChat() {
+  if (chatLoaded || !state?.live) return;
+  chatLoaded = true;
+  try { const { messages } = await api('api/chat'); $('#chatList').innerHTML = messages.length ? '' : '<div class="hint" id="chatEmpty">No messages yet. Say hi.</div>'; messages.forEach(addMessage); }
+  catch { chatLoaded = false; }
+}
+$('#chatForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const t = $('#chatText'); const text = t.value.trim(); if (!text) return;
+  t.value = '';
+  try { await api('api/chat', { text }); } catch (x) { t.value = text; toast(x.message, true); }
+};
 
 /* ---------- live updates (long-poll, works through any tunnel) ---------- */
 async function refreshState() {
-  state = await api('/api/state');
+  state = await api('api/state');
   people = state.people || [];
   document.body.classList.toggle('live', !!state.live);
   $('#mode').textContent = state.live ? 'Live' : 'Studio';
+  $('#signOut').style.display = embedded ? 'none' : '';
+  $('#openBook').style.display = view === 'side' && embedded ? '' : 'none';
   renderPages(); renderDetails(); renderTokens(); renderExport();
-  if (state.live) loadTeam();
+  if (state.live) { loadTeam(); if (view === 'side' && document.querySelector('.tabs button.on')?.classList.contains('fullonly')) showTab('team'); }
 }
 function onReload() {
   if (editing) { pendingReload = true; $('#status').textContent = 'a teammate changed the book: your view refreshes when you save or cancel'; return; }
   reloadFrame();
-  api('/api/state').then((s) => {
-    state.tokens = s.tokens; state.config = s.config; state.images = s.images; state.pages = s.pages;
+  api('api/state').then((s) => {
+    state.tokens = s.tokens; state.config = s.config; state.images = s.images;
+    if (s.pages.join() !== state.pages.join()) { state.pages = s.pages; state.tracker = s.tracker; renderPages(); }
     if (!document.activeElement || !document.activeElement.closest('#brand, #details')) { renderTokens(); renderDetails(); }
   }).catch(() => {});
 }
@@ -496,6 +619,11 @@ function handle(ev) {
     case 'log': if (d.start) $('#log').textContent = ''; log(d.text); break;
     case 'done': log(d.code ? `✗ ${state.tasks[d.task]} finished with errors` : `✓ ${state.tasks[d.task]} done`); renderOutputs(d.outputs); toast(d.code ? state.tasks[d.task] + ' failed, see the Export log' : state.tasks[d.task] + ' ready', !!d.code); break;
     case 'presence': people = d.people; renderPeople(); break;
+    case 'tracker': state.tracker = d.tracker; renderPages(); break;
+    case 'chat':
+      if (chatLoaded) { $('#chatEmpty')?.remove(); addMessage(d.msg); }
+      if (!$('#chat').classList.contains('on') && d.msg.who !== me()) { unread++; renderBadge(); toast(`${d.msg.who}: ${d.msg.text.slice(0, 80)}`); }
+      break;
     case 'activity':
       if (d.kind === 'merge') toast(`${d.who}: ${d.text}`);
       else if (d.kind === 'refused' || d.kind === 'held' || d.kind === 'problem') toast(`${d.who} ${d.kind === 'held' ? 'is waiting: ' : 'was not merged: '}${d.text}`, true);
@@ -509,8 +637,8 @@ async function poll() {
   let since = 0, boot = '', first = true;
   for (;;) {
     try {
-      const r = await fetch(`/api/events?since=${since}&boot=${boot}&cid=${cid}&page=${encodeURIComponent(currentPage || '')}`);
-      if (r.status === 401) { location.href = '/login'; return; }
+      const r = await fetch(`api/events?since=${since}&boot=${boot}&cid=${cid}&page=${encodeURIComponent(currentPage || '')}`);
+      if (r.status === 401) { location.href = 'login'; return; }
       const j = await r.json();
       if (j.reset) {
         boot = j.boot; since = j.last;
@@ -524,9 +652,10 @@ async function poll() {
     } catch { $('#status').textContent = 'reconnecting… (is the workspace still running?)'; await sleep(2500); }
   }
 }
+// The VS Code add-on can ask this screen to show a page
+window.addEventListener('message', (e) => { if (e.data?.type === 'deca-goto' && typeof e.data.file === 'string') gotoPage(e.data.file); });
 window.addEventListener('resize', applyZoom);
-frame.addEventListener('load', wireFrame, { once: true });
-if (doc()?.readyState === 'complete' && doc().querySelector('.page')) wireFrame();
+if (view !== 'side') { frame.addEventListener('load', wireFrame); frame.src = 'book.html'; }
 refreshState().then(poll).catch((e) => { $('#status').textContent = e.message; });
 </script>
 </body>
