@@ -35,8 +35,8 @@ export function makeAuth(secrets) {
     hostKeyOk: (key) => same(String(key || '').trim(), secrets.hostKey),
 
     /** The signed-in person for this request, or null. */
-    user(req, token) {
-      const m = token ? [null, token] : (req.headers.cookie || '').match(new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`));
+    user(req) {
+      const m = (req.headers.cookie || '').match(new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`));
       if (!m) return null;
       const [body, sig] = m[1].split('.');
       if (!body || !sig || !same(sig, sign(body))) return null;
@@ -64,7 +64,7 @@ export function makeAuth(secrets) {
       fails.delete(who);
       const body = Buffer.from(JSON.stringify({ n: clean, e: Math.floor(now / 1000) + MAX_AGE })).toString('base64url');
       const secure = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
-      return { cookie: `${COOKIE}=${body}.${sign(body)}; Path=/; Max-Age=${MAX_AGE}; HttpOnly; SameSite=Lax${secure}`, token: `${body}.${sign(body)}`, name: clean };
+      return { cookie: `${COOKIE}=${body}.${sign(body)}; Path=/; Max-Age=${MAX_AGE}; HttpOnly; SameSite=Lax${secure}`, name: clean };
     },
     logout: () => `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax`,
   };

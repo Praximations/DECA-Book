@@ -3,6 +3,8 @@
 // "GitHub" is a throwaway bare repository in a temp folder, so nothing real is touched.
 // Runs the same on Windows, macOS and Linux.
 import fs from 'node:fs';
+import http from 'node:http';
+import crypto from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
@@ -30,19 +32,31 @@ const until = async (fn, what, ms = 30000) => {
 };
 const read = (dir, file) => fs.readFileSync(path.join(dir, file), 'utf8');
 const P01 = 'src/pages/p01-executive-summary.html';
+const P03 = 'src/pages/p03-introduction.html';
 const P07 = 'src/pages/p07-findings.html';
 const P08 = 'src/pages/p08-findings-2.html';
+const F01 = 'p01-executive-summary.html', F03 = 'p03-introduction.html', F08 = 'p08-findings-2.html';
+const revOf = (dir, file) => crypto.createHash('sha1').update(read(dir, file)).digest('hex').slice(0, 12);
 
-/* ---------- a pretend GitHub, seeded with the project as it is right now ---------- */
+/* ---------- a pretend GitHub, seeded with the project as it is right now ----------
+   Like the real one: "main" already exists and holds the book from before the live workspace;
+   the session branch (GitHub's default branch) has everything. */
 function seed() {
   const seedDir = path.join(TMP, 'seed');
   const skip = new Set(['node_modules', 'dist', '.git', '.live']);
   fs.cpSync(ROOT, seedDir, { recursive: true, filter: (src) => !skip.has(path.basename(src)) && !/optimized-compact/.test(src) });
   sh(TMP, 'git', ['init', '-q', '--bare', ORIGIN]);
-  sh(seedDir, 'git', ['init', '-q', '-b', 'claude/seed']);
+  sh(seedDir, 'git', ['init', '-q', '-b', 'main']);
   for (const [k, v] of [['user.name', 'Seed'], ['user.email', 'seed@example.com'], ['core.autocrlf', 'false']]) git(seedDir, 'config', k, v);
+  const liveCode = read(seedDir, 'scripts/live.mjs');
+  fs.rmSync(path.join(seedDir, 'scripts/live.mjs'));
   git(seedDir, 'add', '-A');
-  git(seedDir, 'commit', '-q', '-m', 'The book so far');
+  git(seedDir, 'commit', '-q', '-m', 'The book before the live workspace');
+  git(seedDir, 'push', '-q', ORIGIN, 'main');
+  git(seedDir, 'checkout', '-q', '-b', 'claude/seed');
+  fs.writeFileSync(path.join(seedDir, 'scripts/live.mjs'), liveCode);
+  git(seedDir, 'add', '-A');
+  git(seedDir, 'commit', '-q', '-m', 'Add the live workspace');
   git(seedDir, 'push', '-q', ORIGIN, 'claude/seed');
   sh(ORIGIN, 'git', ['symbolic-ref', 'HEAD', 'refs/heads/claude/seed']);
 }
@@ -65,7 +79,8 @@ let host = null, info = null, hostLog = '';
 async function startHost() {
   info = null;
   host = spawn(process.execPath, ['scripts/live.mjs', '--port', '0', '--no-tunnel', '--passcode', 'olive-test-123'], { cwd: HOST, env: { ...process.env, LIVE_TEST: '1' }, windowsHide: true });
-  const take = (c) => { hostLog += c; const m = String(hostLog).match(/LIVE_READY (\{.*\})/); if (m && !info) info = JSON.parse(m[1]); };
+  let run = '';
+  const take = (c) => { hostLog += c; run += c; const m = run.match(/LIVE_READY (\{.*\})/); if (m && !info) info = JSON.parse(m[1]); };
   host.stdout.on('data', take); host.stderr.on('data', take);
   await until(() => info, 'the workspace to start', 60000);
 }
@@ -78,26 +93,41 @@ async function stopHost() {
 }
 const base = () => `http://127.0.0.1:${info.port}`;
 
-/* ---------- a pretend person in a browser ---------- */
+/* ---------- a pretend person in a browser ----------
+   Each request uses its own connection: the test blocks for seconds at a time while a pretend session
+   runs, and a connection kept open across that would have been closed by the server in the meantime. */
+const web = (url, { method = 'GET', headers = {}, body } = {}) => new Promise((resolve, reject) => {
+  const req = http.request(base() + url, { method, headers, agent: false }, (res) => {
+    let text = '';
+    res.setEncoding('utf8');
+    res.on('data', (c) => (text += c));
+    res.on('end', () => { let json = {}; try { json = JSON.parse(text); } catch {} resolve({ status: res.statusCode, headers: res.headers, body: json }); });
+  });
+  req.on('error', reject);
+  req.end(body);
+});
+
 class Person {
   constructor(name) { this.name = name; this.cid = `${name}-${Math.random().toString(36).slice(2)}`; this.cookie = ''; this.events = []; this.alive = true; }
   async login(passcode = 'olive-test-123') {
-    const r = await fetch(base() + '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: this.name, passcode }) });
-    if (r.ok) this.cookie = r.headers.get('set-cookie').split(';')[0];
+    const r = await web('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: this.name, passcode }) });
+    if (r.status === 200) this.cookie = r.headers['set-cookie'][0].split(';')[0];
     return r.status;
   }
   async post(url, body = {}) {
-    const r = await fetch(base() + url, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: this.cookie }, body: JSON.stringify({ cid: this.cid, ...body }) });
-    return { status: r.status, body: await r.json().catch(() => ({})) };
+    return web(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: this.cookie }, body: JSON.stringify({ cid: this.cid, ...body }) });
   }
-  async get(url) { const r = await fetch(base() + url, { headers: { Cookie: this.cookie }, redirect: 'manual' }); return { status: r.status, body: await r.json().catch(() => ({})) }; }
+  get(url, headers = {}) { return web(url, { headers: { Cookie: this.cookie, ...headers } }); }
+  /** What a browser does after the canvas has redrawn: remember which version of each page it shows. */
+  async look() { this.revs = (await this.get('/api/state')).body.revs; return this.revs; }
+  /** A change aimed at a position on a page, sent with the version of the page this person is looking at. */
+  at(file, body = {}) { return { file, rev: this.revs?.[file], ...body }; }
   listen() {
     (async () => {
       let since = 0, boot = '';
       while (this.alive) {
         try {
-          const r = await fetch(`${base()}/api/events?since=${since}&boot=${boot}&cid=${this.cid}&page=p01-executive-summary.html`, { headers: { Cookie: this.cookie } });
-          const j = await r.json();
+          const j = (await web(`/api/events?since=${since}&boot=${boot}&cid=${this.cid}&page=p01-executive-summary.html`, { headers: { Cookie: this.cookie } })).body;
           if (j.reset) { boot = j.boot; since = j.last; continue; }
           since = j.last;
           this.events.push(...(j.events || []));
@@ -118,37 +148,43 @@ async function main() {
   await startHost();
 
   /* 1. first start */
-  assert(git(ORIGIN, 'rev-parse', '--verify', 'refs/heads/main'), 'main was not created');
+  await until(() => git(ORIGIN, 'rev-parse', 'refs/heads/main') === git(HOST, 'rev-parse', 'HEAD'), 'the live branch on GitHub to catch up with the host');
   assert(git(HOST, 'rev-parse', '--abbrev-ref', 'HEAD') === 'main', 'host is not on main');
-  ok('first start creates the live branch "main" on GitHub and works on it');
+  assert(sh(ORIGIN, 'git', ['cat-file', '-e', 'refs/heads/main:scripts/live.mjs'], { allowFail: true }).status === 0, 'the live branch does not have the live workspace');
+  ok('first start moves the live branch "main" on GitHub up to this version and works on it');
 
   /* 2. sign-in and the locked door */
   const stranger = new Person('Stranger');
   assert((await stranger.get('/')).status === 302, 'a page was served without signing in');
   assert((await stranger.get('/api/state')).status === 401, 'the api answered without signing in');
   assert((await stranger.get('/book.html')).status === 302, 'the book was served without signing in');
+  assert((await stranger.get('/team')).status === 302, 'the team panel was served without signing in');
   assert((await stranger.login('wrong')) === 401, 'a wrong passcode was accepted');
   const maya = new Person('Maya'), leo = new Person('Leo');
   assert((await maya.login()) === 200 && (await leo.login()) === 200, 'sign-in failed');
   for (const sneaky of ['/..%2f..%2fpackage.json', '/%2e%2e/%2e%2e/package.json', '/studio/..%2f..%2fpackage.json', '/..%5c..%5cpackage.json']) {
     assert((await maya.get(sneaky)).status === 404, `path escape was served: ${sneaky}`);
   }
+  for (const page of ['/', '/team', '/studio/studio.js', '/studio/live.js', '/book.html']) assert((await maya.get(page)).status === 200, `${page} is not served to a signed-in person`);
+  assert((await maya.get('/api/state')).body.root && (await maya.get('/api/state', { 'X-Forwarded-For': '203.0.113.9' })).body.root === null, 'the host folder\'s location is shown to people who are not on the host computer');
   ok('nothing is served without the passcode, and files outside the book cannot be fetched');
   maya.listen(); leo.listen();
   await until(async () => (await leo.get('/api/team')).body.people?.length === 2, 'both people to show as online');
   ok('two people online see each other');
 
   /* 3. an edit reaches everyone and GitHub */
-  const el = { file: 'p01-executive-summary.html', path: [0, 0], tag: 'span', cls: 'eyebrow' };
-  let r = await maya.post('/api/lock', { file: '00-title.html', path: [21, 3], tag: 'p', cls: 'cv-sub' });
-  assert(r.status === 400 && /book details/.test(r.body.error), 'text that comes from the book details could be opened for editing');
+  const el = { file: F01, path: [0, 0] }, was = { tag: 'span', baseText: 'Section I' };
+  let r = await maya.post('/api/lock', { file: '00-title.html', path: [21, 3] });
+  assert(r.status === 400 && /book details/i.test(r.body.error), 'text that comes from the book details could be opened for editing: ' + JSON.stringify(r.body));
   r = await maya.post('/api/lock', el);
   assert(r.status === 200, 'lock refused: ' + JSON.stringify(r.body));
   r = await leo.post('/api/lock', el);
   assert(r.status === 423 && /Maya/.test(r.body.error), 'a second person could lock the same text');
-  r = await leo.post('/api/edit', { ...el, innerHTML: 'Leo was here', baseText: 'Section I' });
+  r = await leo.post('/api/edit', { ...el, innerHTML: 'Leo was here', guard: was });
   assert(r.status === 423, 'a second person could save over someone who is editing');
-  r = await maya.post('/api/edit', { ...el, innerHTML: 'Part One', baseText: 'Section I' });
+  r = await leo.post('/api/remove', { file: F01, path: [0] });
+  assert(r.status === 423 && read(HOST, P01).includes('Section I'), 'the heading someone is typing in could be deleted');
+  r = await maya.post('/api/edit', { ...el, innerHTML: 'Part One', guard: was });
   assert(r.status === 200, 'save failed: ' + JSON.stringify(r.body));
   assert(read(HOST, P01).includes('<span class="eyebrow">Part One</span>'), 'the page file was not changed');
   await until(() => leo.saw('reload') && leo.saw('activity', (d) => d.who === 'Maya'), 'Leo to be told about Maya\'s edit');
@@ -156,20 +192,75 @@ async function main() {
   await until(() => /Maya/.test(sh(ORIGIN, 'git', ['log', '-1', '--format=%an %s', 'refs/heads/main', '--', P01]).stdout), 'the edit to reach GitHub under Maya\'s name');
   ok('the edit is saved to GitHub within seconds, under the editor\'s name');
 
-  /* 4. stale copy */
-  r = await leo.post('/api/edit', { ...el, innerHTML: 'Leo overwrites', baseText: 'Section I' });
+  /* 4. text that changed while you were typing */
+  r = await leo.post('/api/edit', { ...el, innerHTML: 'Leo overwrites', guard: was });
   assert(r.status === 409 && read(HOST, P01).includes('Part One'), 'a stale save overwrote newer text');
-  ok('a save based on old text is refused instead of overwriting the newer text');
+  // ...but if a teammate only added something above it, the save still lands in the right place
+  const h2 = { file: F03, path: [1, 0, 0] }, h2was = { tag: 'h2', baseText: 'A. Description of the Business and Its Purpose' };
+  assert((await leo.post('/api/lock', h2)).status === 200, 'could not open the heading');
+  r = await maya.post('/api/insert', { file: F03, path: [1, 0], where: 'before', html: '<p>Added above by Maya</p>' });
+  assert(r.status === 200, 'insert failed: ' + JSON.stringify(r.body));
+  r = await leo.post('/api/edit', { ...h2, innerHTML: '<span class="letter">A.</span> About Blis Farms', guard: h2was });
+  assert(r.status === 200, 'the save was refused although only something above it changed: ' + JSON.stringify(r.body));
+  const p03 = read(HOST, P03);
+  assert(p03.includes('<p>Added above by Maya</p>') && p03.includes('<h2><span class="letter">A.</span> About Blis Farms</h2>') && p03.includes('B.</span> Primary Products'), 'the save landed in the wrong place:\n' + p03);
+  ok('a save based on old text is refused; a save whose text only moved still lands on the right text');
 
-  /* 5. only plain formatting gets in */
-  r = await leo.post('/api/edit', { ...el, innerHTML: 'Safe <b onclick="x()">bold</b><script>alert(1)</script><img src=x onerror=alert(1)>', baseText: 'Part One' });
-  assert(r.status === 200, 'edit failed: ' + JSON.stringify(r.body));
-  const p01 = read(HOST, P01);
-  assert(p01.includes('Safe <b>bold</b>') && !/script|onerror|onclick|<img/.test(p01), 'unsafe markup was written into the page');
+  /* 5. nothing that runs code, and nothing from other websites, gets into a page */
+  for (const html of ['Hi <script>alert(1)</script>', 'Hi <b onclick="x()">there</b>', 'Hi <img src="https://evil.example/x.png">', '<iframe src="/"></iframe>', '<a href="javascript:alert(1)">x</a>']) {
+    r = await leo.post('/api/edit', { ...el, innerHTML: html });
+    assert(r.status === 400, 'unsafe text was accepted: ' + html);
+    r = await leo.post('/api/insert', { file: F03, path: [1], where: 'append', html });
+    assert(r.status === 400, 'an unsafe element was accepted: ' + html);
+  }
+  r = await leo.post('/api/edit', { ...el, innerHTML: 'Safe <b>bold</b>' });
+  assert(r.status === 200 && read(HOST, P01).includes('Safe <b>bold</b>'), 'plain formatting was refused: ' + JSON.stringify(r.body));
+  assert(!/script|onclick|evil|iframe/.test(read(HOST, P01) + read(HOST, P03)), 'unsafe markup was written into a page');
   assert((await leo.post('/api/attr', { ...el, name: 'onclick', value: 'x()' })).status === 400, 'an event attribute was accepted');
   assert((await leo.post('/api/attr', { ...el, name: 'src', value: 'https://evil.example/x.png' })).status === 400, 'an outside image address was accepted');
+  assert((await leo.post('/api/attr', { ...el, name: 'style', value: 'background: url(https://evil.example/x.png)' })).status === 400, 'an outside image in a style was accepted');
   assert((await leo.post('/api/token', { name: '--color-gold', value: 'red; } body { display:none' })).status === 400, 'a broken token value was accepted');
-  ok('typed text keeps bold/italic only: scripts, pictures and event code are stripped or refused');
+  assert((await web('/api/remove', { method: 'POST', headers: { Cookie: leo.cookie, 'Content-Type': 'text/plain' }, body: JSON.stringify({ file: F01, path: [0] }) })).status === 415, 'a request another website could send was accepted');
+  ok('scripts, event code, outside pictures and requests from other websites are refused');
+
+  /* 5b. two people changing the layout of the same page */
+  const built = (who, file) => until(async () => (await who.look())[file] === revOf(HOST, 'src/pages/' + file), 'the page to be rebuilt');
+  await built(maya, F03); await built(leo, F03);
+  r = await maya.post('/api/insert', maya.at(F03, { path: [1], where: 'before', html: '<p class="note">Maya\'s note</p>' }));
+  assert(r.status === 200, 'insert failed: ' + JSON.stringify(r.body));
+  r = await leo.post('/api/remove', leo.at(F03, { path: [1] }));            // Leo still sees the page without the note: [1] is not what he thinks it is
+  assert(r.status === 409 && r.body.stale && read(HOST, P03).includes("Maya's note"), 'a change aimed at an out-of-date page was applied: ' + JSON.stringify(r.body));
+  r = await maya.post('/api/attr', maya.at(F03, { path: [1], name: 'class', value: 'note tc-gold' }));   // her own change is the only one since: fine
+  assert(r.status === 200 && read(HOST, P03).includes('class="note tc-gold"'), 'a person\'s own follow-up change was refused: ' + JSON.stringify(r.body));
+  await built(leo, F03);
+  r = await leo.post('/api/duplicate', leo.at(F03, { path: [1] }));
+  assert(r.status === 200 && read(HOST, P03).split("Maya's note").length === 3, 'after refreshing, the change was still refused: ' + JSON.stringify(r.body));
+  ok('a change aimed at a page someone else just changed is refused until the screen has refreshed');
+
+  /* 5c. undo is per person */
+  r = await maya.post('/api/undo');
+  assert(r.status === 409 && /changed by someone else/.test(r.body.error) && read(HOST, P03).includes('tc-gold'), 'undo took back a change after someone else built on it: ' + JSON.stringify(r.body));
+  r = await leo.post('/api/undo');
+  assert(r.status === 200 && read(HOST, P03).split("Maya's note").length === 2, 'Leo\'s undo did not take back Leo\'s own change: ' + JSON.stringify(r.body));
+  r = await maya.post('/api/undo');
+  assert(r.status === 200 && read(HOST, P03).includes('class="note"'), 'Maya\'s undo failed: ' + JSON.stringify(r.body));
+  ok('undo only takes back your own change, and never one a teammate has built on');
+
+  /* 5d. page tracker */
+  r = await leo.post('/api/tracker', { file: F03, status: 'doing', owner: 'Leo' });
+  assert(r.status === 200 && r.body.tracker[F03].status === 'doing' && r.body.tracker[F03].owner === 'Leo', 'tracker change failed: ' + JSON.stringify(r.body));
+  assert((await leo.post('/api/tracker', { file: F03, status: 'finished!' })).status === 400, 'an unknown status was accepted');
+  await until(() => maya.saw('tracker', (d) => d.tracker[F03].owner === 'Leo'), 'Maya to see the tracker change');
+  await until(() => sh(ORIGIN, 'git', ['show', 'refs/heads/main:docs/page-tracker.json']).stdout.includes('"introduction": {"owner":"Leo","status":"doing"}'), 'the tracker to reach GitHub');
+  ok('the page tracker updates for everyone and is saved to GitHub');
+
+  /* 5e. team chat */
+  r = await maya.post('/api/chat', { text: 'Starting on the introduction <b>now</b>' });
+  assert(r.status === 200 && (await maya.post('/api/chat', { text: '   ' })).status === 400, 'chat send failed');
+  await until(() => leo.saw('chat', (d) => d.msg.who === 'Maya'), 'Leo to get the chat message');
+  assert((await leo.get('/api/chat')).body.messages.at(-1).text === 'Starting on the introduction <b>now</b>', 'the message is not in the chat history');
+  assert(fs.existsSync(path.join(HOST, '.live/chat.jsonl')) && !/chat/.test(git(HOST, 'status', '--porcelain')), 'chat is not kept (only) on the host computer');
+  ok('chat reaches the team and stays on the host computer');
 
   /* 6. a Claude session sends work */
   const line = '<h2><span class="letter">A.</span> Findings of the Research Study</h2>';
@@ -206,10 +297,14 @@ async function main() {
   assert(s.code === 2 && /being worked on by/.test(s.out) && !read(HOST, P08).includes('session B was here'), 'a change to a claimed page got in:\n' + s.out);
   s = sync(B, ['claim', 'p08']);
   assert(s.code === 2 && /being worked on by/.test(s.out) && !status().claims.some((c) => c.path === P08 && c.holder === 'claude/b'), 'a second session could claim the same page:\n' + s.out);
-  ok('a claimed page refuses other sessions\' changes and second claims');
+  r = await maya.post('/api/page', { op: 'add', file: F03 });
+  assert(r.status === 409 && /Claude session/.test(r.body.error), 'pages could be renumbered while a session is working on one: ' + JSON.stringify(r.body));
+  await until(() => { const t = JSON.parse(read(HOST, 'docs/page-tracker.json'))['findings-2']; return t.status === 'doing' && t.owner; }, 'the tracker to show the session on its page');
+  ok('a claimed page refuses other sessions\' changes and second claims, and shows on the tracker');
   s = sync(A, ['release', 'p08']);
   assert(s.code === 0, 'release failed:\n' + s.out);
   await until(() => read(HOST, P08).includes('session B was here'), 'the waiting change to merge after the release');
+  await until(() => JSON.parse(read(HOST, 'docs/page-tracker.json'))['findings-2'].status === 'review', 'the tracker to mark the released page ready for review');
   ok('once the page is released, the waiting change merges by itself');
 
   /* 9. changes outside the book's content wait for the host */
@@ -224,6 +319,7 @@ async function main() {
   /* 10. history and restore */
   const versions = (await maya.get('/api/history?file=p01-executive-summary.html')).body.versions;
   assert(versions.length >= 3, 'history is missing versions: ' + JSON.stringify(versions));
+  assert(versions[versions.length - 1] && read(HOST, P01).includes('Safe <b>bold</b>'), 'test fixture changed');
   r = await maya.post('/api/restore', { file: 'p01-executive-summary.html', sha: versions[versions.length - 1].sha });
   assert(r.status === 200 && read(HOST, P01).includes('<span class="eyebrow">Section I</span>'), 'restore did not bring the old version back');
   await until(() => /restored/.test(sh(ORIGIN, 'git', ['log', '-1', '--format=%s', 'refs/heads/main', '--', P01]).stdout), 'the restore to reach GitHub');
@@ -246,6 +342,15 @@ async function main() {
   await until(() => onMain(shaOff), 'the waiting work to merge after the restart', 40000);
   assert(read(HOST, P08).includes('written while the workspace was off'), 'the waiting work is not in the workspace');
   ok('work sent while the workspace is off waits on GitHub and merges when it is back');
+
+  /* 13. pages can be added and reordered; the tracker follows */
+  r = await maya.post('/api/page', { op: 'add', file: F03 });
+  assert(r.status === 200 && r.body.file === 'p04-new-page.html' && fs.existsSync(path.join(HOST, 'src/pages/p05-research-methods.html')), 'adding a page did not renumber the pages: ' + JSON.stringify(r.body));
+  let tracker = (await maya.get('/api/state')).body.tracker;
+  assert(tracker[F03].owner === 'Leo' && tracker['p09-findings-2.html'].status === 'review' && tracker['p04-new-page.html'].status === 'todo', 'the tracker did not follow the pages: ' + JSON.stringify(tracker));
+  r = await maya.post('/api/undo');
+  assert(r.status === 200 && fs.existsSync(path.join(HOST, P08)) && !fs.existsSync(path.join(HOST, 'src/pages/p04-new-page.html')), 'undo did not put the pages back: ' + JSON.stringify(r.body));
+  ok('a page can be added and taken back; tracker rows follow their page');
 
   s = sync(A, ['status']);
   assert(s.code === 0 && /Live workspace: ONLINE/.test(s.out), 'status did not report online:\n' + s.out);

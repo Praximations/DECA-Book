@@ -84,12 +84,10 @@ if (fs.existsSync(pptx)) fs.copyFileSync(pptx, path.join(KIT, `${name}.pptx`));
 const zip = path.join(DIST, `${name}-Canva-Kit.zip`);
 fs.rmSync(zip, { force: true });
 const archive = new JSZip();
-const addDir = (dir, prefix) => {
-  for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, f.name), rel = prefix ? `${prefix}/${f.name}` : f.name;
-    if (f.isDirectory()) addDir(full, rel); else archive.file(rel, fs.readFileSync(full));
-  }
-};
-addDir(KIT, '');
-fs.writeFileSync(zip, await archive.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptions: { level: 6 } }));
+const addDir = (dir, rel = '') => fs.readdirSync(dir, { withFileTypes: true }).forEach((e) => {
+  const p = path.join(dir, e.name), r = rel + e.name;
+  if (e.isDirectory()) addDir(p, r + '/'); else archive.file(r, fs.readFileSync(p));
+});
+addDir(KIT);
+fs.writeFileSync(zip, await archive.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptions: { level: 9 } }));
 console.log(`✓ Canva kit written: ${path.relative(process.cwd(), zip)} (${mb(fs.statSync(zip).size)}: ${used.length} images, ${pages.length} page references)`);

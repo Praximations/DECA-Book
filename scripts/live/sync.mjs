@@ -97,8 +97,17 @@ export class LiveSync {
     const dirty = (await this.git(['status', '--porcelain'])).stdout.trim() !== '';
     const remote = await this.has(`refs/remotes/origin/${b}`);
     if (cur !== b) {
+      // The first start ever: the live book on GitHub has no live workspace yet, and this folder's branch has it.
+      // That branch becomes the live book (GitHub's copy is only moved forward, never rewritten).
+      const firstStart = remote && !(await this.has(`origin/${b}:scripts/live.mjs`));
+      const ahead = remote && (await this.isAncestor(`origin/${b}`, 'HEAD'));
+      if (firstStart && !ahead && !(await this.isAncestor('HEAD', `origin/${b}`))) {
+        throw new Error(`This folder (branch "${cur}") and the live book on GitHub ("${b}") have both changed and need merging first. Ask a Claude session to merge "${b}" into "${cur}", then start again.`);
+      }
+      const adopt = firstStart && ahead;
+      if (adopt) this.log(`  First start: the live book on GitHub ("${b}") is brought up to date with this folder's version.`);
       // Unsaved changes in the folder come along to the live branch (they are saved on the first cycle)
-      const target = remote ? ['checkout', '-B', b, `origin/${b}`] : ['checkout', '-B', b];
+      const target = remote && !adopt ? ['checkout', '-B', b, `origin/${b}`] : ['checkout', '-B', b];
       if ((await this.git(target, { allowFail: true })).code !== 0) {
         if (!dirty) throw new Error(`Could not switch this folder to the live branch "${b}".`);
         await this.git(['stash', '--include-untracked'], { env: IDENT });
@@ -207,6 +216,7 @@ export class LiveSync {
     // Forget branches that were deleted on GitHub
     const alive = new Set(refs.map((l) => l.split('\t')[0].replace(/^origin\//, '')));
     for (const name of Object.keys(this.state.processed)) if (!alive.has(name)) delete this.state.processed[name];
+    try { this.onIntegrated?.(); } catch (e) { this.log('  tracker problem: ' + e.message); }
     this.save();
     return changed;
   }

@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DECA Book: Team</title>
+<!-- The team panel: page tracker, who is here, Claude sessions, activity, page history and chat.
+     One page, three places: inside the editor's Team panel (?embed=1&theme=light), in the VS Code
+     side panel, and on its own in a browser tab (/team). The server is scripts/studio-server.mjs. -->
+<style>
+  :root { --bg: #1e1e22; --soft: #26262b; --line: #3a3a41; --text: #ececf1; --muted: #9a9aa6; --accent: #BA9561; --accent-ink: #DBBA87; --danger: #e5484d; --ok: #46a758; --blue: #4f8cff; --hover: #2f2f36; --field: #17171a; }
+  body.light { --bg: #ffffff; --soft: #f6f6f8; --line: #e3e4e8; --text: #1d2126; --muted: #646b75; --accent: #BA9561; --accent-ink: #9C6C28; --danger: #d93a3a; --ok: #2f8f5b; --blue: #2f6fe0; --hover: #f2f3f5; --field: #ffffff; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body { margin: 0; display: flex; flex-direction: column; font: 13px/1.45 "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  .tabs { display: flex; border-bottom: 1px solid var(--line); flex: none; }
+  .tabs button { flex: 1; background: none; border: 0; color: var(--muted); padding: 10px 2px 8px; cursor: pointer; font: inherit; font-weight: 600; border-bottom: 2px solid transparent; border-radius: 0; white-space: nowrap; }
+  .tabs button.on { color: var(--text); border-bottom-color: var(--accent); }
+  .tabs .n { display: none; margin-left: 5px; background: var(--danger); color: #fff; border-radius: 8px; padding: 0 5px; font-size: 10px; font-weight: 700; }
+  .view { display: none; flex: 1; min-height: 0; overflow: auto; padding: 4px 0 18px; }
+  .view.on { display: block; }
+  h3 { margin: 0; padding: 14px 14px 6px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .pad { padding: 0 14px; }
+  .hint { color: var(--muted); font-size: 12px; margin: 6px 0; }
+  code { font-size: 11.5px; background: var(--soft); padding: 1px 4px; border-radius: 4px; }
+  button { background: var(--soft); border: 1px solid var(--line); color: var(--text); padding: 5px 10px; border-radius: 6px; cursor: pointer; font: inherit; }
+  button:hover { background: var(--hover); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.small { padding: 2px 8px; font-size: 12px; }
+  input[type=text] { width: 100%; background: var(--field); border: 1px solid var(--line); color: var(--text); padding: 6px 8px; border-radius: 6px; font: inherit; }
+
+  /* page tracker */
+  .sum { display: flex; align-items: baseline; justify-content: space-between; padding: 12px 14px 6px; }
+  .sum b { font-size: 14px; }
+  .sum span { color: var(--muted); font-size: 12px; }
+  .bar { margin: 0 14px 8px; height: 5px; border-radius: 3px; background: var(--soft); overflow: hidden; display: flex; }
+  .bar i { display: block; height: 100%; }
+  .bar .done { background: var(--ok); } .bar .review { background: var(--blue); } .bar .doing { background: var(--accent); }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 0 14px 8px; color: var(--muted); font-size: 11.5px; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend .st { width: 10px; height: 10px; cursor: default; }
+  .rows a { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 10px; color: var(--text); text-decoration: none; border-left: 3px solid transparent; cursor: pointer; }
+  .rows a:hover { background: var(--hover); }
+  .rows a.current { border-left-color: var(--accent); background: var(--hover); }
+  .rows .num { width: 28px; flex: none; color: var(--muted); font-size: 11.5px; text-align: right; }
+  .rows .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: capitalize; }
+  .rows .here { display: block; text-transform: none; color: var(--accent-ink); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; }
+  .st { width: 15px; height: 15px; border-radius: 50%; border: 2px solid var(--muted); background: none; padding: 0; flex: none; }
+  .st.doing { border-color: var(--accent); background: var(--accent); }
+  .st.review { border-color: var(--blue); background: var(--blue); }
+  .st.done { border-color: var(--ok); background: var(--ok); }
+  .own { min-width: 28px; height: 21px; padding: 0 6px; border-radius: 11px; font-size: 10.5px; font-weight: 700; color: #1d2126; border: 0; flex: none; }
+  .own.none { background: none; border: 1px dashed var(--line); color: var(--muted); font-weight: 400; }
+
+  /* lists */
+  .list > div { padding: 6px 14px; border-bottom: 1px solid var(--line); }
+  .list > div:last-child { border-bottom: 0; }
+  .meta { color: var(--muted); font-size: 11.5px; }
+  .bad { color: var(--danger); } .good { color: var(--ok); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  .row { display: flex; gap: 6px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+  .linkbox { display: flex; gap: 6px; }
+  .linkbox input { flex: 1; min-width: 0; }
+
+  /* chat */
+  #chat.on { display: flex; flex-direction: column; padding: 0; }
+  .chatlist { flex: 1; overflow: auto; min-height: 60px; padding: 8px 14px; }
+  .msg { padding: 5px 0; }
+  .msg b { margin-right: 6px; }
+  .msg .tx { white-space: pre-wrap; word-break: break-word; }
+  #chatForm { display: flex; gap: 6px; padding: 8px 14px 4px; flex: none; border-top: 1px solid var(--line); }
+  #chatForm input { flex: 1; min-width: 0; }
+  #chat .hint { padding: 0 14px 8px; margin: 2px 0 0; }
+
+  .toast { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); background: #2a2a2f; color: #fff; padding: 7px 12px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 92vw; z-index: 9; font-size: 12.5px; }
+  .toast.show { opacity: 1; }
+  .toast.err { background: var(--danger); }
+  .liveonly { display: none !important; }
+  body.live .liveonly { display: revert !important; }
+</style>
+</head>
+<body>
+<nav class="tabs" id="tabs">
+  <button data-tab="pages" class="on">Pages</button>
+  <button data-tab="team" class="liveonly">Team</button>
+  <button data-tab="chat" class="liveonly">Chat<span class="n" id="chatN"></span></button>
+</nav>
+
+<section class="view on" id="pages">
+  <div class="sum"><b id="sumDone">Pages</b><span id="sumRest"></span></div>
+  <div class="bar" id="bar"></div>
+  <div class="legend"><span><i class="st"></i>not started</span><span><i class="st doing"></i>in progress</span><span><i class="st review"></i>ready for review</span><span><i class="st done"></i>done</span></div>
+  <nav class="rows" id="rows"></nav>
+  <p class="hint pad">Click a page to go to it. Click its <b>circle</b> to change the status, and the <b>bubble</b> to put your name on it.</p>
+</section>
+
+<section class="view" id="team">
+  <div id="linkArea" hidden>
+    <h3>Link for teammates</h3>
+    <div class="pad"><div class="linkbox"><input type="text" id="teamLink" readonly><button id="copyLink">Copy</button></div>
+    <p class="hint">They also need the team passcode. The link changes each time the host starts the workspace.</p></div>
+  </div>
+  <h3>Here now</h3>
+  <div class="list" id="peopleList"></div>
+  <h3>Claude sessions</h3>
+  <div class="list" id="sessionList"></div>
+  <h3>Not merged</h3>
+  <div class="list" id="heldList"></div>
+  <h3>Recent activity</h3>
+  <div class="list" id="activityList"></div>
+  <h3 id="historyTitle">History of this page</h3>
+  <div class="list" id="historyList"></div>
+  <h3>GitHub</h3>
+  <div class="pad"><div id="ghStatus" class="hint"></div>
+  <div class="row"><button id="openBook" class="small" hidden>Open the book</button><button id="signOut" class="small">Sign out</button></div></div>
+</section>
+
+<section class="view" id="chat">
+  <div class="chatlist" id="chatList"></div>
+  <form id="chatForm"><input type="text" id="chatText" placeholder="Message the team…" maxlength="600" autocomplete="off"><button class="primary">Send</button></form>
+  <p class="hint">Chat stays on the host's computer. It is not saved to GitHub, and Claude sessions don't see it.</p>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const q = new URLSearchParams(location.search);
+const inEditor = q.get('embed') === '1';            // inside the editor's Team panel
+const framed = window.parent !== window;            // inside the editor, or inside VS Code
+if (q.get('theme') === 'light') document.body.classList.add('light');
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const tone = (name) => { let n = 0; for (const c of String(name)) n = (n * 31 + c.charCodeAt(0)) % 360; return n; };
+const hue = (name) => `hsl(${tone(name)} 70% 68%)`;
+const ink = (name) => `hsl(${tone(name)} 60% ${document.body.classList.contains('light') ? 38 : 70}%)`;
+const initials = (name) => String(name).trim().split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || '?';
+const label = (f) => String(f || '').replace(/^p?\d+-?/, '').replace(/\.html$/, '').replace(/-/g, ' ');
+const pageNum = (f) => { const m = /^p(\d+)/.exec(f); return m ? String(+m[1]) : ''; };
+const ago = (iso) => { const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000); return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : `${Math.floor(s / 86400)} d ago`; };
+const clock = (iso) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const STATUS = { todo: 'Not started', doing: 'In progress', review: 'Ready for review', done: 'Done' };
+
+let state = null, people = [], team = null, tab = 'pages', unread = +q.get('unread') || 0, chatLoaded = false;
+let current = q.get('page') || null;
+// Inside the editor this panel is not another person: the editor already says who is here
+let cid = null;
+if (!inEditor) try { cid = sessionStorage.getItem('deca-cid') || crypto.randomUUID(); sessionStorage.setItem('deca-cid', cid); } catch { cid = String(Math.random()).slice(2); }
+
+let toastTimer;
+function toast(text, err) { const t = $('#toast'); t.textContent = text; t.className = 'toast show' + (err ? ' err' : ''); clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.className = 'toast'), err ? 5000 : 2200); }
+async function api(path, body) {
+  const r = await fetch('/api/' + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cid: cid || undefined, ...body }) } : undefined);
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && j.login) { if (!framed) location.href = '/login'; throw new Error('Sign in again.'); }
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+const tellParent = (m) => { if (framed) window.parent.postMessage(m, '*'); };
+function me() {
+  if (state.live) return state.live.me;
+  let n = localStorage.getItem('deca-name');
+  if (!n) { n = (prompt('Your name, for the page tracker:') || '').trim().slice(0, 30); if (n) localStorage.setItem('deca-name', n); }
+  return n;
+}
+/** One entry per person, even with the book open in two places. */
+function persons() {
+  const by = new Map();
+  for (const p of people) {
+    const cur = by.get(p.name);
+    if (!cur) by.set(p.name, { ...p });
+    else if ((!cur.editing && p.editing) || (!cur.page && p.page)) Object.assign(cur, { page: p.page, editing: p.editing });
+  }
+  return [...by.values()];
+}
+
+/* ---------- tabs ---------- */
+function showTab(t) {
+  tab = t;
+  document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
+  document.querySelectorAll('.view').forEach((v) => v.classList.toggle('on', v.id === t));
+  if (t === 'team') { loadTeam(); loadHistory(); }
+  if (t === 'chat') { unread = 0; drawUnread(); loadChat().then(() => { const l = $('#chatList'); l.scrollTop = l.scrollHeight; $('#chatText').focus(); }); }
+}
+document.querySelectorAll('.tabs button').forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
+function drawUnread() { const n = $('#chatN'); n.style.display = unread ? 'inline-block' : 'none'; n.textContent = unread; tellParent({ type: 'deca-unread', count: unread }); }
+
+/* ---------- page tracker ---------- */
+function drawPages() {
+  const t = state.tracker || {}, pages = state.pages;
+  const count = (s) => pages.filter((f) => (t[f]?.status || 'todo') === s).length;
+  $('#sumDone').textContent = `${count('done')} of ${pages.length} pages done`;
+  $('#sumRest').textContent = [count('review') && `${count('review')} to review`, count('doing') && `${count('doing')} in progress`].filter(Boolean).join(' · ');
+  $('#bar').innerHTML = ['done', 'review', 'doing'].map((s) => `<i class="${s}" style="width:${(100 * count(s)) / pages.length}%"></i>`).join('');
+  const here = persons();
+  const rows = $('#rows'); rows.replaceChildren();
+  for (const f of pages) {
+    const row = t[f] || { owner: '', status: 'todo' };
+    const on = here.filter((p) => p.page === f).map((p) => p.name + (p.editing ? ' (typing)' : ''));
+    const a = document.createElement('a'); a.dataset.file = f;
+    a.innerHTML = `<button class="st ${row.status}" title="${STATUS[row.status]}: click to change"></button>` +
+      `<span class="num">${pageNum(f)}</span>` +
+      `<span class="nm">${esc(label(f))}${on.length ? `<span class="here">${esc(on.join(', '))} here now</span>` : ''}</span>` +
+      `<button class="own ${row.owner ? '' : 'none'}" ${row.owner ? `style="background:${hue(row.owner)}"` : ''} title="${row.owner ? esc(row.owner) + ' has this page: click to change' : 'Nobody has this page: click to take it'}">${row.owner ? esc(initials(row.owner)) : '+'}</button>`;
+    a.classList.toggle('current', f === current);
+    a.onclick = () => goTo(f);
+    a.querySelector('.st').onclick = (e) => { e.stopPropagation(); const order = state.statuses; track(f, { status: order[(order.indexOf(row.status) + 1) % order.length] }); };
+    a.querySelector('.own').onclick = (e) => {
+      e.stopPropagation();
+      const name = me(); if (!name) return;
+      if (!row.owner) return track(f, { owner: name });
+      if (row.owner === name) return track(f, { owner: '' });
+      if (confirm(`${row.owner} has "${label(f)}". Put your name on it instead?`)) track(f, { owner: name });
+    };
+    rows.append(a);
+  }
+}
+async function track(file, patch) {
+  try { const r = await api('tracker', { file, ...patch }); state.tracker = r.tracker; drawPages(); }
+  catch (e) { toast(e.message, true); }
+}
+function goTo(file) {
+  setCurrent(file);
+  if (framed) tellParent({ type: 'deca-open-page', file });
+  else location.href = '/?page=' + encodeURIComponent(file);
+}
+function setCurrent(file) {
+  if (file === current) return;
+  current = file;
+  document.querySelectorAll('.rows a').forEach((a) => a.classList.toggle('current', a.dataset.file === file));
+  if (tab === 'team') loadHistory();
+}
+
+/* ---------- team board ---------- */
+let teamTimer;
+const refreshTeam = () => { clearTimeout(teamTimer); teamTimer = setTimeout(loadTeam, 300); };
+function drawPeople() {
+  const list = persons();
+  $('#peopleList').innerHTML = list.map((p) => `<div><span class="dot" style="background:${hue(p.name)}"></span><b>${esc(p.name)}</b>${p.name === state.live?.me ? ' <span class="meta">(you)</span>' : ''} ` +
+    `<span class="meta">${p.editing ? 'typing on ' + esc(label(p.editing.file)) : p.page ? 'on ' + esc(label(p.page)) : 'in the team panel'}</span></div>`).join('') || '<div class="meta">Nobody else right now.</div>';
+}
+async function loadTeam() {
+  if (!state?.live) return;
+  try { team = await api('team'); } catch { return; }
+  people = team.people || people;
+  $('#linkArea').hidden = !team.link;
+  $('#teamLink').value = team.link || '';
+  $('#ghStatus').innerHTML = `<span class="dot" style="background:var(--${team.github.ok ? 'ok' : 'danger'})"></span>${esc(team.github.ok ? `Every change is saved to GitHub (branch "${team.branch}").` : team.github.msg)}`;
+  const word = { merged: 'sent', noop: 'checked in', rejected: 'not merged', held: 'waiting for the host', retry: 'merging' };
+  $('#sessionList').innerHTML = team.sessions.map((s) => `<div><div><span class="dot" style="background:${hue(s.name)}"></span><b>${esc(s.name)}</b> <span class="meta">${ago(s.at)}</span></div>` +
+    (s.working.length ? `<div class="good">working on ${esc(s.working.map((p) => label(p.split('/').pop())).join(', '))}</div>` : '') +
+    `<div class="${s.state === 'rejected' ? 'bad' : 'meta'}">${esc(word[s.state] || s.state)}${s.subject ? ': ' + esc(s.subject) : ''}</div></div>`).join('') || '<div class="meta">None yet. A session shows up here when it runs <code>npm run sync</code>.</div>';
+  $('#heldList').innerHTML = team.held.map((h) => `<div><div><b>${esc(h.name || h.branch)}</b> <span class="meta">${ago(h.at)}</span></div><div class="${h.state === 'held' ? '' : 'bad'}">${h.state === 'held' ? 'Waiting for the host: ' : 'Refused: '}${esc(h.reason)}</div>${h.state === 'held' ? `<div class="row"><button class="small primary" data-approve="${esc(h.branch)}">Approve (host)</button></div>` : ''}</div>`).join('') || '<div class="meta">Nothing waiting.</div>';
+  $('#heldList').querySelectorAll('[data-approve]').forEach((b) => (b.onclick = async () => {
+    const key = sessionStorage.getItem('deca-hostkey') || prompt('Host key (shown in the window where the workspace was started):');
+    if (!key) return;
+    try { await api('approve', { branch: b.dataset.approve, hostKey: key }); sessionStorage.setItem('deca-hostkey', key); toast('Approved: merging now'); }
+    catch (e) { sessionStorage.removeItem('deca-hostkey'); toast(e.message, true); }
+  }));
+  $('#activityList').innerHTML = [...team.activity].reverse().slice(0, 25).map((a) => `<div><div><b>${esc(a.who)}</b> <span class="${a.kind === 'refused' || a.kind === 'problem' ? 'bad' : a.kind === 'merge' ? 'good' : ''}">${a.kind === 'refused' ? 'was not merged: ' : a.kind === 'held' ? 'is waiting: ' : ''}${esc(a.text)}</span></div><div class="meta">${ago(a.at)}</div></div>`).join('') || '<div class="meta">Nothing yet.</div>';
+  drawPeople();
+}
+async function loadHistory() {
+  if (!state?.live) return;
+  $('#historyTitle').textContent = current ? `History of ${label(current)}` : 'History: pick a page';
+  if (!current) { $('#historyList').innerHTML = ''; return; }
+  const file = current;
+  try {
+    const { versions } = await api('history?file=' + encodeURIComponent(file));
+    if (file !== current) return;
+    $('#historyList').innerHTML = versions.map((v, i) => `<div><div>${esc(v.subject)}</div><div class="meta">${esc(v.who)} · ${ago(v.at)} ${i ? `<button class="small" data-sha="${esc(v.sha)}">Restore this version</button>` : '· current'}</div></div>`).join('') || '<div class="meta">No saved versions yet.</div>';
+    $('#historyList').querySelectorAll('[data-sha]').forEach((b) => (b.onclick = async () => {
+      if (!confirm(`Put "${label(file)}" back to this earlier version? The current version stays in the history, so you can undo this.`)) return;
+      try { await api('restore', { file, sha: b.dataset.sha }); toast('Restored'); loadHistory(); } catch (e) { toast(e.message, true); }
+    }));
+  } catch {}
+}
+$('#copyLink').onclick = async () => { try { await navigator.clipboard.writeText($('#teamLink').value); toast('Link copied'); } catch { $('#teamLink').select(); } };
+$('#signOut').onclick = async () => { await api('logout', {}).catch(() => {}); if (framed) tellParent({ type: 'deca-signed-out' }); else location.href = '/login'; };
+$('#openBook').onclick = () => tellParent({ type: 'deca-open-book' });
+$('#openBook').hidden = !framed || inEditor;
+
+/* ---------- chat ---------- */
+function addMessage(m) {
+  $('#chatEmpty')?.remove();
+  const l = $('#chatList');
+  const stick = l.scrollHeight - l.scrollTop - l.clientHeight < 40;
+  const d = document.createElement('div'); d.className = 'msg';
+  d.innerHTML = `<b style="color:${ink(m.who)}">${esc(m.who)}</b><span class="meta">${clock(m.at)}</span><div class="tx">${esc(m.text)}</div>`;
+  l.append(d);
+  if (stick) l.scrollTop = l.scrollHeight;
+}
+async function loadChat() {
+  if (chatLoaded || !state?.live) return;
+  chatLoaded = true;
+  try { const { messages } = await api('chat'); $('#chatList').innerHTML = messages.length ? '' : '<div class="hint" id="chatEmpty">No messages yet. Say hi.</div>'; messages.forEach(addMessage); }
+  catch { chatLoaded = false; }
+}
+$('#chatForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const t = $('#chatText'), text = t.value.trim(); if (!text) return;
+  t.value = '';
+  try { await api('chat', { text }); } catch (x) { t.value = text; toast(x.message, true); }
+};
+
+/* ---------- live updates (long-poll, works through any tunnel) ---------- */
+async function refreshState() {
+  state = await api('state' + (cid ? '?cid=' + encodeURIComponent(cid) : ''));
+  people = state.people || [];
+  document.body.classList.toggle('live', !!state.live);
+  $('#tabs').hidden = !state.live;
+  drawPages();
+  if (state.live) drawPeople();
+}
+const on = {
+  reload: () => refreshState(),
+  tracker: (d) => { state.tracker = d.tracker; drawPages(); },
+  presence: (d) => { people = d.people; drawPages(); drawPeople(); },
+  chat: (d) => { if (chatLoaded) addMessage(d.msg); if (tab !== 'chat' && d.msg.who !== state.live?.me) { unread++; drawUnread(); } },
+  activity: () => { if (tab === 'team') { refreshTeam(); loadHistory(); } },
+  team: () => { if (tab === 'team') refreshTeam(); },
+  github: () => { if (tab === 'team') refreshTeam(); },
+};
+async function listen() {
+  let since = state.seq || 0, boot = state.boot;
+  for (;;) {
+    try {
+      const r = await fetch(`/api/events?since=${since}&boot=${boot}` + (cid ? `&cid=${encodeURIComponent(cid)}` : ''));
+      if (r.status === 401) { if (!framed) location.href = '/login'; else tellParent({ type: 'deca-signed-out' }); return; }
+      const j = await r.json();
+      if (j.reset) { boot = j.boot; since = j.last; await refreshState(); if (tab === 'team') loadTeam(); continue; }
+      since = j.last;
+      for (const ev of j.events || []) { try { on[ev.type]?.(ev.data); } catch (e) { console.error(e); } }
+    } catch { await new Promise((r) => setTimeout(r, 2500)); }
+  }
+}
+// The editor (or VS Code) around this panel says which page is in view
+window.addEventListener('message', (e) => {
+  if (e.source !== window.parent || !e.data) return;
+  if (e.data.type === 'deca-current' && typeof e.data.file === 'string') setCurrent(e.data.file);
+});
+
+(async () => {
+  try { await refreshState(); } catch (e) { document.body.innerHTML = `<p class="hint pad">${esc(e.message)}</p>`; return; }
+  drawUnread();
+  listen();
+})();
+</script>
+</body>
+</html>

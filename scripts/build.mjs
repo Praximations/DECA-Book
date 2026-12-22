@@ -41,9 +41,11 @@ export function fillPage(src, cfg) {
 
 export const pageFiles = () => fs.readdirSync(path.join(SRC, 'pages')).filter((f) => f.endsWith('.html')).sort();
 
-export async function build({ quiet = false } = {}) {
+/** clean: false copies over the last build instead of clearing it first, so a preview that is
+    loading while the studio rebuilds never finds its fonts, styles or photos missing. */
+export async function build({ quiet = false, clean = true } = {}) {
   const cfg = config();
-  for (const d of ['fonts', 'styles', 'js', 'assets']) fs.rmSync(path.join(DIST, d), { recursive: true, force: true });
+  if (clean) for (const d of ['fonts', 'styles', 'js', 'assets']) fs.rmSync(path.join(DIST, d), { recursive: true, force: true });
   fs.mkdirSync(path.join(DIST, 'fonts'), { recursive: true });
 
   // 1. Fonts: latin subsets from @fontsource, plus fonts.css

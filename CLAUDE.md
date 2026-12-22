@@ -42,16 +42,28 @@ A DECA Business Operations Research written entry (2026–27 topic: customer loy
 - Changes outside `src/`, `docs/` and `book.config.json` wait for the host to approve them, so keep content work
   and code work in separate sends.
 - If the workspace is offline, sends wait on GitHub and merge when the host starts it again. Carry on working.
-- Code: `scripts/live.mjs` (start), `scripts/live/sync.mjs` (GitHub engine), `scripts/studio-server.mjs` (shared
-  server), `scripts/live-sync.mjs` (`npm run sync`), `scripts/live-test.mjs` (`npm run test:live`, must pass after
-  any change to these).
+- The page tracker (`docs/page-tracker.json`) is kept by the workspace: a claim marks the page "in progress" under the
+  session's name and a release marks it "ready for review". Don't edit that file by hand. Team chat is not in the repo.
+- Code: `scripts/live.mjs` (start), `scripts/live/sync.mjs` (GitHub engine), `scripts/studio-server.mjs` (the editor's
+  server, with sign-in, presence, the overwrite guards, tracker and chat when live), `studio/live.js` and
+  `studio/team.html` (who is here, the Team panel), `scripts/live-sync.mjs` (`npm run sync`),
+  `.vscode/extensions/deca-live/` (the VS Code add-on) and `scripts/live-test.mjs` (`npm run test:live`, must pass
+  after any change to these).
 
 ## Studio and file size
-- `npm run studio` serves the same editor for one person on their own computer (http://localhost:4321, no sign-in):
-  live preview, click-to-edit text, photo swap, brand kit, book details, export buttons. It writes back into
-  `src/pages`, `tokens.css` and `book.config.json`. Elements the runtime generates carry `data-generated` and are
-  not editable there. Everything must also run on Windows: no shell-only syntax in npm scripts, no Unix-only tools.
-- Keep the PDF light: photos go through `optimize-images.mjs` (2400 px max). `npm run condense` makes a 1600 px copy.
+- `npm run studio` serves a Canva-style editor (http://localhost:4321): pages canvas with thumbnails, contextual
+  toolbar, panels (text, elements, photos, charts, pages, brand kit, details), drag and drop, undo/redo, exports.
+  `npm run live` serves the same editor to the whole team. The server (`scripts/studio-server.mjs`; `scripts/studio.mjs`
+  only starts it) is the only part that writes: `src/pages`, `src/charts`, `tokens.css`,
+  `book.config.json` and uploads into `src/assets/images/raw`. The browser side is `studio/` (`studio.js`, and
+  `library.js` for what the panels add). Elements the runtime generates carry `data-generated` and are not editable there.
+- What the studio adds uses classes from `components.css`, never inline styles: text colour `tc-*`, alignment `ta-*`,
+  fills `bg-*` (pages, cards, panels), photo `square/circle/cut/contain` and `h-xs/s/m/l/xl`, spacing `mt-s/m/l`,
+  `push-down` and `gap-0/s/l`, grid widths `cols-*`, plus `quote`, `note`, `divider` and the `timeline`, `steps`,
+  `table.gantt` (`td.on`, `td.key`), `checks` and `biblio` components (their dots, rails and diamonds are real elements).
+  If you add a snippet to `studio/library.js`, keep it to those classes so it exports to PDF, PowerPoint and Canva.
+- Keep the PDF light: photos go through `optimize-images.mjs` (2400 px max). `npm run condense` makes a 1600 px copy
+  and copies it to `exports/`, which is committed.
   Don't add heavy decoration (big textures, many full-page photos) that would bloat the PDF.
 
 ## Canva

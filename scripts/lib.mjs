@@ -21,11 +21,21 @@ export async function chromium() {
   }
   return pw.chromium || pw.default.chromium;
 }
+/** Starts the browser. If this Playwright version's own browser was never downloaded, uses one that is already on the computer. */
+export async function launchBrowser(options = {}) {
+  const c = await chromium();
+  try { return await c.launch(options); }
+  catch (e) {
+    const spare = [process.env.CHROMIUM_PATH, '/opt/pw-browsers/chromium'].find((f) => f && fs.existsSync(f));
+    if (!spare || !/Executable doesn't exist|playwright install/i.test(String(e.message))) throw e;
+    return c.launch({ ...options, executablePath: spare });
+  }
+}
 
 /** Open dist/book.html and wait until runtime.js finished numbering, TOC and charts. */
 export async function openBook({ scale = 1 } = {}) {
   if (!fs.existsSync(BOOK_HTML)) throw new Error('dist/book.html missing — run `npm run build` first');
-  const browser = await (await chromium()).launch();
+  const browser = await launchBrowser();
   const context = await browser.newContext({ viewport: { width: 1000, height: 1200 }, deviceScaleFactor: scale });
   const page = await context.newPage();
   const errors = [];

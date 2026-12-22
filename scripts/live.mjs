@@ -57,7 +57,7 @@ try { await sync.prepare(); } catch (e) { fail(e.message); }
 
 const secrets = loadSecrets(stateDir, { passcode: arg('--passcode') });
 const auth = makeAuth(secrets);
-fs.writeFileSync(lockFile, String(process.pid));
+fs.writeFileSync(lockFile, JSON.stringify({ pid: process.pid, port }));
 
 try {
   studio = await startStudio({ port, host: '0.0.0.0', live: { sync, auth }, log: say });
@@ -65,9 +65,17 @@ try {
   fs.rmSync(lockFile, { force: true });
   fail(e.code === 'EADDRINUSE' ? `Port ${port} is already in use. Is the workspace already running in another window?` : String(e.stack || e));
 }
-// When a Claude session claims or releases a page, the page tracker moves along with it
-sync.onClaim = (file, name) => { studio.autoTracker('claim', file, name); sync.pending.push({ who: name, what: `started ${file.replace(/^src\/pages\/|\.html$/g, '')}` }); };
-sync.onRelease = (file, name) => { studio.autoTracker('release', file, name); sync.pending.push({ who: name, what: `finished ${file.replace(/^src\/pages\/|\.html$/g, '')}` }); };
+// When a Claude session claims or releases a page, the page tracker moves along with it.
+// The tracker file is written once the session's work has been merged, so the two never collide.
+const trackerQueue = [];
+sync.onClaim = (file, name) => trackerQueue.push(['claim', file, name]);
+sync.onRelease = (file, name) => trackerQueue.push(['release', file, name]);
+sync.onIntegrated = () => {
+  for (const [event, file, name] of trackerQueue.splice(0)) {
+    const what = studio.autoTracker(event, file, name);
+    if (what) sync.note(name, what);
+  }
+};
 sync.start();
 
 /* ---------- addresses ---------- */

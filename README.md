@@ -10,29 +10,33 @@ The written entry is built from code: every page is an HTML file and every color
 | `dist/Blis-Farms-DECA-Book.pptx` | An editable copy for Canva or PowerPoint, one 8.5 × 11 slide per page. Text boxes, shapes and photos stay native objects; charts come in as sharp, high-resolution images |
 | `dist/Blis-Farms-DECA-Book-Canva-Kit.zip` | The PowerPoint plus every photo, the logo, the fonts and a reference image of each page, with import steps |
 | `dist/preview/*.png` | Quick page images for review |
+| `exports/Blis-Farms-DECA-Book-compact.pdf` | The lighter PDF (1600 px photos) from `npm run condense`, kept in the repo so it can be shared from GitHub |
 
 ## Live workspace: the whole team in one book at the same time
 
-On the host's Windows laptop, double-click **Start Live Workspace.cmd** (or run `npm run live`). It prints a link and
-a passcode for the team. Everyone who opens the link edits the same book; saves appear on every screen within about
-a second, every change goes to GitHub, and Claude sessions send their work with `npm run sync`.
-See [`docs/LIVE.md`](docs/LIVE.md).
+On the host's laptop, double-click **Start Live Workspace.cmd** (Windows) or run `npm run live`. It prints a link and
+a passcode for the team. Everyone who opens the link works in the same Studio on the same book: changes appear on
+every screen within about a second, every change goes to GitHub, and Claude sessions send their work with
+`npm run sync`. The Team panel shows who is online, the page tracker and the team chat; the **DECA Live** add-on
+puts that panel and the book inside VS Code. See [`docs/LIVE.md`](docs/LIVE.md).
 
-## Studio: edit the book like a simple Canva, next to VS Code
+## Studio: edit the book like Canva
 
 ```bash
 npm run studio
 ```
 
-Then open http://localhost:4321 (in a browser, or inside VS Code with the **Live Preview** extension's "Open Browser" view). You get:
+Then open http://localhost:4321 in a browser (or inside VS Code: **Terminal → Run Task → DECA Book: Studio**, then the **Live Preview** extension's "Open Browser" view).
 
-- **Live preview.** Save a file in VS Code and the page refreshes; drag the window to zoom.
-- **Click to edit.** Click anything on a page to select it. Double-click text to edit it in place (Enter saves, Esc cancels); the change is written straight into `src/pages/*.html`. Click a photo to replace it with any image from `src/assets/images/raw`. "Open in VS Code" jumps to the element's source line.
-- **Brand kit.** Every colour, font and size from `tokens.css`, with colour pickers and live preview.
-- **Book details.** The title-page facts from `book.config.json`.
-- **Export.** Buttons for the PDF, PowerPoint + Canva kit, a condensed PDF and the penalty check, with the log and the file sizes.
+- **Canvas.** The pages stacked as in Canva, each with a page bar to move, duplicate, delete or add a page. Zoom with the slider or Ctrl + scroll; grid view shows every page at once. The strip at the bottom shows thumbnails: click one to jump to it, drag it to reorder the pages.
+- **Select and edit.** A click selects the outer group and the next click goes inside it (Ctrl + click goes straight to the innermost element). Double-click text to type on the page; Enter or Esc finishes. The floating bar over a selection moves it up or down, duplicates or deletes it, and its handle drags it anywhere, even onto another page.
+- **Toolbar.** It changes with what you select: text style, bold and italic, brand colours and alignment for text; replace, shape (rounded, square, circle, cut corners), size and alt text for photos; data, type and size for charts; fills for cards, panels and whole pages; the number and widths of columns for a grid; bar or milestone for a Gantt chart's month cells; and Spacing (space above anything, and between the items of a group).
+- **Panels on the left.** Text, Elements (cards, numbers, plans and timelines, research, layouts, tables, lists), Photos (upload, or drop photos from your computer straight onto a page), Charts (add one, then edit its numbers in a table), Pages, Brand kit (every colour, font and size in `tokens.css`), Book details (`book.config.json`), Layers (every element on the page in view, as a tree: click to select, arrows to reorder), Find and replace (Ctrl + F: searches the text of every page, replace one match or all of them in one undo step) and Advanced (classes, inline style, the source line and "Open in VS Code"). Panel items are drawn with the book's own CSS: click one to add it after the selection, or drag it to the exact spot.
+- **Undo and redo** for every change (Ctrl + Z, Ctrl + Shift + Z). In the live workspace, undo only takes back your own changes. Uploaded photos stay in `src/assets/images/raw`.
+- **Tracker.** Every page with a status (not started, in progress, ready for review, done) and the name of whoever has it. In the live workspace this panel is called Team and also holds who is online, Claude sessions, page history and the chat.
+- **Check and Download.** The penalty-point check, the PDF, the compact PDF and the PowerPoint + Canva kit, with the log and links to the files. Body pages over the limit and text running past the bottom margin are flagged on the page as you work, and each page bar shows its word count.
 
-Text that comes from `book.config.json` (the `{{placeholders}}`) is edited under Book details, and generated parts (page numbers, the contents rows, charts) are edited in their data, not on the page. VS Code: **Terminal → Run Task → DECA Book: Studio** starts it.
+Everything is written straight back into the same files you edit in VS Code (`src/pages`, `src/charts`, `tokens.css`, `book.config.json`), using the classes in `components.css`, and saving a file in VS Code refreshes the studio. Text that comes from `book.config.json` (the `{{placeholders}}`) is edited under Book details; generated parts (page numbers, the contents rows, charts) are edited in their data, not on the page.
 
 ## Commands
 
@@ -42,12 +46,12 @@ npm run all          # build, then PDF, then PPTX, then previews, then the penal
 npm run pdf          # PDF only
 npm run pptx         # PowerPoint only
 npm run canva        # PowerPoint + Canva kit zip
-npm run condense     # a smaller PDF (dist/<name>-compact.pdf) with 1600 px photos, if the full one gets heavy
+npm run condense     # a smaller PDF (dist/<name>-compact.pdf, copied to exports/) with 1600 px photos
 npm run preview      # PNG of every page (npm run preview -- 3 4 renders only sheets 3 and 4)
 npm run check        # penalty-point checklist + layout lint
 ```
 
-Playwright/Chromium is preinstalled in the Claude Code cloud environment. To run it on your own computer, install it with `npm i -D playwright` and then `npx playwright install chromium`.
+Playwright/Chromium is preinstalled in the Claude Code cloud environment. On your own computer (Windows, macOS or Linux), `npm install` brings in Playwright; then run `npx playwright install chromium` once to download its browser. Every command above works in any shell, Windows cmd and PowerShell included.
 
 ## Where things live
 
@@ -66,9 +70,11 @@ src/styles/front.css      title page and table of contents
 src/icons/*.svg           small icons, used as {{icon key-1}}
 src/js/runtime.js         page numbers, table of contents, chart drawing
 scripts/                  build + export + check tooling, the studio server and the live workspace
+.vscode/extensions/deca-live/  the DECA Live add-on for VS Code (team panel and the book inside VS Code)
+docs/page-tracker.json    who has each page and how far along it is (kept by the studio)
 live.config.json          live workspace settings (live branch, what merges automatically)
 Start Live Workspace.cmd  starts the live workspace on Windows
-studio/                   the studio's web page
+studio/                   the studio's web pages (editor, team panel, sign-in)
 docs/                     page plan, visual ideas
 ```
 
