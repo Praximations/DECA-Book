@@ -33,7 +33,8 @@ The page plan:
 
 ## 3. Where things stand
 
-- **Done:** the cover, the table of contents, and all 20 pages with their titles.
+- **Done:** the cover, the table of contents, all 20 pages with their titles, and the shared live workspace
+  (see [`LIVE.md`](LIVE.md)).
 - **Empty:** every body page below its title.
 - **Still placeholders on the cover:** school name, school address, participants. The date is a guess (April 8, 2027) and the title "Rooted in Return" is a suggestion.
 
@@ -103,14 +104,11 @@ cd deca-book
 ```
 
 ```bash
-git checkout claude/ecstatic-maxwell-s4y4x1
-```
-
-```bash
 npm install
 ```
 
-That's enough for the Studio. To export the PDF and PowerPoint on your own computer as well, install the browser the exporter uses:
+That's enough for the Studio and the live workspace. To host the live workspace on Windows, follow
+[`LIVE.md`](LIVE.md) instead: it is one double-click. To export the PDF and PowerPoint on your own computer as well, install the browser the exporter uses:
 
 ```bash
 npm i -D playwright
