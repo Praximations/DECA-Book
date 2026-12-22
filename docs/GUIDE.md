@@ -122,7 +122,32 @@ npx playwright install chromium
 
 Or skip that and ask Claude to export; it works here without any setup.
 
-## 7. Commands
+## 7. Working with other people at the same time
+
+- **One environment, many sessions.** A cloud environment is a saved setup: what gets installed when a session starts and
+  which websites it can reach. It is not a shared folder. Every session gets its own private copy of the project.
+- **The "DECA Book" environment** installs the book's tools automatically. When starting a session at claude.ai/code or in
+  the Claude desktop app, pick the `deca-book` repo and the "DECA Book" environment.
+- **Sessions share work through GitHub.** Each session works on its own branch. Press **Create PR** when a piece is ready,
+  and merge it so the other sessions can pull it in. Until then, sessions don't see each other's changes.
+- **Split by page** so nobody overwrites anybody: each page is its own file. Only one person at a time should change the
+  shared files (`tokens.css`, `components.css`, `book.config.json`).
+- **Teammates on their own Claude accounts** can't pick someone else's personal environment. They make their own and paste
+  this as its setup script (sharing one environment between accounts needs a Team or Enterprise plan):
+
+```bash
+#!/bin/bash
+for d in DECA-Book deca-book; do
+  if [ -f "$d/package.json" ]; then
+    (cd "$d" && npm install --no-audit --no-fund) || echo "npm install failed; run it again in the session"
+    break
+  fi
+done
+```
+
+- **Live, same-screen editing** only happens in Canva, at the end.
+
+## 8. Commands
 
 | Command | What it does |
 |---|---|
@@ -133,7 +158,7 @@ Or skip that and ask Claude to export; it works here without any setup.
 | `npm run condense` | A smaller PDF with lighter photos, if the full one ever gets heavy |
 | `npm run check` | The DECA check only |
 
-## 8. Next steps
+## 9. Next steps
 
 **From you:**
 1. The school name, school address, city/state/ZIP, the participants' names and the date.
@@ -152,7 +177,7 @@ Or skip that and ask Claude to export; it works here without any setup.
 2. Sign the Statement of Assurances and Academic Integrity. It's a separate form and isn't part of the page count.
 3. Build the presentation and the hand-outs. Ideas are saved in `docs/presentation-visuals.md`.
 
-## 9. Rules that cost points if broken
+## 10. Rules that cost points if broken
 
 - No more than 20 numbered pages. Each extra page costs 5 points.
 - Pages numbered from the Executive Summary to the end. The cover and contents page are not numbered.
