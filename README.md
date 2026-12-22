@@ -11,6 +11,13 @@ The written entry is built from code: every page is an HTML file and every color
 | `dist/Blis-Farms-DECA-Book-Canva-Kit.zip` | The PowerPoint plus every photo, the logo, the fonts and a reference image of each page, with import steps |
 | `dist/preview/*.png` | Quick page images for review |
 
+## Live workspace: the whole team in one book at the same time
+
+On the host's Windows laptop, double-click **Start Live Workspace.cmd** (or run `npm run live`). It prints a link and
+a passcode for the team. Everyone who opens the link edits the same book; saves appear on every screen within about
+a second, every change goes to GitHub, and Claude sessions send their work with `npm run sync`.
+See [`docs/LIVE.md`](docs/LIVE.md).
+
 ## Studio: edit the book like a simple Canva, next to VS Code
 
 ```bash
@@ -58,7 +65,9 @@ src/assets/images/raw/    drop original photos here (any size); build compresses
 src/styles/front.css      title page and table of contents
 src/icons/*.svg           small icons, used as {{icon key-1}}
 src/js/runtime.js         page numbers, table of contents, chart drawing
-scripts/                  build + export + check tooling, and the studio server
+scripts/                  build + export + check tooling, the studio server and the live workspace
+live.config.json          live workspace settings (live branch, what merges automatically)
+Start Live Workspace.cmd  starts the live workspace on Windows
 studio/                   the studio's web page
 docs/                     page plan, visual ideas
 ```

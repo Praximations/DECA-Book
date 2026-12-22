@@ -6,7 +6,8 @@
 //   README.txt  the import steps
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import JSZip from 'jszip';
 import { ROOT, DIST, config, mb, openBook } from './lib.mjs';
 
 const cfg = config();
@@ -18,7 +19,7 @@ for (const d of ['photos', 'logo', 'fonts', 'pages']) fs.mkdirSync(path.join(KIT
 
 // Photos and logo, from the images the book actually uses
 const { browser, page } = await openBook({ scale: 2 });
-const used = await page.evaluate(() => [...new Set([...document.images].map((i) => decodeURIComponent(new URL(i.currentSrc).pathname)))]);
+const used = (await page.evaluate(() => [...new Set([...document.images].map((i) => i.currentSrc))])).map((u) => fileURLToPath(u));
 for (const file of used) {
   const base = path.basename(file);
   if (/\.svg$/i.test(base)) {
@@ -82,5 +83,13 @@ const pptx = path.join(DIST, `${name}.pptx`);
 if (fs.existsSync(pptx)) fs.copyFileSync(pptx, path.join(KIT, `${name}.pptx`));
 const zip = path.join(DIST, `${name}-Canva-Kit.zip`);
 fs.rmSync(zip, { force: true });
-execFileSync('zip', ['-qr', zip, '.'], { cwd: KIT });
+const archive = new JSZip();
+const addDir = (dir, prefix) => {
+  for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, f.name), rel = prefix ? `${prefix}/${f.name}` : f.name;
+    if (f.isDirectory()) addDir(full, rel); else archive.file(rel, fs.readFileSync(full));
+  }
+};
+addDir(KIT, '');
+fs.writeFileSync(zip, await archive.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptions: { level: 6 } }));
 console.log(`✓ Canva kit written: ${path.relative(process.cwd(), zip)} (${mb(fs.statSync(zip).size)}: ${used.length} images, ${pages.length} page references)`);

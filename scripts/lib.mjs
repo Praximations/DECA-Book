@@ -12,8 +12,14 @@ export const config = () => JSON.parse(fs.readFileSync(path.join(ROOT, 'book.con
 export async function chromium() {
   const require = createRequire(import.meta.url);
   let pw;
-  try { pw = require('playwright'); } catch { pw = await import('playwright'); }
-  return pw.chromium;
+  try { pw = require('playwright'); } catch {
+    try { pw = await import('playwright'); } catch {
+      throw new Error('Exporting needs the Playwright browser, which is not installed on this computer.\n' +
+        '  Install it once with:  npm i -D playwright   then   npx playwright install chromium\n' +
+        '  (or ask a Claude session to export: it works there without any setup)');
+    }
+  }
+  return pw.chromium || pw.default.chromium;
 }
 
 /** Open dist/book.html and wait until runtime.js finished numbering, TOC and charts. */

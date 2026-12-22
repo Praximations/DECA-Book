@@ -27,10 +27,30 @@ A DECA Business Operations Research written entry (2026–27 topic: customer loy
 - Photos: the user has given permission to use Blis photos. Copy them from `/home/user/blis/assets/` into
   `src/assets/images/raw/`. Where no photo fits, use a labelled placeholder.
 
+## Live workspace: the team edits one shared copy (read `docs/LIVE.md`)
+- The host runs `npm run live` on their laptop. That folder is the one live copy; it saves every change to the
+  `main` branch on GitHub. Nothing else writes to `main`: never push to it, never force-push, never rewrite history.
+- In a Claude session, work on the session's own branch and use `npm run sync` (git only, no install needed):
+  1. `npm run sync -- pull` before you edit, so you start from everyone's latest work.
+  2. `npm run sync -- claim p07 p08` for the pages you are about to change. If a claim is refused, someone else
+     has that page: pick another or wait. Do not edit it anyway.
+  3. `npm run sync -- "what changed"` after each finished change. It commits, merges the latest, pushes this
+     session's branch and waits for the workspace to merge it.
+  4. `npm run sync -- release p07` when you are done with a page.
+- If a send is refused, read the reason. A conflict means newer work touched the same lines: pull, redo your change
+  on top of it, sync again. Never work around a refusal.
+- Changes outside `src/`, `docs/` and `book.config.json` wait for the host to approve them, so keep content work
+  and code work in separate sends.
+- If the workspace is offline, sends wait on GitHub and merge when the host starts it again. Carry on working.
+- Code: `scripts/live.mjs` (start), `scripts/live/sync.mjs` (GitHub engine), `scripts/studio-server.mjs` (shared
+  server), `scripts/live-sync.mjs` (`npm run sync`), `scripts/live-test.mjs` (`npm run test:live`, must pass after
+  any change to these).
+
 ## Studio and file size
-- `npm run studio` serves a local editor (http://localhost:4321): live preview, click-to-edit text, photo swap,
-  brand kit, book details, export buttons. It writes back into `src/pages`, `tokens.css` and `book.config.json`
-  (scripts/studio.mjs + studio/index.html). Elements the runtime generates carry `data-generated` and are not editable there.
+- `npm run studio` serves the same editor for one person on their own computer (http://localhost:4321, no sign-in):
+  live preview, click-to-edit text, photo swap, brand kit, book details, export buttons. It writes back into
+  `src/pages`, `tokens.css` and `book.config.json`. Elements the runtime generates carry `data-generated` and are
+  not editable there. Everything must also run on Windows: no shell-only syntax in npm scripts, no Unix-only tools.
 - Keep the PDF light: photos go through `optimize-images.mjs` (2400 px max). `npm run condense` makes a 1600 px copy.
   Don't add heavy decoration (big textures, many full-page photos) that would bloat the PDF.
 

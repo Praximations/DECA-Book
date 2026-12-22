@@ -2,9 +2,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { DIST, openBook, config, mb } from './lib.mjs';
+import { presetName } from './optimize-images.mjs';
 
 const cfg = config();
-const suffix = process.env.IMG_PRESET === 'compact' ? '-compact' : '';
+const suffix = presetName() === 'compact' ? '-compact' : '';
 const out = path.join(DIST, `${cfg.outputName || 'DECA-Book'}${suffix}.pdf`);
 const { browser, page } = await openBook();
 await page.emulateMedia({ media: 'print' });

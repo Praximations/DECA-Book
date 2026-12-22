@@ -1,0 +1,9 @@
+{
+  "branch": "main",
+  "inbox": ["claude/*", "live/*"],
+  "autoMerge": ["src/*", "docs/*", "book.config.json"],
+  "port": 4321,
+  "claimMinutes": 120,
+  "commitDelaySeconds": 4,
+  "fetchSeconds": 8
+}

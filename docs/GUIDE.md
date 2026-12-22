@@ -124,34 +124,28 @@ Or skip that and ask Claude to export; it works here without any setup.
 
 ## 7. Working with other people at the same time
 
-- **One environment, many sessions.** A cloud environment is a saved setup: what gets installed when a session starts and
-  which websites it can reach. It is not a shared folder. Every session gets its own private copy of the project.
-- **The "DECA Book" environment** installs the book's tools automatically. When starting a session at claude.ai/code or in
-  the Claude desktop app, pick the `deca-book` repo and the "DECA Book" environment.
-- **Sessions share work through GitHub.** Each session works on its own branch. Press **Create PR** when a piece is ready,
-  and merge it so the other sessions can pull it in. Until then, sessions don't see each other's changes.
-- **Split by page** so nobody overwrites anybody: each page is its own file. Only one person at a time should change the
-  shared files (`tokens.css`, `components.css`, `book.config.json`).
-- **Teammates on their own Claude accounts** can't pick someone else's personal environment. They make their own and paste
-  this as its setup script (sharing one environment between accounts needs a Team or Enterprise plan):
+The team shares one live copy of the book. Full instructions are in [`LIVE.md`](LIVE.md); the short version:
 
-```bash
-#!/bin/bash
-for d in DECA-Book deca-book; do
-  if [ -f "$d/package.json" ]; then
-    (cd "$d" && npm install --no-audit --no-fund) || echo "npm install failed; run it again in the session"
-    break
-  fi
-done
-```
-
-- **Live, same-screen editing** only happens in Canva, at the end.
+- **The host** double-clicks `Start Live Workspace.cmd` on their Windows laptop. The window prints a link and a
+  passcode to send to the team. While that window is open, the workspace is online.
+- **Everyone** opens the link, signs in with their name and the passcode, and edits the same book. A save shows up
+  on everyone's screen within about a second.
+- **Claude sessions** send their work with `npm run sync`, and the workspace merges it in within seconds.
+- **GitHub** gets every change as it happens, with the name of who made it. Any page can be restored to an
+  earlier version.
+- **Nothing gets overwritten.** One person edits a text at a time, a save based on an old copy is refused, a
+  session's work is merged or refused, and sessions claim the pages they work on.
+- **When the host's laptop is off**, the workspace is offline. Work that sessions send in the meantime waits on
+  GitHub and merges when the host starts it again.
+- **Live, letter-by-letter editing** only happens in Canva, at the end.
 
 ## 8. Commands
 
 | Command | What it does |
 |---|---|
-| `npm run studio` | Opens the editor with live preview |
+| `npm run live` | Starts the shared live workspace on this computer (on Windows: double-click `Start Live Workspace.cmd`) |
+| `npm run sync` | In a Claude session: sends its work to the live book (see `LIVE.md`) |
+| `npm run studio` | Opens the editor for one person on their own computer |
 | `npm run all` | Builds everything and runs the DECA check |
 | `npm run pdf` | The PDF only |
 | `npm run canva` | The PowerPoint and the Canva kit |

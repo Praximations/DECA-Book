@@ -1,0 +1,31 @@
+# Proves the shared live workspace works on Windows (the host laptop), macOS and Linux.
+# It uses a throwaway pretend GitHub in a temp folder, so it never touches this repository.
+name: Live workspace test
+on:
+  push:
+    paths: ['scripts/**', 'studio/**', 'live.config.json', 'package.json', 'package-lock.json', 'Start Live Workspace.cmd', '.github/workflows/live-test.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - name: The Windows start file finds Node, Git and the project
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: call "Start Live Workspace.cmd" --check
+      - name: People and Claude sessions working at the same time
+        run: npm run test:live
+      - name: The book still builds
+        run: npm run build

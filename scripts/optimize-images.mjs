@@ -1,7 +1,7 @@
 // Compresses src/assets/images/raw/* into src/assets/images/optimized/.
 // Photos -> JPEG (mozjpeg), graphics with transparency -> PNG, vector files copied as they are.
 //
-// Presets (IMG_PRESET environment variable):
+// Presets (`--compact` flag or IMG_PRESET=compact):
 //   print   (default) long edge 2400 px (≈300 dpi at 8 in), JPEG quality 82
 //   compact           long edge 1600 px (≈200 dpi), JPEG quality 72: for a smaller PDF
 // A compact build writes to optimized-compact/ so the two never mix.
@@ -14,7 +14,9 @@ export const PRESETS = {
   print: { max: 2400, quality: 82, dir: 'optimized' },
   compact: { max: 1600, quality: 72, dir: 'optimized-compact' },
 };
-export const preset = () => PRESETS[process.env.IMG_PRESET] || PRESETS.print;
+// `--compact` on the command line works on every system (Windows cmd has no VAR=value prefix)
+export const presetName = () => (process.env.IMG_PRESET === 'compact' || process.argv.includes('--compact') ? 'compact' : 'print');
+export const preset = () => PRESETS[presetName()];
 const RAW = path.join(ROOT, 'src/assets/images/raw');
 export const optimizedDir = () => path.join(ROOT, 'src/assets/images', preset().dir);
 
@@ -47,7 +49,7 @@ export async function optimizeImages({ quiet = false } = {}) {
     if (f.startsWith('.')) continue;
     if (!keep.has(f) && !keep.has(path.basename(f, path.extname(f)))) fs.rmSync(path.join(OUT, f));
   }
-  if (done && !quiet) console.log(`✓ Optimized ${done} image(s) (${process.env.IMG_PRESET || 'print'} preset)`);
+  if (done && !quiet) console.log(`✓ Optimized ${done} image(s) (${presetName()} preset)`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await optimizeImages();
