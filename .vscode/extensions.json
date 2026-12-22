@@ -1,3 +1,5 @@
 {
-  "recommendations": ["ms-vscode.live-server"]
+  // DECA Live, the add-on in .vscode/extensions/deca-live, shows up by itself under "Workspace Recommendations".
+  // Keep this list empty: a recommendation from the internet can hide it on networks that block the Marketplace.
+  "recommendations": []
 }

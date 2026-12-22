@@ -5,10 +5,10 @@ import { studio } from './studio.js';
 
 const { $, h, toast, api, hooks, doc, byPath, rectOf } = studio;
 let people = [], away = 0, inPanel = 0, teamFrame = null, ready = false, wanted = new URLSearchParams(location.search).get('page');
-const embedded = window.parent !== window;
+const embedded = window.parent !== window;   // inside VS Code: its side panel counts new chat messages, this page doesn't
 
 const tone = (name) => { let n = 0; for (const c of String(name)) n = (n * 31 + c.charCodeAt(0)) % 360; return n; };
-const initials = (name) => String(name).trim().split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || '?';
+const initials = (name) => String(name).split(/\s+/).map((w) => (w.match(/[\p{L}\p{N}]/u) || [''])[0]).join('').slice(0, 2).toUpperCase() || '?';
 const label = (f) => String(f || '').replace(/^p?\d+-?/, '').replace(/\.html$/, '').replace(/-/g, ' ');
 const teamOpen = () => studio.panel === 'team' && !document.body.classList.contains('panel-closed');
 
@@ -101,7 +101,6 @@ function drawBadge() {
     if (name && !studio.state?.live) name.textContent = 'Tracker';
     if (count && !(teamOpen() && !inPanel)) b.append(h('span', { class: 'dotn' }, String(count)));
   }
-  if (embedded) window.parent.postMessage({ type: 'deca-unread', count }, '*');
 }
 
 /* ---------- hooks from studio.js ---------- */
@@ -119,7 +118,7 @@ hooks.event = (type, d) => {
   if (type === 'presence') { people = d.people; drawFaces(); drawPeers(); }
   else if (type === 'chat') {
     if (d.msg.who === studio.state.live?.me) return;
-    if (!teamOpen()) { away++; toast(`${d.msg.who}: ${d.msg.text.slice(0, 90)}`); }
+    if (!teamOpen()) { if (!embedded) away++; toast(`${d.msg.who}: ${d.msg.text.slice(0, 90)}`); }
     drawBadge();
   } else if (type === 'activity') {
     if (d.kind === 'merge') toast(`${d.who}: ${d.text}`);

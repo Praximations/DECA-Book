@@ -136,7 +136,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const tone = (name) => { let n = 0; for (const c of String(name)) n = (n * 31 + c.charCodeAt(0)) % 360; return n; };
 const hue = (name) => `hsl(${tone(name)} 70% 68%)`;
 const ink = (name) => `hsl(${tone(name)} 60% ${document.body.classList.contains('light') ? 38 : 70}%)`;
-const initials = (name) => String(name).trim().split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || '?';
+const initials = (name) => String(name).split(/\s+/).map((w) => (w.match(/[\p{L}\p{N}]/u) || [''])[0]).join('').slice(0, 2).toUpperCase() || '?';
 const label = (f) => String(f || '').replace(/^p?\d+-?/, '').replace(/\.html$/, '').replace(/-/g, ' ');
 const pageNum = (f) => { const m = /^p(\d+)/.exec(f); return m ? String(+m[1]) : ''; };
 const ago = (iso) => { const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000); return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : `${Math.floor(s / 86400)} d ago`; };

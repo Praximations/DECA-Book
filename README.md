@@ -26,7 +26,7 @@ puts that panel and the book inside VS Code. See [`docs/LIVE.md`](docs/LIVE.md).
 npm run studio
 ```
 
-Then open http://localhost:4321 in a browser (or inside VS Code: **Terminal → Run Task → DECA Book: Studio**, then the **Live Preview** extension's "Open Browser" view).
+Then open http://localhost:4321 in a browser. With the team's live workspace, the same editor also opens in a VS Code tab through the DECA Live add-on (see `docs/LIVE.md`).
 
 - **Canvas.** The pages stacked as in Canva, each with a page bar to move, duplicate, delete or add a page. Zoom with the slider or Ctrl + scroll; grid view shows every page at once. The strip at the bottom shows thumbnails: click one to jump to it, drag it to reorder the pages.
 - **Select and edit.** A click selects the outer group and the next click goes inside it (Ctrl + click goes straight to the innermost element). Double-click text to type on the page; Enter or Esc finishes. The floating bar over a selection moves it up or down, duplicates or deletes it, and its handle drags it anywhere, even onto another page.

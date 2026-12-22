@@ -47,8 +47,8 @@ A DECA Business Operations Research written entry (2026–27 topic: customer loy
 - Code: `scripts/live.mjs` (start), `scripts/live/sync.mjs` (GitHub engine), `scripts/studio-server.mjs` (the editor's
   server, with sign-in, presence, the overwrite guards, tracker and chat when live), `studio/live.js` and
   `studio/team.html` (who is here, the Team panel), `scripts/live-sync.mjs` (`npm run sync`),
-  `.vscode/extensions/deca-live/` (the VS Code add-on) and `scripts/live-test.mjs` (`npm run test:live`, must pass
-  after any change to these).
+  `.vscode/extensions/deca-live/` (the VS Code add-on; `npm run test:addon`) and `scripts/live-test.mjs`
+  (`npm run test:live`). Both tests must pass after any change to these.
 
 ## Studio and file size
 - `npm run studio` serves a Canva-style editor (http://localhost:4321): pages canvas with thumbnails, contextual
