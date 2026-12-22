@@ -65,6 +65,7 @@ try {
   fs.rmSync(lockFile, { force: true });
   fail(e.code === 'EADDRINUSE' ? `Port ${port} is already in use. Is the workspace already running in another window?` : String(e.stack || e));
 }
+fs.writeFileSync(lockFile, JSON.stringify({ pid: process.pid, port: studio.port })); // the port it really got (the VS Code add-on reads this)
 // When a Claude session claims or releases a page, the page tracker moves along with it.
 // The tracker file is written once the session's work has been merged, so the two never collide.
 const trackerQueue = [];
