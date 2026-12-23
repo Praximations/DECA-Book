@@ -62,6 +62,7 @@
   --size-small:   8.5pt;
   --size-caption: 7.5pt;
   --leading-body: 1.6;
+  --leading-snug: 1.4;    /* text-heavy pages (.page.snug) */
   --weight-body:  400;
   --tracking-label: 0.24em;
 
@@ -78,4 +79,5 @@
   --margin-top: 0.65in;
   --margin-bottom: 0.75in;
   --gap: 0.25in;
+  --gap-snug: 0.18in;     /* between the parts of a text-heavy page */
 }

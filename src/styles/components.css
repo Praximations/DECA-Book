@@ -115,6 +115,8 @@ figure.chart figcaption { font-size: var(--size-caption); color: var(--color-mut
 .photo.circle { border-radius: 50%; aspect-ratio: 1 / 1; width: auto; max-width: 100%; height: 2.4in; align-self: center; }
 .photo.cut { border-radius: 0; clip-path: polygon(0 0, 86% 0, 100% 14%, 100% 100%, 14% 100%, 0 86%); }
 .photo.contain { object-fit: contain; border-radius: 0; }
+/* In a grid row: as tall as the text beside it */
+.photo.fill { height: 0; min-height: 100%; }
 .photo.h-s  { height: 1.6in; }
 .photo.h-m  { height: 2.4in; }
 .photo.h-l  { height: 3.4in; }
@@ -198,6 +200,9 @@ table.gantt td.key { background: var(--color-gold); color: var(--color-on-dark);
 .gap-0 { gap: 0; }
 .gap-s { gap: 6px; }
 .gap-l { gap: 0.32in; }
+
+/* A text-heavy page: closer lines and parts, same text size */
+.page.snug { line-height: var(--leading-snug); gap: var(--gap-snug); }
 
 /* Column widths for the grids (picked in the studio's Columns menu) */
 .grid-2.cols-21 { grid-template-columns: 2fr 1fr; }
