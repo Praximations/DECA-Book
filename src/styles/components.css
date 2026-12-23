@@ -225,3 +225,29 @@ table.gantt td.key { background: var(--color-gold); color: var(--color-on-dark);
   padding: 16px; flex: 1;
   display: flex; align-items: center; justify-content: center; text-align: center;
 }
+
+/* The title page's look on a body page -------------------------------------
+   Put <div class="dress" data-bleed> first in a `.page.body.bg-sand`: the gold frame, a photo
+   corner (.corner.tr.corner--tr) and arcs (.cv-arc) from front.css, all behind the text. */
+.page.bg-sand { isolation: isolate; }
+.page.bg-sand .page-footer { color: var(--color-text-warm); }
+.dress { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.dress .corner--tr { --s: 1.9in; left: 6.6in; top: 0; }
+.dress .corner img { pointer-events: auto; }   /* so the studio can swap the photo */
+.dress .cv-arc { position: absolute; }
+
+/* A photo in a gold frame with a fine white line, like the medallion on the title page */
+.framed { background: var(--color-gold); padding: 0.05in; }
+.framed .photo { border-radius: 0; }
+
+/* A square panel with a gold title strip */
+.panel { background: var(--color-paper); border: 1px solid var(--color-gold); display: flex; flex-direction: column; }
+.panel-head { background: var(--color-gold-deep); padding: 4px 14px; }
+.panel-head h3 {
+  font-family: var(--font-display); font-size: 9.5pt; font-weight: 600; line-height: 1.4;
+  letter-spacing: 0.2em; text-transform: uppercase; color: var(--color-on-dark);
+}
+.panel-body { padding: 9px 14px 11px; }
+
+/* Text set beside a gold bar */
+.barred { border-left: 3px solid var(--color-gold); padding-left: 14px; }
