@@ -5,23 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DECA Book: sign in</title>
 <style>
-  :root { --bg: #1b1b1f; --panel: #26262b; --line: #3a3a41; --text: #ececf1; --muted: #9a9aa6; --accent: #BA9561; --danger: #e5484d; }
+  /* Same look as the editor (studio/studio.css): warm canvas, a white card, one gold accent. */
+  :root { --bg: #f3f1ec; --panel: #ffffff; --line: #e9e6e0; --line-2: #dad6ce; --text: #1f2328; --muted: #6b7078; --accent: #BA9561; --danger: #d93a3a; --focus: #7b61ff; --focus-wash: rgba(123, 97, 255, .14); }
   * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 16px; }
-  form { width: 100%; max-width: 360px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 28px; }
-  h1 { margin: 0 0 4px; font-size: 20px; }
-  h1 span { color: var(--accent); }
-  p { margin: 0 0 18px; color: var(--muted); font-size: 13px; }
-  label { display: block; margin: 14px 0 6px; font-size: 13px; color: var(--muted); }
-  input { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; }
-  input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-  button { width: 100%; margin-top: 20px; padding: 11px; border: 0; border-radius: 8px; background: var(--accent); color: #1b1b1f; font: inherit; font-weight: 600; cursor: pointer; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--text); font: 15px/1.5 "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif; padding: 16px; }
+  form { width: 100%; max-width: 372px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 30px 28px 22px; box-shadow: 0 1px 2px rgba(31, 35, 40, .05), 0 16px 44px rgba(31, 35, 40, .1); }
+  .mark { width: 18px; height: 18px; border: 2px solid var(--accent); border-radius: 3px; transform: rotate(45deg); margin: 4px 0 20px 4px; }
+  h1 { margin: 0 0 4px; font: 500 27px/1.15 "EB Garamond", Georgia, serif; letter-spacing: .005em; }
+  h1 span { display: block; margin-top: 6px; font: 600 11px/1.4 "DM Sans", system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #9C6C28; }
+  p { margin: 10px 0 20px; color: var(--muted); font-size: 13.5px; }
+  label { display: block; margin: 14px 0 6px; font-size: 12.5px; color: var(--muted); }
+  input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; color: var(--text); font: inherit; outline: none; transition: border-color .14s ease-out, box-shadow .14s ease-out; }
+  input:focus { border-color: var(--focus); box-shadow: 0 0 0 3px var(--focus-wash); }
+  button { width: 100%; margin-top: 22px; padding: 11px; border: 0; border-radius: 10px; background: var(--text); color: #fff; font: inherit; font-weight: 600; cursor: pointer; transition: background .14s ease-out; }
+  button:hover:not(:disabled) { background: #000; }
+  button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   button:disabled { opacity: .6; cursor: default; }
   .err { color: var(--danger); font-size: 13px; min-height: 20px; margin-top: 12px; }
 </style>
 </head>
 <body>
 <form id="f">
+  <div class="mark"></div>
   <h1>DECA Book <span>live workspace</span></h1>
   <p>Everyone here edits the same book at the same time.</p>
   <label for="name">Your name (what the team sees)</label>

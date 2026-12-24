@@ -102,7 +102,7 @@ async function api(name, data, quiet) {
     if (!r.ok) throw Object.assign(new Error(j.error || r.statusText), { status: r.status, info: j });
     return j;
   } finally {
-    if (!quiet) { busy--; if (!busy) setStatus('ok', 'All changes saved'); }
+    if (!quiet) { busy--; if (!busy) setStatus('ok', 'Saved'); }
   }
 }
 /** A change to the book: finishes any text edit first, reports errors, remembers where the element went. */
@@ -212,23 +212,23 @@ async function reloadAll() {
   await loadBookCss();
   await Promise.all([reloadCanvas(), loadThumbs()]);
   if (['photos', 'charts', 'brand', 'details', 'advanced'].includes(panel) && !$('#panelBody').contains(document.activeElement)) renderPanel();
-  if (!busy) setStatus('ok', 'All changes saved');
+  if (!busy) setStatus('ok', 'Saved');
 }
 
 const PREVIEW_CSS = `
-  html, body { background: #e9eaee !important; }
+  html, body { background: #f3f1ec !important; }
   body { padding: 6px 0 80px; }
   .studio-p { width: 8.5in; margin: 0 auto; padding-top: 34px; position: relative; }
-  .studio-p .page { margin: 0 !important; box-shadow: 0 1px 3px rgba(16,24,40,.1), 0 10px 30px rgba(16,24,40,.08); }
+  .studio-p .page { margin: 0 !important; box-shadow: 0 1px 2px rgba(31,35,40,.08), 0 10px 30px rgba(31,35,40,.09); }
   .studio-bar { position: absolute; left: 0; right: 0; top: 0; height: 30px; display: flex; align-items: center; gap: 4px;
-    font: 500 13px "DM Sans", system-ui, sans-serif; color: #646b75; user-select: none; white-space: nowrap; }
-  .studio-bar b { color: #1d2126; font-weight: 600; margin-right: 4px; }
+    font: 500 13px "DM Sans", system-ui, sans-serif; color: #6b7078; user-select: none; white-space: nowrap; }
+  .studio-bar b { color: #1f2328; font-weight: 600; margin-right: 4px; }
   .studio-bar .t { flex: 1; overflow: hidden; text-overflow: ellipsis; }
   .studio-bar .warn { color: #d93a3a; font-weight: 600; margin-right: 6px; }
-  .studio-bar .wc { color: #959ba5; margin: 0 6px; font-size: 12px; }
+  .studio-bar .wc { color: #9aa0a8; margin: 0 6px; font-size: 12px; }
   ::highlight(studio-find) { background: rgba(186, 149, 97, .45); color: inherit; }
-  .studio-bar button { all: unset; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; cursor: pointer; color: #646b75; }
-  .studio-bar button:hover { background: rgba(16,24,40,.07); color: #1d2126; }
+  .studio-bar button { all: unset; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 7px; cursor: pointer; color: #6b7078; }
+  .studio-bar button:hover { background: rgba(31,35,40,.07); color: #1f2328; }
   .studio-bar button svg { width: 16px; height: 16px; display: block; }
   .studio-p.current .studio-bar b { color: #7b61ff; }
   body.studio-grid { display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 30px 70px; padding: 40px 50px 200px; }
@@ -902,7 +902,7 @@ async function uploadFiles(files) {
       out.push(j);
     } catch (e) { toast(e.message, true); }
   }
-  setStatus('ok', 'All changes saved');
+  setStatus('ok', 'Saved');
   if (out.length) { toast(out.length > 1 ? `${out.length} photos uploaded` : `Uploaded ${out[0].raw}`); await refreshState(); if (panel === 'photos') renderPanel(); }
   return out;
 }
@@ -915,10 +915,10 @@ const THUMB_CSS = `
   html, body { background: transparent !important; }
   body { display: flex; gap: 60px; padding: 46px 60px 0; width: max-content; margin: 0; align-items: flex-start; }
   .t { position: relative; cursor: pointer; padding-bottom: 150px; }
-  .t .page { margin: 0 !important; box-shadow: 0 0 0 3px rgba(16,24,40,.08), 0 12px 30px rgba(16,24,40,.12); pointer-events: none; }
+  .t .page { margin: 0 !important; box-shadow: 0 0 0 3px rgba(31,35,40,.07), 0 12px 30px rgba(31,35,40,.1); pointer-events: none; }
   .t:hover .page { box-shadow: 0 0 0 14px #ba9561; }
   .t.cur .page { box-shadow: 0 0 0 22px #7b61ff; }
-  .t .lbl { position: absolute; left: 0; right: 0; bottom: 20px; text-align: center; font: 600 88px "DM Sans", sans-serif; color: #646b75; }
+  .t .lbl { position: absolute; left: 0; right: 0; bottom: 20px; text-align: center; font: 500 84px "DM Sans", sans-serif; color: #6b7078; }
   .t.cur .lbl { color: #7b61ff; }
   .t.over .lbl { color: #d93a3a; }
   .t.dragging { opacity: .35; }
@@ -1015,7 +1015,9 @@ function openPop(anchor, content, align = 'left') {
   popAnchor = anchor;
   const r = anchor.getBoundingClientRect();
   let x = align === 'right' ? r.right - p.offsetWidth : r.left, y = r.bottom + 6;
-  if (y + p.offsetHeight > innerHeight - 8) y = Math.max(8, r.top - p.offsetHeight - 6);
+  if (align === 'side') { x = r.right + 10; y = r.bottom - p.offsetHeight; }   // beside the rail, growing upwards
+  else if (y + p.offsetHeight > innerHeight - 8) y = Math.max(8, r.top - p.offsetHeight - 6);
+  y = clamp(y, 8, Math.max(8, innerHeight - p.offsetHeight - 8));
   p.style.left = clamp(x, 8, innerWidth - p.offsetWidth - 8) + 'px';
   p.style.top = y + 'px';
 }
@@ -1183,7 +1185,7 @@ function pageTools(tb) {
   const f = pageFacts(page);
   tb.append(h('div', { class: 'what' }, f.label, h('small', {}, f.section)));
   if (f.front) {
-    tb.append(h('span', { class: 'hint' }, 'Fixed layout: double-click text to edit it, or click a photo to swap it. Names and dates come from Details.'));
+    tb.append(h('span', { class: 'hint' }, 'Fixed layout · names and dates come from Book details'));
     if (page.querySelector('[data-toc-target]')) tb.append(h('div', { class: 'spacer' }), btn({ icon: 'plus', label: 'Add page', onClick: () => pageAction('add', f.file) }));
     return;
   }
@@ -1197,7 +1199,6 @@ function pageTools(tb) {
     btn({ icon: 'down', title: 'Move page down', onClick: () => pageAction('down', f.file) }),
     btn({ icon: 'trash', label: 'Delete', cls: 'ghost danger', onClick: () => pageAction('remove', f.file) }));
   if (f.overflow) tb.append(h('span', { class: 'warn' }, h('span', { html: icon('warn') }), 'Content runs past the bottom margin'));
-  tb.append(h('div', { class: 'spacer' }), h('span', { class: 'hint' }, 'Click to select · double-click text to type · drag from the left panel'));
 }
 
 /* =====================================================================
@@ -1209,13 +1210,17 @@ const PANELS = [
   { id: 'photos', label: 'Photos', icon: 'photos' },
   { id: 'charts', label: 'Charts', icon: 'charts' },
   { id: 'pages', label: 'Pages', icon: 'pages' },
-  { id: 'brand', label: 'Brand', icon: 'brand' },
-  { id: 'details', label: 'Details', icon: 'details' },
   { id: 'team', label: 'Team', icon: 'team' },
   { gap: true },
-  { id: 'layers', label: 'Layers', icon: 'layers' },
-  { id: 'find', label: 'Find', icon: 'search' },
-  { id: 'advanced', label: 'Advanced', icon: 'advanced' },
+  { id: 'more', label: 'More', icon: 'more' },
+];
+/** The panels behind the rail's More button (the rest of the editor opens them too: Ctrl+F, the toolbar's Advanced). */
+const MORE = [
+  { id: 'brand', label: 'Brand kit', icon: 'brand', sub: 'Colours, fonts and sizes' },
+  { id: 'details', label: 'Book details', icon: 'details', sub: 'Names, school, date and title' },
+  { id: 'layers', label: 'Layers', icon: 'layers', sub: 'Everything on this page, in order' },
+  { id: 'find', label: 'Find and replace', icon: 'search', sub: 'Search the whole book', key: 'Ctrl F' },
+  { id: 'advanced', label: 'Advanced', icon: 'advanced', sub: 'Classes, style and the source line' },
 ];
 const TITLES = { text: 'Text', elements: 'Elements', photos: 'Photos', charts: 'Charts', pages: 'Pages', brand: 'Brand kit', details: 'Book details', team: 'Team', layers: 'Layers', find: 'Find and replace', advanced: 'Advanced' };
 function renderRail() {
@@ -1223,15 +1228,30 @@ function renderRail() {
   r.replaceChildren();
   for (const p of PANELS) {
     if (p.gap) { r.append(h('div', { class: 'rail-gap' })); continue; }
-    const b = btn({ cls: '', icon: p.icon, label: p.label, onClick: () => openPanel(p.id) });
+    const b = btn({ cls: '', icon: p.icon, label: p.label, onClick: () => (p.id === 'more' ? moreMenu(b) : openPanel(p.id)) });
     b.dataset.panel = p.id;
+    if (p.id === 'more') b.title = 'Brand kit, book details, layers, find and replace, advanced, shortcuts';
     r.append(b);
   }
   markRail();
 }
+function moreMenu(anchor) {
+  const box = h('div', { class: 'more-menu' });
+  const closed = document.body.classList.contains('panel-closed');
+  for (const m of MORE) {
+    const b = h('button', { type: 'button', class: 'menu-item' + (!closed && panel === m.id ? ' sel' : ''), 'data-panel': m.id, html: icon(m.icon),
+      onClick: () => { closePop(); openPanel(m.id, true); } }, h('span', {}, m.label, h('small', {}, m.sub)));
+    if (m.key) b.append(h('kbd', {}, m.key));
+    box.append(b);
+  }
+  box.append(h('div', { class: 'menu-sep' }),
+    h('button', { type: 'button', class: 'menu-item', 'data-panel': 'shortcuts', html: icon('help'), onClick: () => shortcuts(anchor) }, h('span', {}, 'Keyboard shortcuts')));
+  openPop(anchor, box, 'side');
+}
 function markRail() {
   const closed = document.body.classList.contains('panel-closed');
-  document.querySelectorAll('.rail button').forEach((b) => b.classList.toggle('active', !closed && b.dataset.panel === panel));
+  const inMore = MORE.some((m) => m.id === panel);
+  document.querySelectorAll('.rail button').forEach((b) => b.classList.toggle('active', !closed && (b.dataset.panel === panel || (b.dataset.panel === 'more' && inMore))));
   highlightFind();
 }
 function openPanel(id, keepOpen) {
@@ -1530,7 +1550,7 @@ function findPanel(b) {
       btn({ icon: 'down', title: 'Next match (Enter)', cls: 'ico outline', onClick: () => stepFind(1) }),
       btn({ label: 'Replace all', cls: 'primary', onClick: replaceAll })),
     findBox,
-    h('p', { class: 'hint' }, 'Searches the text you wrote on every page. Text filled in from Book details (names, dates, the title) is changed under Details. Replace all is one step: Ctrl+Z undoes it.'));
+    h('p', { class: 'hint' }, 'Searches the text you wrote on every page. Text filled in from Book details (names, dates, the title) is changed there, under More. Replace all is one step: Ctrl+Z undoes it.'));
   drawFind();
   if (findState.q.trim() && !findState.results) runFind();
 }
@@ -1694,14 +1714,16 @@ function openCheck() {
   if ($('#pop').classList.contains('open') && popAnchor === $('#checkBtn')) closePop();
   openPop($('#checkBtn'), box, 'right');
 }
-function shortcuts() {
+function shortcuts(from) {
   const rows = [['Click', 'Select (again to go into a group)'], ['Ctrl + click', 'Select the innermost element'], ['Double-click', 'Edit text'], ['Enter', 'Edit / finish editing'],
     ['Shift + Enter', 'New line while editing'], ['Esc', 'Finish editing / deselect'], ['Delete', 'Delete the selection'], ['Ctrl + D', 'Duplicate'],
     ['Ctrl + C / X / V', 'Copy, cut, paste'], ['Alt + ↑ / ↓', 'Move up or down'], ['Ctrl + F', 'Find and replace'], ['Ctrl + Z', 'Undo'], ['Ctrl + Shift + Z', 'Redo'],
     ['Ctrl + scroll', 'Zoom'], ['Ctrl + 0', 'Zoom to fit']];
   const k = h('div', { class: 'keys' });
   for (const [a, b] of rows) k.append(h('div', {}, ...a.split(' + ').flatMap((x, i) => (i ? [' + ', h('kbd', {}, x)] : [h('kbd', {}, x)]))), h('div', {}, b));
-  openPop($('#helpBtn'), h('div', {}, h('h4', {}, 'Keyboard shortcuts'), k), 'right');
+  const anchor = from instanceof Element ? from : $('#helpBtn');
+  if (from instanceof Element && popAnchor === anchor) closePop();   // opened from the More menu: swap the menu for the list
+  openPop(anchor, h('div', {}, h('h4', {}, 'Keyboard shortcuts'), k), anchor === $('#helpBtn') ? 'right' : 'side');
 }
 
 /* =====================================================================
@@ -1749,7 +1771,14 @@ function onKey(e) {
 function wireChrome() {
   $('#undoBtn').innerHTML = icon('undo'); $('#redoBtn').innerHTML = icon('redo');
   $('#undoBtn').onclick = undo; $('#redoBtn').onclick = redo;
-  $('#helpBtn').innerHTML = icon('help'); $('#helpBtn').onclick = shortcuts;
+  $('#helpBtn').innerHTML = icon('help'); $('#helpBtn').onclick = () => shortcuts();
+  $('#presentBtn').innerHTML = icon('play') + '<span>Present</span>';
+  $('#presentBtn').onclick = () => {
+    // the show starts on the page in view; inside VS Code (or if the new tab is blocked) it takes over this one
+    const page = current && doc()?.querySelector(`.page[data-file="${CSS.escape(current)}"]`);
+    const url = '/present' + (page?.dataset.pageNumber ? '#p' + page.dataset.pageNumber : '');
+    if (window.parent !== window || !window.open(url, '_blank')) location.href = url;
+  };
   $('#checkBtn').onclick = () => (running === 'check' ? openCheck() : runTask('check'));
   $('#downloadBtn').onclick = openDownload;
   $('#panelClose').innerHTML = icon('close');
@@ -1802,7 +1831,7 @@ async function connect() {
       const r = await fetch(`/api/events?since=${since}&boot=${boot}&cid=${encodeURIComponent(cid)}&page=${encodeURIComponent(current || '')}`);
       if (r.status === 401) { location.href = '/login'; return; }
       const j = await r.json();
-      if (down) { down = false; setStatus('ok', 'All changes saved'); }
+      if (down) { down = false; setStatus('ok', 'Saved'); }
       if (j.reset) {
         // The server was restarted (or this tab slept for a long time): start again from where it is now
         boot = j.boot; since = j.last;
@@ -1836,5 +1865,5 @@ export const studio = {
   connect();
   await reloadCanvas();
   await loadThumbs();
-  setStatus('ok', 'All changes saved');
+  setStatus('ok', 'Saved');
 })();
