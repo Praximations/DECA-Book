@@ -24,6 +24,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import * as parse5 from 'parse5';
 import { build, fillPage, pageFiles, SRC } from './build.mjs';
+import { stagePage, PRESENT } from './present.mjs';
 import { ROOT, DIST, config, mb } from './lib.mjs';
 import { shortList } from './live/git.mjs';
 
@@ -949,6 +950,14 @@ export async function startStudio({ port = 4321, host = '127.0.0.1', live = null
       if (p === '/favicon.ico') { res.writeHead(204); return res.end(); }
       if (p === '/') return serve(res, STUDIO, 'index.html');
       if (p === '/team') return serve(res, STUDIO, 'team.html');
+      // Present mode: the book as it is right now, with the stage (present/) added to it
+      if (p === '/present') {
+        const book = path.join(DIST, 'book.html');
+        if (!fs.existsSync(book)) { res.writeHead(503); return res.end('The book is still being built. Try again in a moment.'); }
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' });
+        return res.end(stagePage(fs.readFileSync(book, 'utf8')));
+      }
+      if (p.startsWith('/present/')) return serve(res, PRESENT, p.slice(9));
 
       if (p === '/api/events') {
         const q = url.searchParams, since = +q.get('since') || 0;

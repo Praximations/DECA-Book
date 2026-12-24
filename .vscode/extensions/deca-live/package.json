@@ -1,0 +1,52 @@
+{
+  "name": "deca-live",
+  "displayName": "DECA Live",
+  "description": "See your team working on the DECA book, live, inside VS Code: page tracker, who is online, team chat and the book editor.",
+  "version": "0.1.0",
+  "publisher": "deca-book",
+  "icon": "media/icon.png",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "engines": { "vscode": "^1.89.0" },
+  "categories": ["Other"],
+  "main": "./extension.js",
+  "activationEvents": ["workspaceContains:live.config.json"],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "DECA Live runs git and the book's own scripts in this folder, so it only works in a folder you trust."
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [{ "id": "decaLive", "title": "DECA Live", "icon": "media/icon.svg" }]
+    },
+    "views": {
+      "decaLive": [{ "type": "webview", "id": "decaLive.team", "name": "Team" }]
+    },
+    "commands": [
+      { "command": "decaLive.connect", "title": "Connect", "category": "DECA Live" },
+      { "command": "decaLive.refresh", "title": "Refresh / Reconnect", "category": "DECA Live", "icon": "$(refresh)" },
+      { "command": "decaLive.openBook", "title": "Open the Book Editor", "category": "DECA Live", "icon": "$(book)" },
+      { "command": "decaLive.signOut", "title": "Sign Out", "category": "DECA Live" },
+      { "command": "decaLive.pull", "title": "Get Everyone's Latest Changes", "category": "DECA Live" },
+      { "command": "decaLive.send", "title": "Send My Changes", "category": "DECA Live" },
+      { "command": "decaLive.startHost", "title": "Start the Workspace on This Computer (host)", "category": "DECA Live" }
+    ],
+    "menus": {
+      "view/title": [
+        { "command": "decaLive.openBook", "when": "view == decaLive.team", "group": "navigation@1" },
+        { "command": "decaLive.refresh", "when": "view == decaLive.team", "group": "navigation@2" },
+        { "command": "decaLive.pull", "when": "view == decaLive.team", "group": "sync@1" },
+        { "command": "decaLive.send", "when": "view == decaLive.team", "group": "sync@2" },
+        { "command": "decaLive.signOut", "when": "view == decaLive.team", "group": "zz@1" }
+      ]
+    }
+  },
+  "scripts": {
+    "test": "node test/proxy.test.mjs",
+    "test:vscode": "node test/run-vscode.mjs"
+  }
+}

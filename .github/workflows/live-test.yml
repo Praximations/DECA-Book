@@ -3,7 +3,7 @@
 name: Live workspace test
 on:
   push:
-    paths: ['scripts/**', 'studio/**', 'live.config.json', 'package.json', 'package-lock.json', 'Start Live Workspace.cmd', '.github/workflows/live-test.yml']
+    paths: ['scripts/**', 'studio/**', '.vscode/extensions/**', 'live.config.json', 'package.json', 'package-lock.json', 'Start Live Workspace.cmd', '.github/workflows/live-test.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,5 +27,7 @@ jobs:
         run: call "Start Live Workspace.cmd" --check
       - name: People and Claude sessions working at the same time
         run: npm run test:live
+      - name: The VS Code add-on's sign-in and helper server
+        run: npm run test:addon
       - name: The book still builds
         run: npm run build

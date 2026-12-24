@@ -64,8 +64,8 @@ A DECA Business Operations Research written entry (2026–27 topic: customer loy
 - Code: `scripts/live.mjs` (start), `scripts/live/sync.mjs` (GitHub engine), `scripts/studio-server.mjs` (the editor's
   server, with sign-in, presence, the overwrite guards, tracker and chat when live), `studio/live.js` and
   `studio/team.html` (who is here, the Team panel), `scripts/live-sync.mjs` (`npm run sync`),
-  `.vscode/extensions/deca-live/` (the VS Code add-on) and `scripts/live-test.mjs` (`npm run test:live`, must pass
-  after any change to these).
+  `.vscode/extensions/deca-live/` (the VS Code add-on; `npm run test:addon`) and `scripts/live-test.mjs`
+  (`npm run test:live`). Both tests must pass after any change to these.
 
 ## Studio and file size
 - `npm run studio` serves a Canva-style editor (http://localhost:4321): pages canvas with thumbnails, contextual
@@ -82,6 +82,15 @@ A DECA Business Operations Research written entry (2026–27 topic: customer loy
 - Keep the PDF light: photos go through `optimize-images.mjs` (2400 px max). `npm run condense` makes a 1600 px copy
   and copies it to `exports/`, which is committed.
   Don't add heavy decoration (big textures, many full-page photos) that would bloat the PDF.
+
+## Present mode (read `docs/PRESENT.md`)
+- The editor's **Present** button (`/present`) and `npm run present` (one offline file in `dist/`) show the real book as an
+  animated presentation: a camera flies page to page, pages build, close-ups count numbers up and draw the charts.
+- It is `present/stage.js` + `present/stage.css`, added to the built book after `runtime.js` (`scripts/present.mjs`). The
+  storyboard is worked out from each page's layout, so pages need no extra markup and nothing is written twice.
+- Keep it that way: no content in `present/`, nothing invented (blanks stay blanks; zeros don't count up), and all movement
+  goes through the stage's `animate()`/`tween()` so it stays on the one clock. New page components animate if they use the
+  usual classes (`.value`, `figure.chart`, `.meter-fill`, `table`, `.timeline`…).
 
 ## Canva
 - `npm run canva` writes the PowerPoint and `dist/<name>-Canva-Kit.zip` (pptx, photos, logo, fonts, page images).
