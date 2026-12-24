@@ -11,7 +11,7 @@ const { browser, page } = await openBook();
 const report = await page.evaluate(() => {
   const pages = [...document.querySelectorAll('.page')];
   const body = pages.filter((p) => p.classList.contains('body'));
-  const out = { total: pages.length, body: body.length, sizes: [], sections: [], overflow: [], todos: [], execPages: 0, front: [] };
+  const out = { total: pages.length, body: body.length, sizes: [], sections: [], overflow: [], todos: [], execPages: 0, front: [], blanks: [] };
   pages.forEach((p, i) => {
     const r = p.getBoundingClientRect();
     out.sizes.push([Math.round(r.width), Math.round(r.height)]);
@@ -36,6 +36,11 @@ const report = await page.evaluate(() => {
         out.overflow.push(`${name}: content is clipped inside ${label}`);
     });
     p.querySelectorAll('.todo').forEach(() => out.todos.push(name));
+    // Blanks: [text in brackets], numbers made of zeros (00%, $0,000) and placeholder pictures
+    const text = [...p.querySelectorAll('*')].flatMap((el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent)).join('\n');
+    const n = (text.match(/\[[^\]\n]+\]/g) || []).length + (text.replace(/\[[^\]\n]+\]/g, '').match(/\$0[0,]*\b|\b00+\b/g) || []).length
+      + p.querySelectorAll('img[src*="photo-placeholder"]').length;
+    if (n) out.blanks.push(`${name} (${n})`);
   });
   let inExec = false;
   body.forEach((p) => {
@@ -69,6 +74,7 @@ for (const req of cfg.requiredSections) {
 if (report.execPages < 1 || report.execPages > 3) errors.push(`Executive Summary is ${report.execPages} page(s); must be 1 to 3`);
 // Layout lint
 report.overflow.forEach((m) => warnings.push(m));
+if (report.blanks.length) warnings.push(`Blanks still to fill in ([brackets], zeros, placeholder photos): ${report.blanks.join(', ')}`);
 if (report.todos.length) warnings.push(`Placeholder blocks still to write on: ${[...new Set(report.todos)].join(', ')}`);
 
 // PDF file checks
