@@ -115,8 +115,7 @@
 .toc-sub + .toc-sec { margin-top: auto; }
 .toc-num { width: var(--toc-num); flex: none; padding-right: 0.16in; text-align: right; color: var(--color-gold-deep); }
 .toc-title { flex: 1; }
-.toc-page { flex: none; min-width: 0.8in; text-align: right; font-feature-settings: "lnum", "tnum"; }
-.toc-word { font-size: 12pt; font-style: italic; font-weight: 400; color: var(--color-gold-deep); }
+.toc-page { flex: none; min-width: 0.5in; text-align: right; font-feature-settings: "lnum", "tnum"; }
 .toc-sub {
   display: flex; align-items: baseline;
   padding: 2.5px 0 2.5px var(--toc-num);
