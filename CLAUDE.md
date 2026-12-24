@@ -19,9 +19,10 @@ A DECA Business Operations Research written entry (2026–27 topic: customer loy
   and DM Sans is the closest match that Canva has built in), Caveat (handwritten notes).
 - Colors: gold `#BA9561`, gold-deep `#9C6C28` for small gold text, charcoal `#2A2A2A`, soft text `#4F4F4F`,
   warm paper `#FCF9F3`, sand `#EFE6D8` on the cover, and the shop's section tones.
-- The title page keeps LAST YEAR'S cover layout (date top left, spaced-out event, rule, BLIS FARMS, logo
-  medallion, 45° photo corners with gold bands, arcs bottom right, gold frame), refined, plus the required
-  school and participant details. The table of contents pairs with it (same sand, frame and a photo corner).
+- The title page is last year's cover, simplified as the user asked: photo corners top left and bottom right with a gold
+  band and one wide, soft stripe, date top right, event in EB Garamond, BLIS FARMS, logo medallion, gold frame, and the
+  school and participant details in large serif type. No thin lines, rules or arcs. The table of contents pairs with it
+  (same sand, frame and photo corners; soft bands instead of lines).
   Both live in `src/styles/front.css`; the TOC rows come from `outline` in `book.config.json`, with page
   numbers read from the body pages (sections by `data-section`, sub-items by their letter in the `<h2>`).
 - Body pages: each section has its own colour and opener. Set the colour with a class on the page (`tone-mist` research,
