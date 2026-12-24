@@ -24,6 +24,16 @@ A DECA Business Operations Research written entry (2026–27 topic: customer loy
   school and participant details. The table of contents pairs with it (same sand, frame and a photo corner).
   Both live in `src/styles/front.css`; the TOC rows come from `outline` in `book.config.json`, with page
   numbers read from the body pages (sections by `data-section`, sub-items by their letter in the `<h2>`).
+- Body pages: each section has its own colour and opener. Set the colour with a class on the page (`tone-mist` research,
+  `tone-clay` findings, `tone-olive` plan, `tone-ink` budget, `tone-sage` bibliography; none = sand and gold): paper, titles,
+  panels, tables and charts follow it. `runtime.js` adds a fine frame and the section's index tab to every `.page.body`
+  (`.dress`, behind the text), so don't put those in a page. Keep borders thin. Information-heavy pages use `page body dense`.
+  Full-bleed photos and fills (`hero`, `fill-top`, `fill-side`) carry `data-bleed`. Keep `data-section` the only attribute on
+  the `<h1>` (the studio reads it when it adds a page).
+- Blocks for the pages are at the end of `components.css`: `kpis`, `meter`, `chips`, `flow`, `ladder`, `receipt`, `loyalty`,
+  `phone`, `coupon`, `stall`, `sign`, `label-card`, `gantt year`. Icons: `<div class="medal">{{icon coin}}</div>`.
+- Blanks: `[text in brackets]`, numbers made of zeros (`00%`, `$0,000`) and `photo-placeholder.jpg` wait for the team's real
+  content. `npm run check` lists them by page. Never replace them with invented facts or numbers.
 - Photos: the user has given permission to use Blis photos. Copy them from `/home/user/blis/assets/` into
   `src/assets/images/raw/`. Where no photo fits, use a labelled placeholder.
 

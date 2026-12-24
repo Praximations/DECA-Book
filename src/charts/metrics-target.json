@@ -1,0 +1,27 @@
+{
+  "type": "line",
+  "title": "[Repeat purchase rate: target path]",
+  "unit": "%",
+  "min": 0,
+  "max": 60,
+  "labels": [
+    "Start",
+    "Q1",
+    "Q2",
+    "Q3",
+    "Q4"
+  ],
+  "series": [
+    {
+      "name": "Target",
+      "values": [
+        10,
+        20,
+        30,
+        40,
+        50
+      ]
+    }
+  ],
+  "caption": "[Sample shape, not real data: enter the study’s numbers]"
+}

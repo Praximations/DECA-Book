@@ -1,15 +1,15 @@
 {
   "event": "BUYING AND MERCHANDISING OPERATIONS RESEARCH EVENT",
   "projectTitle": "Rooted in Return",
-  "subtitle": "Rooted in Return: a strategy for customer loyalty<br>and repeat engagement",
+  "subtitle": "",
   "business": "Blis Farms",
-  "school": "High School Name",
+  "school": "Spanish River Community High School",
   "address": "School Address",
   "cityStateZip": "City, State ZIP",
   "participants": [
-    "Participant One",
-    "Participant Two",
-    "Participant Three"
+    "Aristotle Lembessis",
+    "Caleb Barth",
+    "Yuvan Shandalingam"
   ],
   "date": "April 8, 2027",
   "limits": {
@@ -62,7 +62,7 @@
       "italicWeights": []
     }
   ],
-  "preparedFor": "Daniel Lembessis, Founder &amp; CEO of Blis Farms",
+  "preparedFor": "",
   "outputName": "Blis-Farms-DECA-Book",
   "outline": [
     {

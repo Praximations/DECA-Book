@@ -10,8 +10,8 @@
 
 /* Gold frame around the page edge, with a fine inner line (click-through in the studio) */
 .fr-frame, .fr-frame-inner, .cv-arc { pointer-events: none; }
-.fr-frame { position: absolute; inset: 0; border: 0.09in solid var(--color-gold); }
-.fr-frame-inner { position: absolute; inset: 0.17in; border: 1px solid var(--color-gold-light); }
+.fr-frame { position: absolute; inset: 0; border: 0.04in solid var(--color-gold); }
+.fr-frame-inner { position: absolute; inset: 0.12in; border: 1px solid var(--color-gold-light); }
 
 /* A photo corner: a square box (--s wide) whose photo is cut on the 45° diagonal,
    with a gold band on the cut and a fine line beside it on the sand. */

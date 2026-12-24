@@ -1,24 +1,75 @@
 /* Reusable building blocks. Avoid ::before/::after for visible decoration —
    pseudo-elements can't be exported to PowerPoint. Use real elements. */
 
+/* Body pages. Each section has a colour of its own (a tone-* class on the page): the paper, the titles,
+   panels, tables and charts follow it. runtime.js adds a fine frame and the section's index tab to
+   every page (.dress, behind the text), so new pages get them too. */
+.page:where(.body) { --accent: var(--color-gold-deep); --accent-paper: var(--color-sand); background: var(--accent-paper); isolation: isolate; }
+.tone-wheat { --accent: var(--tone-wheat-deep); --accent-paper: var(--tone-wheat-paper); --chart-1: var(--tone-wheat-deep); }
+.tone-olive { --accent: var(--tone-olive-deep); --accent-paper: var(--tone-olive-paper); --chart-1: var(--tone-olive-deep); --chart-3: var(--color-gold); }
+.tone-clay  { --accent: var(--tone-clay-deep);  --accent-paper: var(--tone-clay-paper);  --chart-1: var(--tone-clay-deep); --chart-5: var(--color-gold); }
+.tone-sage  { --accent: var(--tone-sage-deep);  --accent-paper: var(--tone-sage-paper);  --chart-1: var(--tone-sage-deep); }
+.tone-mist  { --accent: var(--tone-cream-deep); --accent-paper: var(--tone-cream-paper); --chart-1: var(--tone-cream-deep); --chart-2: var(--color-gold); }
+.tone-ink   { --accent: var(--color-ink);       --accent-paper: var(--tone-wheat-paper); }
+.page.body .page-footer, .page.body .caption, .page.body figcaption { color: var(--color-text-warm); }
+
+.dress { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.dress .fr-frame { inset: 0.15in; border: 1px solid var(--color-gold-light); }
+.dress .cv-arc { position: absolute; }
+.dress .corner--tr { --s: 1.55in; left: 6.95in; top: 0; }
+.dress .corner img { pointer-events: auto; }   /* so the studio can swap the photo */
+.dress .tab {
+  position: absolute; right: 0; width: 0.29in; height: 0.6in; background: var(--accent); color: var(--color-on-dark);
+  font-family: var(--font-display); font-size: 9pt; font-weight: 600; line-height: 0.6in; text-align: center;
+}
+.tab-1 { top: 2.2in; } .tab-2 { top: 3.2in; } .tab-3 { top: 4.2in; } .tab-4 { top: 5.2in; }
+.tab-5 { top: 6.2in; } .tab-6 { top: 7.2in; } .tab-7 { top: 8.2in; }
+
+/* An information-heavy page: smaller text, closer parts */
+.page.dense { font-size: var(--size-dense); line-height: 1.38; gap: var(--gap-dense); --gap: var(--gap-dense); }
+.dense h2 { font-size: var(--size-dense-h2); }
+.dense h3 { font-size: 10pt; line-height: 1.25; }
+.dense .small { font-size: 8pt; }
+.dense p + p { margin-top: 0.4em; }
+.dense .card { padding: 9px 12px; gap: 4px; }
+.dense .grid-3, .dense .grid-4 { gap: var(--gap-dense); }
+
+/* Openers: what makes the first page of each section different. The fills and photos bleed
+   to the paper's edge behind the text (mark them data-bleed). */
+.hero { position: absolute; left: 0; top: 0; width: 100%; height: 2.05in; object-fit: cover; z-index: -1; display: block; }
+.hero.cut-right { width: 3.7in; height: 1.92in; clip-path: polygon(0 0, 100% 0, 62% 100%, 0 100%); }
+.plate { background: var(--color-paper); border-left: 5px solid var(--accent); padding: 12px 26px 12px 18px; align-self: flex-start; margin-top: 0.42in; }
+.fill-top, .fill-side, .fill-bottom { position: absolute; background: var(--accent); z-index: -1; }
+.fill-top { left: 0; right: 0; top: 0; height: 2.07in; }
+.fill-side { left: 0; top: 0; bottom: 0; width: 2.35in; }
+.fill-bottom { left: 0; right: 0; bottom: 0; height: 5.65in; background: var(--accent-paper); }
+.on-accent .rule + .kpis, .on-accent .section-head + .kpis { margin-top: 0.07in; }
+.on-accent, .on-accent h1, .on-accent h2, .on-accent h3, .on-accent .eyebrow, .on-accent .letter { color: var(--color-on-dark); }
+.with-side { flex: 1; display: grid; grid-template-columns: 1.62in 1fr; gap: 0.42in; min-height: 0; }
+.with-side > * { display: flex; flex-direction: column; gap: var(--gap-dense); min-width: 0; }
+.page.side .page-footer .footer-left { color: var(--color-on-dark); }
+.indent-photo { margin-left: 3.05in; }
+
 /* Section header: eyebrow number + title */
-.section-head { display: flex; flex-direction: column; gap: 6px; }
-.section-head .rule { width: 30px; height: 1px; background: var(--color-gold); margin-top: 10px; }
+.section-head { display: flex; flex-direction: column; gap: 4px; }
+:where(.section-head) h1 { color: var(--accent); }
+.dress + .section-head h1 { max-width: 4.95in; text-wrap: balance; }   /* long titles wrap before the photo corner */
+.section-head .rule { width: 30px; height: 1px; background: var(--color-gold); margin-top: 7px; }
 
 /* Subsection title: the outline letter in gold, as on the contents page */
-h2 .letter { color: var(--color-gold-deep); }
+h2 .letter { color: var(--accent, var(--color-gold-deep)); }
 
 /* Running head on a page that continues a section: section at left, what continues at right */
 .running-head {
   display: flex; justify-content: space-between; align-items: baseline; gap: 16px;
-  padding-bottom: 8px; border-bottom: 1px solid var(--color-line);
+  padding-bottom: 5px; border-bottom: 1px solid var(--color-gold);
 }
 .rh-section {
   font-family: var(--font-display); font-size: 8.5pt; font-weight: 500;
-  letter-spacing: 0.2em; text-transform: uppercase; color: var(--color-gold-deep);
+  letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent, var(--color-gold-deep));
   white-space: nowrap;
 }
-.rh-sub { font-family: var(--font-display); font-style: italic; font-size: 10.5pt; color: var(--color-muted); white-space: nowrap; }
+.rh-sub { font-family: var(--font-display); font-style: italic; font-size: 10.5pt; color: var(--color-text-warm); white-space: nowrap; }
 
 /* Several titled parts sharing one page evenly, and a page split in two halves */
 .spread { flex: 1; display: flex; flex-direction: column; }
@@ -30,7 +81,7 @@ h2 .letter { color: var(--color-gold-deep); }
   font-weight: 500;
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;
-  color: var(--color-gold-deep);
+  color: var(--accent, var(--color-gold-deep));
 }
 
 /* Layout helpers */
@@ -44,12 +95,16 @@ h2 .letter { color: var(--color-gold-deep); }
 
 /* Cards & panels */
 .card {
-  background: var(--color-surface-2);
-  border-radius: var(--radius);
+  background: var(--color-paper);
+  border: 1px solid var(--color-gold);
+  border-radius: var(--radius-panel);
   padding: 14px 16px;
   display: flex; flex-direction: column; gap: 6px;
 }
 .card.dark { background: var(--color-ink); color: var(--color-on-dark); }
+.card.dark .eyebrow { color: var(--color-gold-light); }
+.card.brand .eyebrow { color: var(--color-on-dark); }
+.card.brand .mark { background: var(--color-on-dark); }
 .card.dark .muted { color: var(--color-on-dark-soft); }
 .card.brand { background: var(--color-primary); color: var(--color-on-dark); }
 .card h3 { font-size: var(--size-h3); }
@@ -65,7 +120,7 @@ h2 .letter { color: var(--color-gold-deep); }
 .stat .value {
   font-family: var(--font-display);
   font-size: 30pt; font-weight: 800; line-height: 1;
-  color: var(--color-primary); letter-spacing: -0.02em;
+  color: var(--accent, var(--color-gold-deep)); letter-spacing: -0.02em;
 }
 .card.dark .stat .value, .card.brand .stat .value { color: var(--color-on-dark); }
 .stat .label { font-size: var(--size-small); color: var(--color-ink-soft); line-height: 1.35; }
@@ -73,14 +128,15 @@ h2 .letter { color: var(--color-gold-deep); }
 
 /* Callout / key insight */
 .callout {
-  background: var(--color-gold-wash);
-  border-radius: var(--radius);
+  background: var(--color-paper);
+  border-left: 4px solid var(--color-gold);
+  border-radius: var(--radius-panel);
   padding: 12px 16px;
   display: flex; gap: 12px; align-items: flex-start;
 }
 .callout .tag {
   flex: none;
-  background: var(--color-primary); color: var(--color-on-dark);
+  background: var(--color-gold-deep); color: var(--color-on-dark);
   font-size: var(--size-caption); font-weight: 700;
   letter-spacing: 0.08em; text-transform: uppercase;
   border-radius: 999px; padding: 3px 9px;
@@ -90,18 +146,23 @@ h2 .letter { color: var(--color-gold-deep); }
 table.data { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--size-small); }
 /* Row colours sit on the <tr> AND its cells, so no hairline seams show between cells
    (in the PDF or in PowerPoint/Canva) */
-table.data thead tr, table.data th { background: var(--color-ink); }
+table.data tbody tr, table.data tbody td { background: var(--color-paper); }
+table.data thead tr, table.data th { background: var(--accent, var(--color-gold-deep)); }
 table.data th {
   text-align: left; font-weight: 700; color: var(--color-on-dark);
   padding: 6px 8px;
 }
-table.data td { padding: 6px 8px; border-bottom: 1px solid var(--color-line); }
+table.data td { padding: 6px 8px; border-bottom: 1px solid var(--color-line-gold); }
 table.data td.num, table.data th.num { text-align: right; }
-table.data tr.total, table.data tr.total td { background: var(--color-surface-2); }
+table.data tr.total, table.data tr.total td { background: var(--color-gold-light); }
 table.data tr.total td { font-weight: 700; }
 
 /* Charts (SVG is generated by runtime.js from src/charts/*.json) */
-figure.chart { display: flex; flex-direction: column; gap: 6px; }
+figure.chart {
+  display: flex; flex-direction: column; gap: 6px;
+  background: var(--color-paper); border: 1px solid var(--color-gold); padding: 12px 14px;
+}
+.card figure.chart, .panel figure.chart { background: none; border: 0; padding: 0; }
 figure.chart .chart-title { font-family: var(--font-display); font-weight: 700; font-size: var(--size-h3); }
 figure.chart .chart-svg { width: 100%; }
 figure.chart figcaption { font-size: var(--size-caption); color: var(--color-muted); }
@@ -115,6 +176,8 @@ figure.chart figcaption { font-size: var(--size-caption); color: var(--color-mut
 .photo.circle { border-radius: 50%; aspect-ratio: 1 / 1; width: auto; max-width: 100%; height: 2.4in; align-self: center; }
 .photo.cut { border-radius: 0; clip-path: polygon(0 0, 86% 0, 100% 14%, 100% 100%, 14% 100%, 0 86%); }
 .photo.contain { object-fit: contain; border-radius: 0; }
+/* In a grid row: as tall as the text beside it */
+.photo.fill { height: 0; min-height: 100%; }
 .photo.h-s  { height: 1.6in; }
 .photo.h-m  { height: 2.4in; }
 .photo.h-l  { height: 3.4in; }
@@ -126,7 +189,7 @@ figure.chart figcaption { font-size: var(--size-caption); color: var(--color-mut
   color: var(--color-ink); border-left: 2px solid var(--color-gold); padding-left: 14px;
 }
 .note { font-family: var(--font-hand); font-size: 15pt; line-height: 1.2; color: var(--color-gold-deep); }
-.divider { height: 1px; background: var(--color-line); flex: none; }
+.divider { height: 1px; background: var(--color-gold); flex: none; }
 
 /* Text colour, from the palette */
 .tc-ink    { color: var(--color-ink); }
@@ -160,7 +223,7 @@ figure.chart figcaption { font-size: var(--size-caption); color: var(--color-mut
 .timeline { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 14px; }
 .timeline .tl-rail { position: absolute; left: 7px; right: 0; top: 6px; height: 2px; background: var(--color-gold-light); }
 .tl-step { position: relative; display: flex; flex-direction: column; gap: 4px; }
-.tl-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--color-gold); border: 3px solid var(--color-surface); flex: none; }
+.tl-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--color-gold); border: 3px solid var(--accent-paper, var(--color-sand)); flex: none; }
 .tl-when {
   font-family: var(--font-display); font-size: 8.5pt; font-weight: 500; letter-spacing: 0.18em;
   text-transform: uppercase; color: var(--color-gold-deep); margin-top: 4px;
@@ -170,7 +233,7 @@ figure.chart figcaption { font-size: var(--size-caption); color: var(--color-mut
 .steps { display: flex; flex-direction: column; gap: 12px; }
 .step { display: flex; gap: 12px; align-items: flex-start; }
 .step-num {
-  flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--color-gold); color: var(--color-on-dark);
+  flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--accent, var(--color-gold)); color: var(--color-on-dark);
   font-family: var(--font-display); font-size: 11pt; font-weight: 600; line-height: 26px; text-align: center;
 }
 .step-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -199,6 +262,9 @@ table.gantt td.key { background: var(--color-gold); color: var(--color-on-dark);
 .gap-s { gap: 6px; }
 .gap-l { gap: 0.32in; }
 
+/* A text-heavy page: closer lines and parts, same text size */
+.page.snug { line-height: var(--leading-snug); gap: var(--gap-snug); }
+
 /* Column widths for the grids (picked in the studio's Columns menu) */
 .grid-2.cols-21 { grid-template-columns: 2fr 1fr; }
 .grid-2.cols-12 { grid-template-columns: 1fr 2fr; }
@@ -214,9 +280,115 @@ table.gantt td.key { background: var(--color-gold); color: var(--color-on-dark);
 
 /* Placeholder marker for pages not yet written (lint warns on these) */
 .todo {
-  border: 1.5px dashed var(--color-muted);
-  border-radius: var(--radius);
-  color: var(--color-muted);
+  border: 1.5px dashed var(--color-gold);
+  border-radius: var(--radius-panel);
+  color: var(--color-text-warm);
   padding: 16px; flex: 1;
   display: flex; align-items: center; justify-content: center; text-align: center;
 }
+
+/* A photo in a gold frame, like the medallion on the title page */
+.framed { background: var(--color-gold); padding: 0.05in; }
+.framed .photo { border-radius: 0; }
+
+/* A square panel with a gold title strip */
+.panel { background: var(--color-paper); border: 1px solid var(--color-gold); display: flex; flex-direction: column; }
+.panel-head { background: var(--accent, var(--color-gold-deep)); padding: 4px 14px; }
+.panel-head h3 {
+  font-family: var(--font-display); font-size: 9.5pt; font-weight: 600; line-height: 1.4;
+  letter-spacing: 0.2em; text-transform: uppercase; color: var(--color-on-dark);
+}
+.panel-body { padding: 9px 14px 11px; }
+
+/* Text set beside a gold bar */
+.barred { border-left: 3px solid var(--color-gold); padding-left: 14px; }
+
+/* Blocks for the book's pages ----------------------------------------------- */
+.dense .panel-head { padding: 3px 11px; }
+.dense .panel-head h3 { font-size: 8.5pt; letter-spacing: 0.16em; }
+.dense .panel-body { padding: 8px 11px 9px; flex: 1; }
+.dense table.data { font-size: 8pt; line-height: 1.3; }
+.dense table.data th, .dense table.data td { padding: 4.5px 7px; }
+table.data td.c, table.data th.c { text-align: center; }
+table.data tr.group, table.data tr.group td { background: var(--color-gold-wash); font-weight: 700; }
+
+/* A strip of key numbers */
+.kpis { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.kpi { background: var(--color-paper); border-top: 3px solid var(--accent); padding: 7px 11px 8px; display: flex; flex-direction: column; gap: 2px; }
+.kpi .value { font-family: var(--font-display); font-size: 23pt; font-weight: 600; line-height: 1; color: var(--accent); }
+.kpi .label { font-size: 8pt; line-height: 1.3; color: var(--color-ink-soft); }
+.kpi.clear { background: none; border-top: 1px solid var(--color-on-dark-soft); padding: 7px 0 0; }
+.kpi.clear .value, .kpi.clear .label { color: var(--color-on-dark); }
+
+/* An icon in a coloured disc, a line with one, and a pill */
+.medal { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--color-on-dark); display: flex; align-items: center; justify-content: center; }
+.medal .icon { width: 15px; height: 15px; color: var(--color-on-dark); }
+.medal.gold { background: var(--color-gold); }
+.lead { display: flex; gap: 9px; align-items: flex-start; }
+.lead.mid { align-items: center; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { border: 1px solid var(--accent); border-radius: 999px; color: var(--accent); background: var(--color-paper); font-size: 7pt; font-weight: 600; line-height: 1.3; padding: 1.5px 7px; white-space: nowrap; }
+.chip.on { background: var(--accent); color: var(--color-on-dark); }
+.go { flex: none; align-self: center; width: 16px; height: 16px; color: var(--color-gold); }
+.go .icon { width: 16px; height: 16px; }
+
+/* Progress bar: baseline to target. Set the length with w-10 … w-100 */
+.meter { height: 7px; border-radius: 4px; background: var(--color-line); }
+.meter-fill { height: 7px; border-radius: 4px; background: var(--accent); }
+.w-10 { width: 10%; } .w-20 { width: 20%; } .w-30 { width: 30%; } .w-40 { width: 40%; } .w-50 { width: 50%; }
+.w-60 { width: 60%; } .w-70 { width: 70%; } .w-80 { width: 80%; } .w-90 { width: 90%; } .w-100 { width: 100%; }
+
+/* Finding -> action -> result */
+.flow { display: grid; grid-template-columns: 1fr 16px 1fr 16px 1fr; gap: 8px; align-items: stretch; }
+
+/* Dots for matrices and status (a real element, so it exports) */
+.dot { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--accent); margin: 0 auto; }
+.dot.on { background: var(--accent); }
+.dot.soft { background: var(--color-gold-light); border-color: var(--color-gold-light); }
+td.heat-1 { background: var(--color-paper); } table.data td.heat-2 { background: var(--color-gold-wash); }
+table.data td.heat-3 { background: var(--color-gold-light); } table.data td.heat-4 { background: var(--color-gold); }
+
+/* Loyalty ladder: steps that rise from left to right */
+.ladder { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 5px; align-items: end; }
+.rung { background: var(--accent); color: var(--color-on-dark); padding: 9px 11px; display: flex; flex-direction: column; gap: 3px; }
+.rung .value { font-family: var(--font-display); font-size: 17pt; line-height: 1; color: var(--color-gold-light); }
+.rise-1 { min-height: 1.15in; } .rise-2 { min-height: 1.5in; } .rise-3 { min-height: 1.85in; } .rise-4 { min-height: 2.2in; }
+
+/* Mock-ups: a loyalty card, a phone, a survey form, a receipt, a coupon, a market stall */
+.loyalty { background: var(--accent); color: var(--color-on-dark); border-radius: 12px; padding: 13px 15px; display: flex; flex-direction: column; gap: 9px; }
+.loyalty .name { font-family: var(--font-display); font-size: 15pt; letter-spacing: 0.08em; line-height: 1; }
+.punch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
+.punch-dot { aspect-ratio: 1; border-radius: 50%; border: 1.5px solid var(--color-on-dark-soft); color: var(--color-on-dark); display: flex; align-items: center; justify-content: center; }
+.punch-dot.on { background: var(--color-gold); border-color: var(--color-gold); }
+.punch-dot .icon { width: 14px; height: 14px; color: var(--color-on-dark); }
+.phone { background: var(--color-ink); border-radius: 22px; padding: 9px 8px 12px; display: flex; flex-direction: column; }
+.phone-screen { flex: 1; background: var(--color-paper); border-radius: 15px; padding: 11px 10px; display: flex; flex-direction: column; gap: 7px; }
+.bubble { background: var(--accent-paper); border-radius: 9px; padding: 6px 9px; font-size: 8pt; line-height: 1.35; }
+.bubble.me { background: var(--accent); color: var(--color-on-dark); }
+.button { background: var(--color-gold-deep); color: var(--color-on-dark); border-radius: 999px; text-align: center; font-size: 8pt; font-weight: 600; padding: 4px 10px; }
+.option { display: flex; gap: 7px; align-items: center; font-size: 8pt; }
+.option .dot { margin: 0; flex: none; }
+.receipt { background: var(--color-surface); border-top: 5px solid var(--accent); padding: 11px 13px; display: flex; flex-direction: column; gap: 5px; }
+.receipt .cut { border-top: 1.5px dashed var(--color-line-gold); height: 0; }
+.r-line { display: flex; justify-content: space-between; gap: 10px; font-size: 8.5pt; }
+.r-line.total { font-family: var(--font-display); font-size: 15pt; font-weight: 600; color: var(--accent); }
+.coupon { border: 1.5px dashed var(--accent); background: var(--color-paper); padding: 9px 12px; display: flex; gap: 11px; align-items: center; }
+.coupon .value { font-family: var(--font-display); font-size: 25pt; line-height: 1; color: var(--accent); }
+.stall { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 0.62in; gap: 5px; }
+.zone { background: var(--color-paper); border: 1px solid var(--accent); padding: 5px 8px; font-size: 8pt; line-height: 1.3; }
+.zone.on { background: var(--accent); color: var(--color-on-dark); }
+.zone.wide { grid-column: span 2; }
+
+/* Year timeline: twelve narrow month columns */
+table.gantt.year th:not(:first-child), table.gantt.year td:not(:first-child) { width: 5.4%; }
+/* A sign for the stand, with a square for the QR code, and a shelf label */
+.sign { background: var(--accent); color: var(--color-on-dark); padding: 11px 14px; display: flex; gap: 13px; align-items: center; }
+.sign .headline { font-family: var(--font-display); font-size: 16pt; line-height: 1.1; }
+.qr { flex: none; width: 0.8in; height: 0.8in; background: var(--color-paper); color: var(--color-text-warm); font-size: 7.5pt; display: flex; align-items: center; justify-content: center; text-align: center; }
+.label-card { background: var(--color-surface); border: 1px solid var(--accent); border-left: 6px solid var(--accent); padding: 6px 11px; display: flex; flex-direction: column; gap: 1px; }
+.quote.sm { font-size: 11pt; padding-left: 10px; }
+.framed.tall { flex: 1; min-height: 0; }
+.photo.circle.h-face { height: 0.48in; }
+.framed.round { border-radius: 50%; padding: 2px; flex: none; align-self: flex-start; }
+.framed.round .photo { border-radius: 50%; }
+.medal { font-family: var(--font-display); font-weight: 600; }
