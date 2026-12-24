@@ -91,42 +91,40 @@
 .cv-value { font-size: 11pt; line-height: 1.5; color: var(--color-ink); text-align: center; }
 .fr-label + .cv-value { margin-bottom: 10px; }
 
-/* Table of contents ------------------------------------------------------ */
+/* Table of contents ------------------------------------------------------
+   No lines: the sizes and the space hold it together. The free height is shared out
+   evenly above the sections (margin-top: auto), so the list always fills the page. */
+.contents-page { --toc-num: 0.66in; }   /* the column of section numbers; titles and items start after it */
 .contents-page .corner--tr { --s: 2.35in; left: 6.15in; top: 0; }
 .contents-page .corner--bl { --s: 1.6in; left: 0; top: 9.4in; }
 .toc-body {
-  position: absolute; left: 0.85in; right: 0.85in; top: 0.85in; bottom: 0.62in;
+  position: absolute; left: 0.75in; right: 0.85in; top: 0.8in; bottom: 0.5in;
   display: flex; flex-direction: column;
 }
-.toc-head { display: flex; flex-direction: column; gap: 8px; margin-bottom: 0.2in; }
+.toc-head { display: flex; flex-direction: column; gap: 8px; margin-bottom: 0.34in; padding-left: 0.1in; }
 .toc-head .fr-label { text-align: left; margin-right: 0; }
-.toc-head h1 { font-size: 36pt; }
-.toc-head .rule { width: 30px; height: 1px; background: var(--color-gold); margin-top: 4px; }
+.toc-head .fr-label:empty { display: none; }
+.toc-head h1 { font-size: 42pt; }
 
-.toc { display: flex; flex-direction: column; }
+.toc { flex: 1; display: flex; flex-direction: column; }
 .toc-sec {
-  display: flex; align-items: baseline; gap: 8px;
-  padding: 10px 0 3px;
-  font-family: var(--font-display); font-size: 15pt; font-weight: 500; color: var(--color-ink);
+  display: flex; align-items: baseline; margin-bottom: 4px;
+  font-family: var(--font-display); font-size: 19pt; font-weight: 500; line-height: 1.2; color: var(--color-ink);
 }
-.toc-num { width: 0.55in; flex: none; padding-right: 9px; text-align: right; color: var(--color-gold-deep); }
-.toc-leader { flex: 1; align-self: flex-end; height: 0; margin: 0 6px 5px; border-bottom: 1.5px dotted var(--color-gold-light); }
-.toc-page { flex: none; min-width: 0.3in; text-align: right; }
+.toc-sub + .toc-sec { margin-top: auto; }
+.toc-num { width: var(--toc-num); flex: none; padding-right: 0.16in; text-align: right; color: var(--color-gold-deep); }
+.toc-title { flex: 1; }
+.toc-page { flex: none; min-width: 0.4in; text-align: right; }
 .toc-sub {
-  display: flex; align-items: baseline; gap: 6px;
-  padding: 2.5px 0 2.5px 0.55in;
-  font-size: 10pt; line-height: 1.32; color: var(--color-ink-soft);
+  display: flex; align-items: baseline;
+  padding: 2.5px 0 2.5px var(--toc-num);
+  font-size: 11.5pt; line-height: 1.34; color: var(--color-ink-soft);
 }
-.toc-sub-label { width: 0.25in; flex: none; font-weight: 600; color: var(--color-gold-deep); }
-.toc-sub-text { flex: 1; }
-.toc-sub-page { flex: none; min-width: 0.3in; text-align: right; font-family: var(--font-display); font-size: 10.5pt; color: var(--color-ink); }
-.toc-desc .toc-sub-text { font-family: var(--font-display); font-style: italic; font-size: 10.5pt; color: var(--color-text-warm); }
-.toc-sec + .toc-sub { padding-top: 0; }
-.toc-sub:has(+ .toc-sec), .toc-sub:last-child { padding-bottom: 6px; }
+.toc-sub-label { width: 0.3in; flex: none; font-weight: 600; color: var(--color-gold-deep); }
+.toc-sub-text { flex: 1; text-wrap: balance; }
+.toc-sub-page { flex: none; min-width: 0.5in; text-align: right; font-family: var(--font-display); font-size: 13pt; line-height: 1; color: var(--color-ink); }
+.toc-desc .toc-sub-label { display: none; }
+.toc-desc .toc-sub-text { font-family: var(--font-display); font-style: italic; font-size: 13pt; color: var(--color-text-warm); text-wrap: wrap; }
 
-.toc-foot {
-  margin-top: auto; padding-top: 0.15in;
-  display: flex; justify-content: flex-end; align-items: flex-end;
-  font-size: 8pt; color: var(--color-muted);
-}
+.toc-foot { padding-top: 0.2in; display: flex; justify-content: flex-end; align-items: flex-end; }
 .toc-foot img { height: 0.42in; width: auto; display: block; }
