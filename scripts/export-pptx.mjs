@@ -263,6 +263,10 @@ const slides = await page.evaluate(() => {
 
       // Children, with runs of simple neighbouring paragraphs / list items merged into one box
       const kids = [...el.children].filter((c) => !(isInline(c) && !['IMG', 'svg'].includes(c.tagName)));
+      if (el === pageEl) { // what sits behind the page's text (the frame, z-index -1) goes to the back of the slide too
+        const back = (c) => (parseInt(getComputedStyle(c).zIndex, 10) < 0 ? 0 : 1);
+        kids.sort((a, b) => back(a) - back(b));
+      }
       for (const c of el.children) if (isInline(c) && !['IMG', 'svg'].includes(c.tagName)) c.querySelectorAll('img, svg').forEach(walk);
       for (let i = 0; i < kids.length; i++) {
         const c = kids[i];

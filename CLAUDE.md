@@ -24,6 +24,10 @@ A DECA Business Operations Research written entry (2026–27 topic: customer loy
   school and participant details. The table of contents pairs with it (same sand, frame and a photo corner).
   Both live in `src/styles/front.css`; the TOC rows come from `outline` in `book.config.json`, with page
   numbers read from the body pages (sections by `data-section`, sub-items by their letter in the `<h2>`).
+- Body pages wear the title page's look: sand, the gold double frame, white arcs and a gold corner. `runtime.js` adds
+  these to every `.page.body` (`.dress`, behind the text), so don't put them in a page. A section's first page also has
+  a photo corner: copy the `.dress` block from `p04` and change the photo. Keep `data-section` the only attribute on the
+  `<h1>` (the studio reads it when it adds a page). Text-heavy pages can use `class="page body snug"`.
 - Photos: the user has given permission to use Blis photos. Copy them from `/home/user/blis/assets/` into
   `src/assets/images/raw/`. Where no photo fits, use a labelled placeholder.
 
