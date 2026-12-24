@@ -12,6 +12,7 @@
     "canva": "node scripts/build.mjs && node scripts/export-pptx.mjs && node scripts/export-canva-kit.mjs",
     "condense": "node scripts/condense.mjs",
     "studio": "node scripts/studio.mjs",
+    "present": "node scripts/present.mjs",
     "live": "node scripts/live.mjs",
     "sync": "node scripts/live-sync.mjs",
     "test:live": "node scripts/live-test.mjs",

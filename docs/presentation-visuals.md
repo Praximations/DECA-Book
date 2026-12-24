@@ -9,6 +9,7 @@ These reuse the book's design system so everything reads as one brand. Each can 
 4. **Tri-fold brochure** the business could hand to its own customers to launch the program.
 
 ## Things to show during the talk (must be battery-powered or printed)
+0. **Present mode** (built in): the book itself as an animated show on a charged laptop or tablet. Run `npm run present` and open the file; see `docs/PRESENT.md`.
 5. **Customer journey map**: first visit → second visit → regular → advocate, marking where the plan steps in at each stage.
 6. **Before / after KPI dashboard**: current repeat rate against the target, as a printed poster or on a tablet.
 7. **Persona cards**: two or three customer personas drawn from the survey's psychographics, each with a photo, needs and what brings them back.

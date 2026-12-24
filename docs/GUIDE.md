@@ -79,8 +79,8 @@ Then open http://localhost:4321 in a browser. With the team, it's the same edito
 | I want to change… | Do this |
 |---|---|
 | Words on a page | Studio: double-click the text, type, press Enter |
-| Names, school, date, title | Studio → **Details** |
-| A color, font or text size | Studio → **Brand** |
+| Names, school, date, title | Studio → **More** → **Book details** |
+| A color, font or text size | Studio → **More** → **Brand kit** |
 | A photo | Studio → **Photos**: upload it, then drag it onto the page, or click a photo on the page and choose Replace |
 | Numbers in a chart | Studio: click the chart, then **Edit data** |
 | Add a card, table, timeline, list or chart | Studio → **Elements** or **Charts**: click one to add it, or drag it to the exact spot |
@@ -88,10 +88,13 @@ Then open http://localhost:4321 in a browser. With the team, it's the same edito
 | Add, reorder or delete a page | Studio: the bar above each page, or drag the thumbnails at the bottom |
 | A brand-new layout or design | Ask Claude |
 | Final small touch-ups | Canva: import the PowerPoint from the Canva kit |
+| Present the book | Studio: the **Present** button (see below) |
 
 Two things to know:
 - **The Studio builds with the book's own blocks.** Everything it adds matches the design and exports cleanly. For something it doesn't have, ask Claude.
 - **Canva is the last step.** Changes made in Canva don't come back into the code, so do everything you can here first.
+
+**Presenting.** The **Present** button turns the book into an animated show: a camera flies from page to page, each page builds itself, and the close-ups count the numbers up and draw the charts. Press → to move and ? for all the keys. For the day itself, `npm run present` makes one file that runs with no internet. The full how-to is in `docs/PRESENT.md`.
 
 ## 6. Setting it up on your own computer
 
@@ -152,6 +155,7 @@ The team shares one live copy of the book. Full instructions are in [`LIVE.md`](
 | `npm run pdf` | The PDF only |
 | `npm run canva` | The PowerPoint and the Canva kit |
 | `npm run condense` | A smaller PDF with lighter photos, if the full one ever gets heavy |
+| `npm run present` | The presentation as one file that works offline (see `PRESENT.md`) |
 | `npm run check` | The DECA check only |
 
 ## 9. Next steps
@@ -171,7 +175,7 @@ The team shares one live copy of the book. Full instructions are in [`LIVE.md`](
 **At the end:**
 1. Export the final PDF and import the PowerPoint into Canva for last touches.
 2. Sign the Statement of Assurances and Academic Integrity. It's a separate form and isn't part of the page count.
-3. Build the presentation and the hand-outs. Ideas are saved in `docs/presentation-visuals.md`.
+3. Rehearse the presentation in Present mode (`docs/PRESENT.md`) and make the hand-outs. Ideas are saved in `docs/presentation-visuals.md`.
 
 ## 10. Rules that cost points if broken
 
