@@ -38,6 +38,27 @@ const P08 = 'src/pages/p08-findings-2.html';
 const F01 = 'p01-executive-summary.html', F03 = 'p03-introduction.html', F08 = 'p08-findings-2.html';
 const revOf = (dir, file) => crypto.createHash('sha1').update(read(dir, file)).digest('hex').slice(0, 12);
 
+/* ---------- the book the test edits ----------
+   A small book of its own, so the checks below do not break when the team rewrites the real pages.
+   The file names are the real ones (the tracker and the page numbering follow them). */
+const head = (num, sec, title) => `  <header class="section-head">\n    <span class="eyebrow">Section ${num}</span>\n    <h1 data-section="${num}">${title}</h1>\n    <div class="rule"></div>\n  </header>\n`;
+const more = (sec, sub) => `  <header class="running-head">\n    <span class="rh-section">${sec}</span>\n    <span class="rh-sub">${sub}</span>\n  </header>\n`;
+const page = (inner) => `<section class="page body">\n${inner}</section>\n`;
+const sub = (letter, title) => `<h2><span class="letter">${letter}.</span> ${title}</h2>`;
+const TEST_PAGES = {
+  '00-title.html': '<section class="page front-page cover">\n  <span class="cv-date">{{date}}</span>\n  <h1 class="cv-name">BLIS FARMS</h1>\n</section>\n',
+  '01-contents.html': '<section class="page front-page front contents-page">\n  <div class="toc-body">\n    <h1 class="toc-title">Table of Contents</h1>\n    <div class="toc" data-toc-target></div>\n  </div>\n</section>\n',
+  'p01-executive-summary.html': page(head('I', 'I', 'Executive Summary')),
+  'p02-executive-summary-2.html': page(more('I. Executive Summary', 'Continued') + '  <p>[Text]</p>\n'),
+  'p03-introduction.html': page(head('II', 'II', 'Introduction') + `  <div class="spread">\n    <div>${sub('A', 'Description of the Business and Its Purpose')}</div>\n    <div>${sub('B', 'Primary Products and Services')}</div>\n    <div>${sub('C', 'Target Market: Demographics and Psychographics')}</div>\n  </div>\n`),
+  'p04-research-methods.html': page(head('III', 'III', 'Research Methods Used in the Study') + `  ${sub('A', 'Research Methodologies Selected and Rationale')}\n`),
+  'p05-research-methods-2.html': page(more('III. Research Methods Used in the Study', 'Continued') + '  <p>[Text]</p>\n'),
+  'p06-research-process.html': page(more('III. Research Methods Used in the Study', 'Continued') + `  ${sub('B', 'Process Used to Conduct the Research')}\n`),
+  'p07-findings.html': page(head('IV', 'IV', 'Findings and Conclusions of the Study') + `  ${sub('A', 'Findings of the Research Study')}\n`),
+  'p08-findings-2.html': page(more('IV. Findings and Conclusions of the Study', 'Continued') + '  <p>[Text]</p>\n'),
+  'p09-conclusions.html': page(more('IV. Findings and Conclusions of the Study', 'Continued') + `  ${sub('B', 'Conclusions Based on the Findings')}\n`),
+};
+
 /* ---------- a pretend GitHub, seeded with the project as it is right now ----------
    Like the real one: "main" already exists and holds the book from before the live workspace;
    the session branch (GitHub's default branch) has everything. */
@@ -45,6 +66,12 @@ function seed() {
   const seedDir = path.join(TMP, 'seed');
   const skip = new Set(['node_modules', 'dist', '.git', '.live']);
   fs.cpSync(ROOT, seedDir, { recursive: true, filter: (src) => !skip.has(path.basename(src)) && !/optimized-compact/.test(src) });
+  fs.rmSync(path.join(seedDir, 'src/pages'), { recursive: true });
+  fs.mkdirSync(path.join(seedDir, 'src/pages'));
+  for (const [name, html] of Object.entries(TEST_PAGES)) fs.writeFileSync(path.join(seedDir, 'src/pages', name), html);
+  fs.writeFileSync(path.join(seedDir, 'docs/page-tracker.json'), '{}\n');
+  const cfgFile = path.join(seedDir, 'book.config.json'), cfg = JSON.parse(fs.readFileSync(cfgFile, 'utf8'));
+  fs.writeFileSync(cfgFile, JSON.stringify({ ...cfg, date: 'April 8, 2027' }, null, 2) + '\n');
   sh(TMP, 'git', ['init', '-q', '--bare', ORIGIN]);
   sh(seedDir, 'git', ['init', '-q', '-b', 'main']);
   for (const [k, v] of [['user.name', 'Seed'], ['user.email', 'seed@example.com'], ['core.autocrlf', 'false']]) git(seedDir, 'config', k, v);
@@ -101,7 +128,7 @@ const web = (url, { method = 'GET', headers = {}, body } = {}) => new Promise((r
     let text = '';
     res.setEncoding('utf8');
     res.on('data', (c) => (text += c));
-    res.on('end', () => { let json = {}; try { json = JSON.parse(text); } catch {} resolve({ status: res.statusCode, headers: res.headers, body: json }); });
+    res.on('end', () => { let json = {}; try { json = JSON.parse(text); } catch {} resolve({ status: res.statusCode, headers: res.headers, body: json, text }); });
   });
   req.on('error', reject);
   req.end(body);
@@ -159,13 +186,16 @@ async function main() {
   assert((await stranger.get('/api/state')).status === 401, 'the api answered without signing in');
   assert((await stranger.get('/book.html')).status === 302, 'the book was served without signing in');
   assert((await stranger.get('/team')).status === 302, 'the team panel was served without signing in');
+  assert((await stranger.get('/present')).status === 302 && (await stranger.get('/present/stage.js')).status === 302, 'the presentation was served without signing in');
   assert((await stranger.login('wrong')) === 401, 'a wrong passcode was accepted');
   const maya = new Person('Maya'), leo = new Person('Leo');
   assert((await maya.login()) === 200 && (await leo.login()) === 200, 'sign-in failed');
-  for (const sneaky of ['/..%2f..%2fpackage.json', '/%2e%2e/%2e%2e/package.json', '/studio/..%2f..%2fpackage.json', '/..%5c..%5cpackage.json']) {
+  for (const sneaky of ['/..%2f..%2fpackage.json', '/%2e%2e/%2e%2e/package.json', '/studio/..%2f..%2fpackage.json', '/..%5c..%5cpackage.json', '/present/..%2fpackage.json', '/present/..%5cpackage.json']) {
     assert((await maya.get(sneaky)).status === 404, `path escape was served: ${sneaky}`);
   }
-  for (const page of ['/', '/team', '/studio/studio.js', '/studio/live.js', '/book.html']) assert((await maya.get(page)).status === 200, `${page} is not served to a signed-in person`);
+  for (const page of ['/', '/team', '/studio/studio.js', '/studio/live.js', '/book.html', '/present', '/present/stage.js', '/present/stage.css']) assert((await maya.get(page)).status === 200, `${page} is not served to a signed-in person`);
+  const show = (await web('/present', { headers: { Cookie: maya.cookie } }));
+  assert(/present\/stage\.js/.test(show.text) && /class="page/.test(show.text), 'the presentation is not the book with the stage added');
   assert((await maya.get('/api/state')).body.root && (await maya.get('/api/state', { 'X-Forwarded-For': '203.0.113.9' })).body.root === null, 'the host folder\'s location is shown to people who are not on the host computer');
   ok('nothing is served without the passcode, and files outside the book cannot be fetched');
   maya.listen(); leo.listen();
@@ -174,7 +204,7 @@ async function main() {
 
   /* 3. an edit reaches everyone and GitHub */
   const el = { file: F01, path: [0, 0] }, was = { tag: 'span', baseText: 'Section I' };
-  let r = await maya.post('/api/lock', { file: '00-title.html', path: [21, 3] });
+  let r = await maya.post('/api/lock', { file: '00-title.html', path: [0] }); // the date on the title page: {{date}}
   assert(r.status === 400 && /book details/i.test(r.body.error), 'text that comes from the book details could be opened for editing: ' + JSON.stringify(r.body));
   r = await maya.post('/api/lock', el);
   assert(r.status === 200, 'lock refused: ' + JSON.stringify(r.body));
