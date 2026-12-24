@@ -67,7 +67,7 @@
     const rows = [];
     (window.BOOK.outline || []).forEach((s) => {
       rows.push(`<div class="toc-sec"><span class="toc-num">${s.section}.</span><span class="toc-title">${esc(s.title)}</span>` +
-                `<span class="toc-page">${sectionPage[s.section] ?? ''}</span></div>`);
+                `<span class="toc-page">${sectionPage[s.section] ? `<span class="toc-word">Page</span> ${sectionPage[s.section]}` : ''}</span></div>`);
       if (s.desc) rows.push(`<div class="toc-sub toc-desc"><span class="toc-sub-label"></span><span class="toc-sub-text">${esc(s.desc)}</span></div>`);
       (s.items || []).forEach((item) => {
         const m = item.match(/^([A-Z])\.\s*(.*)$/);

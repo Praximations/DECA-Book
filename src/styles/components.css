@@ -190,7 +190,7 @@ figure.chart .chart-svg { width: 100%; }
 
 /* Text pieces */
 .stack > p + h3, .stack > .stack + h3 { margin-top: 7px; }
-.lede { font-family: var(--font-display); font-size: var(--size-lede); line-height: 1.36; color: var(--color-ink); }
+.lede { font-family: var(--font-display); font-size: var(--size-lede); line-height: 1.36; text-wrap: pretty; color: var(--color-ink); }
 .ruled { border-top: 1px solid var(--accent, var(--color-gold)); padding-top: 9px; }
 .by { font-size: 8pt; color: var(--color-text-warm); }
 .quote { font-family: var(--font-display); font-style: italic; font-size: 16pt; line-height: 1.28; color: var(--accent, var(--color-ink)); }
