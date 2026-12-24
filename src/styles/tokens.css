@@ -14,6 +14,7 @@
   --color-gold-deep:  #9C6C28;   /* [gold-700] small gold text (eyebrows)  */
   --color-gold-dark:  #7C4E0E;   /* [gold-900]                             */
   --color-gold-light: #DBBA87;   /* [gold-300]                             */
+  --color-gold-soft:  #EAD9BC;   /* filled cells in a timeline             */
   --color-gold-wash:  #F2E7D6;   /* [gold-100] soft gold fill              */
   --color-on-dark:    #FFFFFF;
   --color-on-dark-soft: #F6EEE2;
@@ -55,16 +56,17 @@
                                                        closest match that Canva has built in */
   --font-hand:    "Caveat", cursive;                 /* notes   [font-hand]  */
 
-  --size-title:   31pt;   /* section titles (I., II., ...) */
+  --size-title:   34pt;   /* section titles (I., II., ...) */
   --size-h2:      17pt;   /* subsection titles (A., B., ...) */
   --size-h3:      12pt;
   --size-body:    10pt;
   --size-small:   8.5pt;
   --size-caption: 7.5pt;
-  --size-dense:   9pt;    /* text on information-heavy pages (.page.dense) */
-  --size-dense-h2: 14.5pt;
+  --size-text:    9.5pt;  /* running text on the body pages */
+  --size-lede:    14pt;   /* the opening sentence of a page, in the serif */
+  --size-dense:   8.8pt;  /* text on table-heavy pages (.page.dense) */
   --leading-body: 1.6;
-  --leading-snug: 1.5;    /* text-heavy pages (.page.snug) */
+  --leading-snug: 1.5;    /* running text on the body pages */
   --weight-body:  400;
   --tracking-label: 0.2em;
 
@@ -82,6 +84,7 @@
   --margin-top: 0.45in;
   --margin-bottom: 0.55in;
   --gap: 0.25in;
-  --gap-snug: 0.2in;      /* between the parts of a text-heavy page */
-  --gap-dense: 0.14in;
+  --gap-snug: 0.2in;      /* between the parts of a body page */
+  --gap-dense: 0.15in;
+  --gap-cols: 0.3in;      /* between columns of text */
 }

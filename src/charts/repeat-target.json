@@ -1,0 +1,28 @@
+{
+  "type": "line",
+  "title": "Customers who buy again within 90 days",
+  "unit": "%",
+  "min": 20,
+  "max": 44,
+  "labelAll": true,
+  "labels": [
+    "Today",
+    "Aug 2027",
+    "Nov 2027",
+    "Feb 2028",
+    "May 2028"
+  ],
+  "series": [
+    {
+      "name": "Repeat rate",
+      "values": [
+        28,
+        31,
+        34,
+        37,
+        40
+      ]
+    }
+  ],
+  "caption": "Baseline from online order records; later points are targets. The axis starts at 20%."
+}

@@ -1,0 +1,31 @@
+{
+  "type": "hbar",
+  "title": "What keeps customers from buying more often",
+  "unit": "%",
+  "max": 38,
+  "labelWidth": 206,
+  "highlight": [
+    0,
+    1
+  ],
+  "labels": [
+    "Not knowing when or where Blis will be",
+    "Forgetting, with no reminder",
+    "Price",
+    "Limited stock or variety",
+    "Other"
+  ],
+  "series": [
+    {
+      "name": "Share",
+      "values": [
+        34,
+        26,
+        19,
+        12,
+        9
+      ]
+    }
+  ],
+  "caption": "Survey question 7, one answer each, n = 214."
+}

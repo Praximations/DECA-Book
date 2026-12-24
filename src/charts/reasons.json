@@ -1,0 +1,31 @@
+{
+  "type": "hbar",
+  "title": "Why customers come back",
+  "unit": "%",
+  "max": 80,
+  "labelWidth": 168,
+  "highlight": [
+    0,
+    1
+  ],
+  "labels": [
+    "Quality and taste",
+    "Trust in where food comes from",
+    "Personal service",
+    "Variety",
+    "Price"
+  ],
+  "series": [
+    {
+      "name": "Share",
+      "values": [
+        71,
+        48,
+        44,
+        23,
+        14
+      ]
+    }
+  ],
+  "caption": "Survey question 5, two answers each, n = 214."
+}

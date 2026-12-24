@@ -1,5 +1,5 @@
 /* Runs in the browser (preview, PDF and PPTX export all use it).
-   1. Numbers body pages and gives them a frame and index tab  2. Builds the table of contents  3. Draws charts
+   1. Numbers body pages and gives them an index tab  2. Builds the table of contents  3. Draws charts
    Sets window.__bookReady = true when finished. */
 (function () {
   let css = getComputedStyle(document.documentElement);
@@ -20,15 +20,15 @@
         footer.dataset.generated = '1';
         page.appendChild(footer);
       }
+      // "sampleData": true in book.config.json marks a draft whose research and figures are made up
       footer.innerHTML =
-        `<span class="footer-left">${window.BOOK.business}</span>` +
+        `<span class="footer-left">${window.BOOK.business}${window.BOOK.sampleData ? ' · Draft with sample data' : ''}</span>` +
         `<span class="page-number">${i + 1}</span>`;
     });
   }
 
-  /* A fine frame and the section's index tab on every body page, behind the text. A page with a photo
-     corner of its own also gets the title page's arcs. Added at the end of the page, so the studio's
-     element positions stay as they are in the source. */
+  /* The section's index tab on every body page, behind the text. Added at the end of the page, so the
+     studio's element positions stay as they are in the source. */
   function dressPages() {
     const order = (window.BOOK.outline || []).map((s) => s.section);
     let cur = null;
@@ -41,10 +41,8 @@
       dress.className = 'dress';
       dress.dataset.generated = '1';
       dress.dataset.bleed = '';
-      let html = '<div class="fr-frame"></div>';
-      if (page.querySelector(':scope > .dress .corner')) for (let i = 0; i < 6; i++) html += `<span class="cv-arc" style="--r: ${(0.45 + 0.12 * i).toFixed(2)}in"></span>`;
-      if (tab && order.includes(tab)) html += `<div class="tab tab-${order.indexOf(tab) + 1}">${esc(tab)}</div>`;
-      dress.innerHTML = html;
+      if (!tab || !order.includes(tab)) return;
+      dress.innerHTML = `<div class="tab tab-${order.indexOf(tab) + 1}">${esc(tab)}</div>`;
       page.appendChild(dress);
     });
   }
@@ -92,20 +90,24 @@
       `text-anchor="${o.anchor || 'start'}" dominant-baseline="${o.baseline || 'alphabetic'}">${esc(str)}</text>`;
   }
 
+  // A bar with rounded corners at its data end only
+  const vbar = (x, y, w, h, fill) => { const q = Math.min(3, h); return `<path d="M${x} ${y + h}V${y + q}q0 ${-q} ${q} ${-q}h${w - 2 * q}q${q} 0 ${q} ${q}V${y + h}Z" fill="${fill}"/>`; };
+  const hbar = (x, y, w, h, fill) => { const q = Math.min(3, w); return `<path d="M${x} ${y}h${w - q}q${q} 0 ${q} ${q}v${h - 2 * q}q0 ${q} ${-q} ${q}H${x}Z" fill="${fill}"/>`; };
+
   function barChart(d, W, H) {
     const colors = palette(), ink = token('--color-ink'), line = token('--color-line');
     const max = d.max || Math.max(...d.series.flatMap((s) => s.values)) * 1.15;
     const padB = 30, padT = 16, padL = 4;
     const n = d.labels.length, groups = d.series.length;
-    const slot = (W - padL) / n, bw = Math.min(46, (slot * 0.62) / groups);
+    const slot = (W - padL) / n, bw = Math.min(groups > 1 ? 24 : 34, (slot * 0.62) / groups);
     let out = `<line x1="0" x2="${W}" y1="${H - padB}" y2="${H - padB}" stroke="${line}" stroke-width="1"/>`;
     d.labels.forEach((lab, i) => {
       const cx = padL + slot * i + slot / 2;
       d.series.forEach((s, j) => {
         const v = s.values[i], h = ((H - padB - padT) * v) / max;
         const x = cx - (bw * groups) / 2 + bw * j, y = H - padB - h;
-        const fill = groups > 1 ? colors[j] : (d.highlight === i ? token('--color-accent') : colors[0]);
-        out += `<rect x="${x + 1}" y="${y}" width="${bw - 2}" height="${h}" rx="3" fill="${fill}"/>`;
+        const fill = groups > 1 ? colors[j] : (d.highlight == null || d.highlight === i ? colors[0] : token('--color-line-gold'));
+        out += vbar(x + 1, y, bw - 2, h, fill);
         out += textEl(x + bw / 2, y - 4, fmt(v, d.unit), { anchor: 'middle', weight: 700, color: ink });
       });
       out += textEl(cx, H - padB + 14, lab, { anchor: 'middle' });
@@ -114,17 +116,16 @@
   }
 
   function hbarChart(d, W, H) {
-    const colors = palette(), ink = token('--color-ink'), track = token('--color-line');
+    const colors = palette(), ink = token('--color-ink');
     const vals = d.series[0].values, max = d.max || Math.max(...vals);
-    const labelW = d.labelWidth || W * 0.34, valW = 40, n = vals.length;
-    const rowH = H / n, bh = Math.min(16, rowH * 0.6);
+    const labelW = d.labelWidth || W * 0.34, valW = 34, n = vals.length;
+    const rowH = H / n, bh = Math.min(14, rowH * 0.6);
     let out = '';
     vals.forEach((v, i) => {
       const y = rowH * i + rowH / 2, w = ((W - labelW - valW) * v) / max;
       out += textEl(0, y, d.labels[i], { baseline: 'middle', color: ink });
-      out += `<rect x="${labelW}" y="${y - bh / 2}" width="${W - labelW - valW}" height="${bh}" rx="${bh / 2}" fill="${track}"/>`;
-      out += `<rect x="${labelW}" y="${y - bh / 2}" width="${Math.max(w, bh)}" height="${bh}" rx="${bh / 2}" fill="${d.highlight === i ? token('--color-accent') : colors[0]}"/>`;
-      out += textEl(W, y, fmt(v, d.unit), { anchor: 'end', baseline: 'middle', weight: 700, color: ink });
+      out += hbar(labelW, y - bh / 2, Math.max(w, 3), bh, (Array.isArray(d.highlight) ? d.highlight.includes(i) : d.highlight == null || d.highlight === i) ? colors[0] : token('--color-line-gold'));
+      out += textEl(labelW + Math.max(w, 3) + 6, y, fmt(v, d.unit), { baseline: 'middle', weight: 700, color: ink });
     });
     return out;
   }
@@ -159,17 +160,19 @@
   function lineChart(d, W, H) {
     const colors = palette(), line = token('--color-line'), ink = token('--color-ink');
     const all = d.series.flatMap((s) => s.values), max = d.max || Math.max(...all) * 1.15, min = d.min || 0;
-    const padB = 24, padT = 14, padX = 16, n = d.labels.length;
-    const X = (i) => padX + ((W - padX * 2) * i) / (n - 1);
+    const named = d.series.length > 1; // several lines: name each one at its end
+    const padB = 24, padT = 16, padX = 24, padR = named ? d.nameWidth || 96 : 26, n = d.labels.length;
+    const X = (i) => padX + ((W - padX - padR) * i) / (n - 1);
     const Y = (v) => H - padB - ((H - padB - padT) * (v - min)) / (max - min);
     let out = `<line x1="0" x2="${W}" y1="${H - padB}" y2="${H - padB}" stroke="${line}"/>`;
     d.labels.forEach((lab, i) => (out += textEl(X(i), H - 8, lab, { anchor: 'middle' })));
     d.series.forEach((s, j) => {
       const pts = s.values.map((v, i) => `${X(i)},${Y(v)}`).join(' ');
-      out += `<polyline points="${pts}" fill="none" stroke="${colors[j]}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+      out += `<polyline points="${pts}" fill="none" stroke="${colors[j]}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
       s.values.forEach((v, i) => {
-        out += `<circle cx="${X(i)}" cy="${Y(v)}" r="3.5" fill="#fff" stroke="${colors[j]}" stroke-width="2"/>`;
-        if (i === s.values.length - 1 || d.labelAll) out += textEl(X(i), Y(v) - 8, fmt(v, d.unit), { anchor: 'middle', weight: 700, color: ink });
+        out += `<circle cx="${X(i)}" cy="${Y(v)}" r="4" fill="${colors[j]}"/>`;
+        if (named && i === n - 1) out += textEl(X(i) + 10, Y(v) - 5, fmt(v, d.unit), { baseline: 'middle', weight: 700, color: ink }) + textEl(X(i) + 10, Y(v) + 7, s.name, { baseline: 'middle' });
+        else if (i === n - 1 || d.labelAll) out += textEl(X(i), Y(v) - 9, fmt(v, d.unit), { anchor: 'middle', weight: 700, color: ink });
       });
     });
     return out;
@@ -215,7 +218,7 @@
       fig.innerHTML =
         (d.title ? `<div class="chart-title">${esc(d.title)}</div>` : '') +
         `<svg class="chart-svg" xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" overflow="visible">${svg}</svg>` +
-        (d.caption ? `<figcaption>${esc(d.caption)}</figcaption>` : '');
+        (d.caption ? `<figcaption>${esc(d.caption)}${window.BOOK.sampleData ? ' Sample data.' : ''}</figcaption>` : '');
     });
   }
 

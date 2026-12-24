@@ -1,0 +1,24 @@
+{
+  "type": "bar",
+  "title": "Age of survey participants",
+  "unit": "%",
+  "max": 42,
+  "labels": [
+    "18 to 34",
+    "35 to 49",
+    "50 to 64",
+    "65 and over"
+  ],
+  "series": [
+    {
+      "name": "Share",
+      "values": [
+        17,
+        34,
+        31,
+        18
+      ]
+    }
+  ],
+  "caption": "Share of 214 survey participants."
+}
