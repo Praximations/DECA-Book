@@ -25,15 +25,22 @@ A DECA Business Operations Research written entry (2026–27 topic: customer loy
   Both live in `src/styles/front.css`; the TOC rows come from `outline` in `book.config.json`, with page
   numbers read from the body pages (sections by `data-section`, sub-items by their letter in the `<h2>`).
 - Body pages: each section has its own colour and opener. Set the colour with a class on the page (`tone-mist` research,
-  `tone-clay` findings, `tone-olive` plan, `tone-ink` budget, `tone-sage` bibliography; none = sand and gold): paper, titles,
-  panels, tables and charts follow it. `runtime.js` adds a fine frame and the section's index tab to every `.page.body`
-  (`.dress`, behind the text), so don't put those in a page. Keep borders thin. Information-heavy pages use `page body dense`.
-  Full-bleed photos and fills (`hero`, `fill-top`, `fill-side`) carry `data-bleed`. Keep `data-section` the only attribute on
+  `tone-clay` findings, `tone-olive` plan, `tone-ink` budget, `tone-sage` bibliography; none = sand and gold): titles, rules,
+  tables and charts follow it. A section's first page is tinted (`tint`); the others are plain paper. `runtime.js` adds the
+  section's index tab to every `.page.body` (`.dress`), so don't put it in a page. Table-heavy pages use `page body dense`.
+  Full-bleed photos and fills (`hero`, `photo-right`, `photo-side`, `fill-top`, `fill-side`) carry `data-bleed`.
+- The style is editorial, as the user asked: finished text, large photos, hairline tables, few graphics. No icons, badges, meters or
+  mock-ups; the one exception is the Grove Club card on page 13. Use a chart only where it shows something a sentence cannot (five in the book). Keep `data-section` the only attribute on
   the `<h1>` (the studio reads it when it adds a page).
-- Blocks for the pages are at the end of `components.css`: `kpis`, `meter`, `chips`, `flow`, `ladder`, `receipt`, `loyalty`,
-  `phone`, `coupon`, `stall`, `sign`, `label-card`, `gantt year`. Icons: `<div class="medal">{{icon coin}}</div>`.
-- Blanks: `[text in brackets]`, numbers made of zeros (`00%`, `$0,000`) and `photo-placeholder.jpg` wait for the team's real
-  content. `npm run check` lists them by page. Never replace them with invented facts or numbers.
+- Blocks for the pages: `lede`, `ruled` (a part under a hairline), `sub-head`, `panel`, `card`, `kpis`, `big`, `quote` with `by`, `steps`,
+  `table.data` (`keyed`, rows `group` and `total`), `gantt year`, `loyalty`. Photos with captions are `<figure class="fig">`: `tall` is as high as
+  the text beside it, `grow` takes the space left on the page, so a page fills itself. If such a photo gets very low, the page has too much text.
+- Sample data: the user asked for the research and figures to be made up so that the draft reads as a finished book. They are listed in
+  `docs/sample-data.md` and must stay consistent with each other: change a number there and on every page that uses it. While `"sampleData": true`
+  is set in `book.config.json`, the footer and the charts say so and `npm run check` warns. Set it to `false` only when the numbers are the
+  team's real ones. The sources in the bibliography are real: never add one that has not been looked up.
+- Pictures still to add use `photo-placeholder.jpg`, `-wide` or `-tall`; the `alt` text says which photo belongs there. `npm run check` counts them,
+  and any `[text in brackets]` or `00%`, by page.
 - Photos: the user has given permission to use Blis photos. Copy them from `/home/user/blis/assets/` into
   `src/assets/images/raw/`. Where no photo fits, use a labelled placeholder.
 

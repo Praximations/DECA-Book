@@ -38,7 +38,7 @@ const report = await page.evaluate(() => {
     p.querySelectorAll('.todo').forEach(() => out.todos.push(name));
     // Blanks: [text in brackets], numbers made of zeros (00%, $0,000) and placeholder pictures
     const text = [...p.querySelectorAll('*')].flatMap((el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent)).join('\n');
-    const n = (text.match(/\[[^\]\n]+\]/g) || []).length + (text.replace(/\[[^\]\n]+\]/g, '').match(/\$0[0,]*\b|\b00+\b/g) || []).length
+    const n = (text.match(/\[[^\]\n]+\]/g) || []).length + (text.replace(/\[[^\]\n]+\]/g, '').match(/(?<![\d.,:])0[0,]*0(?!\d)/g) || []).length
       + p.querySelectorAll('img[src*="photo-placeholder"]').length;
     if (n) out.blanks.push(`${name} (${n})`);
   });
@@ -75,6 +75,7 @@ if (report.execPages < 1 || report.execPages > 3) errors.push(`Executive Summary
 // Layout lint
 report.overflow.forEach((m) => warnings.push(m));
 if (report.blanks.length) warnings.push(`Blanks still to fill in ([brackets], zeros, placeholder photos): ${report.blanks.join(', ')}`);
+if (cfg.sampleData) warnings.push('The research and figures are made-up sample data (docs/sample-data.md). Replace them with real ones, then set "sampleData" to false in book.config.json');
 if (report.todos.length) warnings.push(`Placeholder blocks still to write on: ${[...new Set(report.todos)].join(', ')}`);
 
 // PDF file checks
