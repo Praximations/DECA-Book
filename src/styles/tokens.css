@@ -70,6 +70,7 @@
   --radius-sm: 6px;
   --radius:    10px;
   --radius-lg: 14px;
+  --radius-panel: 0;     /* cards, callouts and charts: square, like the title page's geometry */
   --shadow-soft: 0 8px 22px -14px rgba(42, 42, 42, 0.22);
 
   /* Page geometry (8.5 x 11 in, required by DECA) */

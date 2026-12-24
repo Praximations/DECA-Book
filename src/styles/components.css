@@ -1,8 +1,24 @@
 /* Reusable building blocks. Avoid ::before/::after for visible decoration —
    pseudo-elements can't be exported to PowerPoint. Use real elements. */
 
+/* Every body page wears the title page's look: warm sand, the gold double frame, white arcs and a
+   gold corner. runtime.js adds the frame, arcs and corner (.dress, behind the text), so new pages get
+   them too. A section's first page has a photo corner of its own:
+     <div class="dress" data-bleed><div class="corner tr corner--tr"><img …><div class="band"></div><div class="fine"></div></div></div>
+   The shapes themselves (.corner, .cv-arc, .fr-frame) are in front.css. */
+.page:where(.body) { background: var(--color-sand); isolation: isolate; }
+.page.body .page-footer { color: var(--color-text-warm); }
+.page.body .caption, .page.body figcaption { color: var(--color-text-warm); }
+.dress { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.dress .cv-arc { position: absolute; }
+.dress .corner--tr { --s: 1.9in; left: 6.6in; top: 0; }
+.dress .corner--gold { --s: 0.95in; left: 7.55in; top: 0; }   /* continuation pages: no photo */
+.dress .corner img { pointer-events: auto; }   /* so the studio can swap the photo */
+
 /* Section header: eyebrow number + title */
 .section-head { display: flex; flex-direction: column; gap: 6px; }
+:where(.section-head) h1 { color: var(--color-gold-deep); }
+.dress + .section-head h1 { max-width: 4.95in; text-wrap: balance; }   /* long titles wrap before the photo corner */
 .section-head .rule { width: 30px; height: 1px; background: var(--color-gold); margin-top: 10px; }
 
 /* Subsection title: the outline letter in gold, as on the contents page */
@@ -11,14 +27,14 @@ h2 .letter { color: var(--color-gold-deep); }
 /* Running head on a page that continues a section: section at left, what continues at right */
 .running-head {
   display: flex; justify-content: space-between; align-items: baseline; gap: 16px;
-  padding-bottom: 8px; border-bottom: 1px solid var(--color-line);
+  padding-bottom: 8px; border-bottom: 1px solid var(--color-gold);
 }
 .rh-section {
   font-family: var(--font-display); font-size: 8.5pt; font-weight: 500;
   letter-spacing: 0.2em; text-transform: uppercase; color: var(--color-gold-deep);
   white-space: nowrap;
 }
-.rh-sub { font-family: var(--font-display); font-style: italic; font-size: 10.5pt; color: var(--color-muted); white-space: nowrap; }
+.rh-sub { font-family: var(--font-display); font-style: italic; font-size: 10.5pt; color: var(--color-text-warm); white-space: nowrap; }
 
 /* Several titled parts sharing one page evenly, and a page split in two halves */
 .spread { flex: 1; display: flex; flex-direction: column; }
@@ -44,8 +60,9 @@ h2 .letter { color: var(--color-gold-deep); }
 
 /* Cards & panels */
 .card {
-  background: var(--color-surface-2);
-  border-radius: var(--radius);
+  background: var(--color-paper);
+  border: 1px solid var(--color-gold);
+  border-radius: var(--radius-panel);
   padding: 14px 16px;
   display: flex; flex-direction: column; gap: 6px;
 }
@@ -65,7 +82,7 @@ h2 .letter { color: var(--color-gold-deep); }
 .stat .value {
   font-family: var(--font-display);
   font-size: 30pt; font-weight: 800; line-height: 1;
-  color: var(--color-primary); letter-spacing: -0.02em;
+  color: var(--color-gold-deep); letter-spacing: -0.02em;
 }
 .card.dark .stat .value, .card.brand .stat .value { color: var(--color-on-dark); }
 .stat .label { font-size: var(--size-small); color: var(--color-ink-soft); line-height: 1.35; }
@@ -73,14 +90,15 @@ h2 .letter { color: var(--color-gold-deep); }
 
 /* Callout / key insight */
 .callout {
-  background: var(--color-gold-wash);
-  border-radius: var(--radius);
+  background: var(--color-paper);
+  border-left: 4px solid var(--color-gold);
+  border-radius: var(--radius-panel);
   padding: 12px 16px;
   display: flex; gap: 12px; align-items: flex-start;
 }
 .callout .tag {
   flex: none;
-  background: var(--color-primary); color: var(--color-on-dark);
+  background: var(--color-gold-deep); color: var(--color-on-dark);
   font-size: var(--size-caption); font-weight: 700;
   letter-spacing: 0.08em; text-transform: uppercase;
   border-radius: 999px; padding: 3px 9px;
@@ -90,18 +108,23 @@ h2 .letter { color: var(--color-gold-deep); }
 table.data { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--size-small); }
 /* Row colours sit on the <tr> AND its cells, so no hairline seams show between cells
    (in the PDF or in PowerPoint/Canva) */
-table.data thead tr, table.data th { background: var(--color-ink); }
+table.data tbody tr, table.data tbody td { background: var(--color-paper); }
+table.data thead tr, table.data th { background: var(--color-gold-deep); }
 table.data th {
   text-align: left; font-weight: 700; color: var(--color-on-dark);
   padding: 6px 8px;
 }
-table.data td { padding: 6px 8px; border-bottom: 1px solid var(--color-line); }
+table.data td { padding: 6px 8px; border-bottom: 1px solid var(--color-line-gold); }
 table.data td.num, table.data th.num { text-align: right; }
-table.data tr.total, table.data tr.total td { background: var(--color-surface-2); }
+table.data tr.total, table.data tr.total td { background: var(--color-gold-light); }
 table.data tr.total td { font-weight: 700; }
 
 /* Charts (SVG is generated by runtime.js from src/charts/*.json) */
-figure.chart { display: flex; flex-direction: column; gap: 6px; }
+figure.chart {
+  display: flex; flex-direction: column; gap: 6px;
+  background: var(--color-paper); border: 1px solid var(--color-gold); padding: 12px 14px;
+}
+.card figure.chart, .panel figure.chart { background: none; border: 0; padding: 0; }
 figure.chart .chart-title { font-family: var(--font-display); font-weight: 700; font-size: var(--size-h3); }
 figure.chart .chart-svg { width: 100%; }
 figure.chart figcaption { font-size: var(--size-caption); color: var(--color-muted); }
@@ -128,7 +151,7 @@ figure.chart figcaption { font-size: var(--size-caption); color: var(--color-mut
   color: var(--color-ink); border-left: 2px solid var(--color-gold); padding-left: 14px;
 }
 .note { font-family: var(--font-hand); font-size: 15pt; line-height: 1.2; color: var(--color-gold-deep); }
-.divider { height: 1px; background: var(--color-line); flex: none; }
+.divider { height: 1px; background: var(--color-gold); flex: none; }
 
 /* Text colour, from the palette */
 .tc-ink    { color: var(--color-ink); }
@@ -162,7 +185,7 @@ figure.chart figcaption { font-size: var(--size-caption); color: var(--color-mut
 .timeline { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 14px; }
 .timeline .tl-rail { position: absolute; left: 7px; right: 0; top: 6px; height: 2px; background: var(--color-gold-light); }
 .tl-step { position: relative; display: flex; flex-direction: column; gap: 4px; }
-.tl-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--color-gold); border: 3px solid var(--color-surface); flex: none; }
+.tl-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--color-gold); border: 3px solid var(--color-sand); flex: none; }
 .tl-when {
   font-family: var(--font-display); font-size: 8.5pt; font-weight: 500; letter-spacing: 0.18em;
   text-transform: uppercase; color: var(--color-gold-deep); margin-top: 4px;
@@ -219,24 +242,14 @@ table.gantt td.key { background: var(--color-gold); color: var(--color-on-dark);
 
 /* Placeholder marker for pages not yet written (lint warns on these) */
 .todo {
-  border: 1.5px dashed var(--color-muted);
-  border-radius: var(--radius);
-  color: var(--color-muted);
+  border: 1.5px dashed var(--color-gold);
+  border-radius: var(--radius-panel);
+  color: var(--color-text-warm);
   padding: 16px; flex: 1;
   display: flex; align-items: center; justify-content: center; text-align: center;
 }
 
-/* The title page's look on a body page -------------------------------------
-   Put <div class="dress" data-bleed> first in a `.page.body.bg-sand`: the gold frame, a photo
-   corner (.corner.tr.corner--tr) and arcs (.cv-arc) from front.css, all behind the text. */
-.page.bg-sand { isolation: isolate; }
-.page.bg-sand .page-footer { color: var(--color-text-warm); }
-.dress { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-.dress .corner--tr { --s: 1.9in; left: 6.6in; top: 0; }
-.dress .corner img { pointer-events: auto; }   /* so the studio can swap the photo */
-.dress .cv-arc { position: absolute; }
-
-/* A photo in a gold frame with a fine white line, like the medallion on the title page */
+/* A photo in a gold frame, like the medallion on the title page */
 .framed { background: var(--color-gold); padding: 0.05in; }
 .framed .photo { border-radius: 0; }
 

@@ -1,5 +1,5 @@
 /* Runs in the browser (preview, PDF and PPTX export all use it).
-   1. Numbers body pages  2. Builds the table of contents  3. Draws charts
+   1. Numbers body pages and gives them the title page's frame  2. Builds the table of contents  3. Draws charts
    Sets window.__bookReady = true when finished. */
 (function () {
   const css = getComputedStyle(document.documentElement);
@@ -23,6 +23,24 @@
       footer.innerHTML =
         `<span class="footer-left">${window.BOOK.business}</span>` +
         `<span class="page-number">${i + 1}</span>`;
+    });
+  }
+
+  /* The title page's gold frame and white arcs on every body page, behind the text. A page with a
+     photo corner of its own (a section's first page) keeps it; the others get a small gold one.
+     Added at the end of the page, so the studio's element positions stay as they are in the source. */
+  function dressPages() {
+    document.querySelectorAll('.page.body').forEach((page) => {
+      if (page.querySelector(':scope > .dress[data-generated]')) return;
+      const photo = page.querySelector(':scope > .dress .corner');
+      const dress = document.createElement('div');
+      dress.className = 'dress';
+      dress.dataset.generated = '1';
+      dress.dataset.bleed = '';
+      let html = photo ? '' : '<div class="corner tr corner--gold"><div class="band"></div><div class="fine"></div></div>';
+      for (let i = 0; i < (photo ? 9 : 5); i++) html += `<span class="cv-arc" style="--r: ${(0.45 + 0.12 * i).toFixed(2)}in"></span>`;
+      dress.innerHTML = html + '<div class="fr-frame"></div><div class="fr-frame-inner"></div>';
+      page.appendChild(dress);
     });
   }
 
@@ -186,7 +204,8 @@
       const d = (window.CHARTS || {})[fig.dataset.chart];
       if (!d) { fig.innerHTML = `<div class="todo">Missing chart data: ${fig.dataset.chart}</div>`; return; }
       fig.dataset.generated = '1';
-      const W = fig.clientWidth, H = parseFloat(fig.dataset.height || 2.2) * 96;
+      const box = getComputedStyle(fig);
+      const W = fig.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight), H = parseFloat(fig.dataset.height || 2.2) * 96;
       const svg = RENDERERS[d.type](d, W, H);
       fig.innerHTML =
         (d.title ? `<div class="chart-title">${esc(d.title)}</div>` : '') +
@@ -198,6 +217,7 @@
   async function run() {
     await document.fonts.ready;
     numberPages();
+    dressPages();
     buildToc();
     drawCharts();
     window.__bookReady = true;
