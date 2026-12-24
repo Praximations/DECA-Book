@@ -55,16 +55,18 @@
                                                        closest match that Canva has built in */
   --font-hand:    "Caveat", cursive;                 /* notes   [font-hand]  */
 
-  --size-title:   36pt;   /* section titles (I., II., ...) */
+  --size-title:   31pt;   /* section titles (I., II., ...) */
   --size-h2:      17pt;   /* subsection titles (A., B., ...) */
   --size-h3:      12pt;
   --size-body:    10pt;
   --size-small:   8.5pt;
   --size-caption: 7.5pt;
+  --size-dense:   9pt;    /* text on information-heavy pages (.page.dense) */
+  --size-dense-h2: 14.5pt;
   --leading-body: 1.6;
-  --leading-snug: 1.4;    /* text-heavy pages (.page.snug) */
+  --leading-snug: 1.5;    /* text-heavy pages (.page.snug) */
   --weight-body:  400;
-  --tracking-label: 0.24em;
+  --tracking-label: 0.2em;
 
   /* Corners and shadows [radius-*, shadow-soft] */
   --radius-sm: 6px;
@@ -76,9 +78,10 @@
   /* Page geometry (8.5 x 11 in, required by DECA) */
   --page-w: 8.5in;
   --page-h: 11in;
-  --margin-x: 0.7in;
-  --margin-top: 0.65in;
-  --margin-bottom: 0.75in;
+  --margin-x: 0.5in;
+  --margin-top: 0.45in;
+  --margin-bottom: 0.55in;
   --gap: 0.25in;
-  --gap-snug: 0.18in;     /* between the parts of a text-heavy page */
+  --gap-snug: 0.2in;      /* between the parts of a text-heavy page */
+  --gap-dense: 0.14in;
 }

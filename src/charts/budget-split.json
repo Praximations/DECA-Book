@@ -1,0 +1,27 @@
+{
+  "type": "donut",
+  "title": "[Where the money goes]",
+  "unit": "%",
+  "labels": [
+    "[Program]",
+    "[Messages]",
+    "[Display]",
+    "[Training]"
+  ],
+  "series": [
+    {
+      "name": "Share",
+      "values": [
+        25,
+        25,
+        25,
+        25
+      ]
+    }
+  ],
+  "center": {
+    "value": "$00k",
+    "label": "total"
+  },
+  "caption": "[Sample shape, not real data: enter the study’s numbers]"
+}

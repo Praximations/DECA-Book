@@ -56,7 +56,7 @@ ul.list li + li { margin-top: 0.3em; }
 /* Page footer (page number injected by runtime.js on body pages) */
 .page-footer {
   position: absolute;
-  left: var(--margin-x); right: var(--margin-x); bottom: 0.35in;
+  left: var(--margin-x); right: var(--margin-x); bottom: 0.26in;
   display: flex; justify-content: space-between; align-items: center;
   font-size: var(--size-caption);
   color: var(--color-muted);

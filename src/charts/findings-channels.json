@@ -1,0 +1,29 @@
+{
+  "type": "bar",
+  "title": "[Repeat purchases by channel]",
+  "unit": "%",
+  "labels": [
+    "Farmers markets",
+    "E-commerce",
+    "Wholesale"
+  ],
+  "series": [
+    {
+      "name": "First purchase",
+      "values": [
+        50,
+        50,
+        50
+      ]
+    },
+    {
+      "name": "Repeat",
+      "values": [
+        30,
+        30,
+        30
+      ]
+    }
+  ],
+  "caption": "[Sample shape, not real data: enter the study’s numbers]"
+}

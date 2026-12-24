@@ -1,0 +1,22 @@
+{
+  "type": "bar",
+  "title": "[Who took part, by age]",
+  "labels": [
+    "[Age 1]",
+    "[Age 2]",
+    "[Age 3]",
+    "[Age 4]"
+  ],
+  "series": [
+    {
+      "name": "People",
+      "values": [
+        10,
+        20,
+        30,
+        20
+      ]
+    }
+  ],
+  "caption": "[Sample shape, not real data: enter the study’s numbers]"
+}
