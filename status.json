@@ -1,0 +1,308 @@
+{
+ "v": 1,
+ "online": true,
+ "link": "https://initially-sacrifice-administration-investor.trycloudflare.com",
+ "branch": "main",
+ "people": [
+  {
+   "name": "ari",
+   "page": "p07-findings.html"
+  }
+ ],
+ "claims": [],
+ "branches": {
+  "claude/ecstatic-maxwell-s4y4x1": {
+   "sha": "37bb8d668fc55e1113829b11a8be42cab0e5a6d3",
+   "state": "held",
+   "at": "2026-12-25T02:36:56.287Z",
+   "name": "claude/ecstatic-maxwell-s4y4x1",
+   "files": [
+    "CLAUDE.md",
+    "README.md",
+    "docs/AI.md",
+    "docs/GUIDE.md",
+    "docs/PRESENT.md",
+    "docs/sample-data.md",
+    "package.json",
+    "present/stage.css",
+    "present/stage.js",
+    "scripts/book-data.mjs",
+    "scripts/book-test.mjs",
+    "scripts/book.mjs",
+    "scripts/build.mjs",
+    "scripts/check.mjs",
+    "scripts/export-pptx.mjs",
+    "scripts/export-tab.mjs",
+    "scripts/lib.mjs",
+    "scripts/live-test.mjs",
+    "scripts/present.mjs",
+    "scripts/studio-server.mjs",
+    "scripts/tabs.mjs",
+    "src/js/runtime.js",
+    "src/styles/tabs.css",
+    "src/tabs/presentation/01-title.html",
+    "src/tabs/presentation/02-executive-summary.html",
+    "src/tabs/presentation/03-what-we-found.html",
+    "src/tabs/presentation/04-know-our-customers.html",
+    "src/tabs/presentation/05-introduction.html",
+    "src/tabs/presentation/06-research-methods-used-in-the.html",
+    "src/tabs/presentation/07-chart-survey-age.html",
+    "src/tabs/presentation/08-b-process-used-to-conduct-th.html",
+    "src/tabs/presentation/09-b-process-used-to-conduct-th-2.html",
+    "src/tabs/presentation/10-findings-and-conclusions-of-.html",
+    "src/tabs/presentation/11-chart-barriers.html",
+    "src/tabs/presentation/12-quote.html",
+    "src/tabs/presentation/13-chart-reasons.html",
+    "src/tabs/presentation/14-quote-2.html",
+    "src/tabs/presentation/15-proposed-strategic-plan.html",
+    "src/tabs/presentation/16-quote-3.html",
+    "src/tabs/presentation/17-proposed-strategic-plan-numb.html",
+    "src/tabs/presentation/18-card.html",
+    "src/tabs/presentation/19-quote-4.html",
+    "src/tabs/presentation/20-chart-repeat-target.html",
+    "src/tabs/presentation/21-proposed-budget.html",
+    "src/tabs/presentation/22-chart-budget-payback.html",
+    "src/tabs/presentation/tab.json",
+    "studio/index.html",
+    "studio/library.js",
+    "studio/live.js",
+    "studio/notes.js",
+    "studio/photos.js",
+    "studio/studio.css",
+    "studio/studio.js",
+    "studio/tabs.js",
+    "studio/team.html"
+   ],
+   "subject": "Tabs beside the book, and a film mode for slides",
+   "claimsRefused": [],
+   "kind": "held",
+   "reason": "changes CLAUDE.md, README.md, package.json, stage.css and 22 more, which is outside the book's content (src/*, docs/*, book.config.json). It is waiting for the host to approve it in the Team tab.",
+   "outside": [
+    "CLAUDE.md",
+    "README.md",
+    "package.json",
+    "present/stage.css",
+    "present/stage.js",
+    "scripts/book-data.mjs",
+    "scripts/book-test.mjs",
+    "scripts/book.mjs",
+    "scripts/build.mjs",
+    "scripts/check.mjs",
+    "scripts/export-pptx.mjs",
+    "scripts/export-tab.mjs",
+    "scripts/lib.mjs",
+    "scripts/live-test.mjs",
+    "scripts/present.mjs",
+    "scripts/studio-server.mjs",
+    "scripts/tabs.mjs",
+    "studio/index.html",
+    "studio/library.js",
+    "studio/live.js",
+    "studio/notes.js",
+    "studio/photos.js",
+    "studio/studio.css",
+    "studio/studio.js",
+    "studio/tabs.js",
+    "studio/team.html"
+   ]
+  }
+ },
+ "activity": [
+  {
+   "at": "2026-12-25T01:18:18.903Z",
+   "kind": "save",
+   "who": "ari",
+   "text": "deleted element on page 4",
+   "files": [
+    "src/pages/p04-research-methods.html"
+   ]
+  },
+  {
+   "at": "2026-12-25T01:18:24.211Z",
+   "kind": "save",
+   "who": "ari",
+   "text": "deleted element on page 4",
+   "files": [
+    "src/pages/p04-research-methods.html"
+   ]
+  },
+  {
+   "at": "2026-12-25T01:18:26.267Z",
+   "kind": "save",
+   "who": "ari",
+   "text": "took back \"delete element\" on page 4",
+   "files": [
+    "src/pages/p04-research-methods.html"
+   ]
+  },
+  {
+   "at": "2026-12-25T01:26:51.673Z",
+   "kind": "save",
+   "who": "Yuvi",
+   "text": "moved element on page 4",
+   "files": [
+    "src/pages/p04-research-methods.html"
+   ]
+  },
+  {
+   "at": "2026-12-25T01:26:54.942Z",
+   "kind": "save",
+   "who": "Yuvi",
+   "text": "moved element on page 4",
+   "files": [
+    "src/pages/p04-research-methods.html"
+   ]
+  },
+  {
+   "at": "2026-12-25T01:26:58.099Z",
+   "kind": "save",
+   "who": "Yuvi",
+   "text": "took back \"move element\" on page 4",
+   "files": [
+    "src/pages/p04-research-methods.html"
+   ]
+  },
+  {
+   "at": "2026-12-25T01:27:00.891Z",
+   "kind": "save",
+   "who": "Yuvi",
+   "text": "took back \"move element\" on page 4",
+   "files": [
+    "src/pages/p04-research-methods.html"
+   ]
+  },
+  {
+   "at": "2026-12-25T01:29:14.772Z",
+   "kind": "save",
+   "who": "Yuvi",
+   "text": "marked the contents page as done",
+   "files": [
+    "docs/page-tracker.json"
+   ]
+  },
+  {
+   "at": "2026-12-25T01:32:00.089Z",
+   "kind": "merge",
+   "who": "claude/ecstatic-maxwell-s4y4x1",
+   "text": "Merge remote-tracking branch 'origin/main' into claude/ecstatic-maxwell-s4y4x1 (book.config.json, runtime.js)",
+   "files": [
+    "book.config.json",
+    "src/js/runtime.js"
+   ]
+  },
+  {
+   "at": "2026-12-25T01:39:46.536Z",
+   "kind": "merge",
+   "who": "claude/ecstatic-maxwell-s4y4x1",
+   "text": "Guide: the footer's words can be changed or removed (GUIDE.md, sample-data.md)",
+   "files": [
+    "docs/GUIDE.md",
+    "docs/sample-data.md"
+   ]
+  },
+  {
+   "at": "2026-12-25T01:40:01.594Z",
+   "kind": "held",
+   "who": "claude/ecstatic-maxwell-s4y4x1",
+   "text": "changes CLAUDE.md, check.mjs, library.js, studio.js, which is outside the book's content (src/*, docs/*, book.config.json). It is waiting for the host to approve it in the Team tab.",
+   "files": [
+    "CLAUDE.md",
+    "scripts/check.mjs",
+    "studio/library.js",
+    "studio/studio.js"
+   ]
+  },
+  {
+   "at": "2026-12-25T02:05:04.306Z",
+   "kind": "save",
+   "who": "Yuvi",
+   "text": "edited text on page 4",
+   "files": [
+    "src/pages/p04-research-methods.html"
+   ]
+  },
+  {
+   "at": "2026-12-25T02:05:23.670Z",
+   "kind": "save",
+   "who": "Yuvi",
+   "text": "edited text on page 4",
+   "files": [
+    "src/pages/p04-research-methods.html"
+   ]
+  },
+  {
+   "at": "2026-12-25T02:05:46.585Z",
+   "kind": "save",
+   "who": "Yuvi",
+   "text": "edited text on page 4",
+   "files": [
+    "src/pages/p04-research-methods.html"
+   ]
+  },
+  {
+   "at": "2026-12-25T02:36:56.287Z",
+   "kind": "held",
+   "who": "claude/ecstatic-maxwell-s4y4x1",
+   "text": "changes CLAUDE.md, README.md, package.json, stage.css and 22 more, which is outside the book's content (src/*, docs/*, book.config.json). It is waiting for the host to approve it in the Team tab.",
+   "files": [
+    "CLAUDE.md",
+    "README.md",
+    "docs/AI.md",
+    "docs/GUIDE.md",
+    "docs/PRESENT.md",
+    "docs/sample-data.md",
+    "package.json",
+    "present/stage.css",
+    "present/stage.js",
+    "scripts/book-data.mjs",
+    "scripts/book-test.mjs",
+    "scripts/book.mjs",
+    "scripts/build.mjs",
+    "scripts/check.mjs",
+    "scripts/export-pptx.mjs",
+    "scripts/export-tab.mjs",
+    "scripts/lib.mjs",
+    "scripts/live-test.mjs",
+    "scripts/present.mjs",
+    "scripts/studio-server.mjs",
+    "scripts/tabs.mjs",
+    "src/js/runtime.js",
+    "src/styles/tabs.css",
+    "src/tabs/presentation/01-title.html",
+    "src/tabs/presentation/02-executive-summary.html",
+    "src/tabs/presentation/03-what-we-found.html",
+    "src/tabs/presentation/04-know-our-customers.html",
+    "src/tabs/presentation/05-introduction.html",
+    "src/tabs/presentation/06-research-methods-used-in-the.html",
+    "src/tabs/presentation/07-chart-survey-age.html",
+    "src/tabs/presentation/08-b-process-used-to-conduct-th.html",
+    "src/tabs/presentation/09-b-process-used-to-conduct-th-2.html",
+    "src/tabs/presentation/10-findings-and-conclusions-of-.html",
+    "src/tabs/presentation/11-chart-barriers.html",
+    "src/tabs/presentation/12-quote.html",
+    "src/tabs/presentation/13-chart-reasons.html",
+    "src/tabs/presentation/14-quote-2.html",
+    "src/tabs/presentation/15-proposed-strategic-plan.html",
+    "src/tabs/presentation/16-quote-3.html",
+    "src/tabs/presentation/17-proposed-strategic-plan-numb.html",
+    "src/tabs/presentation/18-card.html",
+    "src/tabs/presentation/19-quote-4.html",
+    "src/tabs/presentation/20-chart-repeat-target.html",
+    "src/tabs/presentation/21-proposed-budget.html",
+    "src/tabs/presentation/22-chart-budget-payback.html",
+    "src/tabs/presentation/tab.json",
+    "studio/index.html",
+    "studio/library.js",
+    "studio/live.js",
+    "studio/notes.js",
+    "studio/photos.js",
+    "studio/studio.css",
+    "studio/studio.js",
+    "studio/tabs.js",
+    "studio/team.html"
+   ]
+  }
+ ],
+ "head": "efe0eb9dcd665f014f418cc55da38db102523f82",
+ "updated": "2026-12-25T05:08:40.903Z"
+}
