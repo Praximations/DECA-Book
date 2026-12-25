@@ -81,6 +81,7 @@ Then open http://localhost:4321 in a browser. With the team, it's the same edito
 | Words on a page | Studio: click the text, then click it again and type. Click away when you are done |
 | The size of some text | Studio: click the text, then **−** or **+** next to the size in the top bar (or pick a size from the number) |
 | Names, school, date, title | Studio → **More** → **Book details** |
+| The words at the foot of every page | Studio: click them on any page, then click again to type, or press Delete to remove them from every page. They are also **Footer** under **More** → **Book details**. The page number stays |
 | A color, font or text size | Studio → **More** → **Brand kit** |
 | A photo | Studio → **Photos**: upload it, then drag it onto the page, or click a photo on the page and choose Replace |
 | Numbers in a chart | Studio: click the chart, then **Edit data** |

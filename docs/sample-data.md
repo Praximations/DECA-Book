@@ -4,8 +4,9 @@ The team asked for a finished-looking draft, so the research results, quotes, pr
 They agree with each other on every page, but nobody was surveyed, interviewed or observed. DECA entries need the team's own research
 and a signed Statement of Assurances and Academic Integrity, so replace all of this before the book is submitted.
 
-While `"sampleData": true` is set in `book.config.json`, every body page says "Draft with sample data" at the bottom and every
-chart says "Sample data". Set it to `false` when the real numbers are in.
+While `"sampleData": true` is set in `book.config.json`, every chart says "Sample data" and `npm run check` warns. Set it to
+`false` when the real numbers are in. The line at the bottom of each body page ("Blis Farms · Draft with sample data" at first) is a
+separate setting, `"footer"`: the team can change or remove it in the editor (click it on a page, or **More** → **Book details**).
 
 ## Not made up
 - Page 3 (Introduction) is the team's own text, and the facts about the company on pages 1 and 9 come from it.
