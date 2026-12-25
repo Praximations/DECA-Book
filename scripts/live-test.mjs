@@ -294,6 +294,41 @@ async function main() {
   assert(fs.existsSync(path.join(HOST, '.live/chat.jsonl')) && !/chat/.test(git(HOST, 'status', '--porcelain')), 'chat is not kept (only) on the host computer');
   ok('chat reaches the team and stays on the host computer');
 
+  /* 5f. comments (a like, a prompt for an AI, a plan) and the photo library's marks */
+  assert((await stranger.post('/api/comment', { op: 'add', kind: 'plan', text: 'x', file: F03, path: [] })).status === 401, 'a comment was accepted without signing in');
+  r = await maya.post('/api/comment', { op: 'add', kind: 'prompt', text: 'Make this shorter', file: F03, path: [0, 0], tag: 'span', quote: 'Section II', by: 'Somebody Else' });
+  assert(r.status === 200 && r.body.comment.by === 'Maya' && r.body.comment.page === 'introduction' && !r.body.comment.done, 'the comment was not saved under the name of the person who left it: ' + JSON.stringify(r.body));
+  const note = r.body.comment.id;
+  assert((await maya.post('/api/comment', { op: 'add', kind: 'prompt', text: '   ', file: F03, path: [] })).status === 400, 'a prompt with no text was accepted');
+  assert((await maya.post('/api/comment', { op: 'add', kind: 'shout', text: 'x', file: F03, path: [] })).status === 400, 'an unknown kind of comment was accepted');
+  assert((await maya.post('/api/comment', { op: 'add', kind: 'plan', text: 'x', file: '../package.json', path: [] })).status === 400, 'a comment on a file that is not a page was accepted');
+  assert((await maya.post('/api/comment', { op: 'update', id: '../../package', done: true })).status === 400, 'a comment id that is a path was accepted');
+  assert((await maya.post('/api/comment', { op: 'add', kind: 'like', file: F03, path: [] })).status === 200, 'a like needs no text, but was refused');
+  await until(() => leo.saw('comments', (d) => d.comments.some((c) => c.id === note)), 'Leo to see the comment');
+  await until(() => sh(ORIGIN, 'git', ['cat-file', '-e', `refs/heads/main:docs/comments/${note}.json`], { allowFail: true }).status === 0, 'the comment to reach GitHub');
+  r = await leo.post('/api/comment', { op: 'update', id: note, done: true, reply: 'Shortened to two sentences' });
+  const ticked = r.body.comments?.find((c) => c.id === note);
+  assert(r.status === 200 && ticked.done && ticked.doneBy === 'Leo' && ticked.reply === 'Shortened to two sentences' && ticked.by === 'Maya', 'ticking a comment off failed: ' + JSON.stringify(r.body));
+  await until(() => maya.saw('comments', (d) => d.comments.some((c) => c.id === note && c.done)), 'Maya to see the comment ticked off');
+  assert((await maya.get('/api/state')).body.comments.length === 2, 'the comments are not part of what the editor loads');
+  r = await maya.post('/api/comment', { op: 'remove', id: note });
+  assert(r.status === 200 && !r.body.comments.some((c) => c.id === note) && !fs.existsSync(path.join(HOST, 'docs/comments', note + '.json')), 'removing a comment left its file behind');
+  ok('comments are saved one file each under the name of who left them, reach everyone and GitHub, and can be ticked off');
+
+  const photo = (await maya.get('/api/state')).body.images.find((i) => !i.placeholder).raw;
+  assert((await stranger.post('/api/photos', { op: 'addFolder', name: 'Nope' })).status === 401, 'the photo library could be changed without signing in');
+  r = await maya.post('/api/photos', { op: 'set', raw: photo, folder: 'Market', maybe: true });
+  assert(r.status === 200 && r.body.folders.includes('Market') && r.body.images.find((i) => i.raw === photo).maybe === true && r.body.images.find((i) => i.raw === photo).folder === 'Market', 'marking a photo failed: ' + JSON.stringify(r.body).slice(0, 300));
+  assert((await maya.post('/api/photos', { op: 'set', raw: '../../package.json', maybe: true })).status === 400, 'a mark on a file that is not a photo was accepted');
+  assert((await maya.post('/api/photos', { op: 'addFolder', name: 'market' })).status === 400, 'a second folder with the same name was accepted');
+  await until(() => leo.saw('photos', (d) => d.folders.includes('Market') && d.images.some((i) => i.raw === photo && i.maybe)), 'Leo to see the photo marked');
+  await until(() => sh(ORIGIN, 'git', ['show', 'refs/heads/main:docs/photos.json'], { allowFail: true }).stdout.includes(`"${photo}"`), 'the photo marks to reach GitHub');
+  r = await leo.post('/api/photos', { op: 'renameFolder', from: 'Market', to: 'Farmers market' });
+  assert(r.status === 200 && r.body.images.find((i) => i.raw === photo).folder === 'Farmers market', 'renaming a folder did not take its photos along');
+  r = await leo.post('/api/photos', { op: 'removeFolder', name: 'Farmers market' });
+  assert(r.status === 200 && !r.body.folders.length && r.body.images.find((i) => i.raw === photo).maybe === true && !r.body.images.find((i) => i.raw === photo).folder, 'removing a folder should keep its photos and their star');
+  ok('photos can be starred and put in folders; the marks reach everyone and GitHub');
+
   /* 6. a Claude session sends work */
   const line = '<h2><span class="letter">A.</span> Findings of the Research Study</h2>';
   assert(read(A, P07).includes(line), 'test fixture changed: p07 heading not found');

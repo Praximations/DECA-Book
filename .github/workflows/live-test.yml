@@ -29,5 +29,7 @@ jobs:
         run: npm run test:live
       - name: The VS Code add-on's sign-in and helper server
         run: npm run test:addon
+      - name: The tools for AI agents (npm run book)
+        run: npm run test:book
       - name: The book still builds
         run: npm run build

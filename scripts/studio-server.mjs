@@ -5,7 +5,8 @@
 // The browser side lives in studio/ (index.html, studio.css, studio.js, library.js, live.js, team.html).
 // This server is the only thing that writes files, and it writes the same sources you edit in
 // VS Code: src/pages/*.html, src/charts/*.json, src/styles/tokens.css, book.config.json,
-// src/assets/images/raw/ and docs/page-tracker.json. Every change made here is one undo step.
+// src/assets/images/raw/, docs/page-tracker.json, docs/comments/ and docs/photos.json (the last two through
+// scripts/book-data.mjs, which `npm run book` shares). Every change to the book made here is one undo step.
 //
 // • Live preview: every save (here, in VS Code or merged in from GitHub) rebuilds dist/book.html and
 //   refreshes every open canvas.
@@ -27,6 +28,7 @@ import { build, fillPage, pageFiles, SRC } from './build.mjs';
 import { stagePage, PRESENT } from './present.mjs';
 import { ROOT, DIST, config, mb } from './lib.mjs';
 import { shortList } from './live/git.mjs';
+import * as notes from './book-data.mjs';
 
 const STUDIO = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'studio');
 const PAGES = path.join(SRC, 'pages');
@@ -535,7 +537,14 @@ const builtName = (f) => {
   const base = f.replace(/\.[^.]+$/, '');
   return 'assets/images/' + (/\.svg$/i.test(f) ? f : fs.existsSync(path.join(OPT, base + '.png')) ? base + '.png' : base + '.jpg');
 };
-const images = () => fs.readdirSync(RAW_IMAGES).filter((f) => !f.startsWith('.') && /\.(jpe?g|png|webp|heic|tiff?|svg)$/i.test(f)).sort().map((f) => ({ raw: f, built: builtName(f) }));
+/** The photo library: each photo with its marks (folder, "might use", made by an AI) and the pages it is on. */
+function images() {
+  const meta = notes.readPhotoMeta(), use = notes.photoUse();
+  return fs.readdirSync(RAW_IMAGES).filter((f) => !f.startsWith('.') && /\.(jpe?g|png|webp|heic|tiff?|svg)$/i.test(f)).sort().map((f) => {
+    const built = builtName(f), m = meta.photos[f] || {};
+    return { raw: f, built, folder: m.folder || '', maybe: !!m.maybe, ai: !!m.ai, note: m.note || '', usedOn: use.get(built) || [], placeholder: notes.isPlaceholder(f) };
+  });
+}
 function outputs() {
   const cfg = config(), name = cfg.outputName || 'DECA-Book';
   return [`${name}.pdf`, `${name}-compact.pdf`, `${name}.pptx`, `${name}-Canva-Kit.zip`]
@@ -649,15 +658,18 @@ export async function startStudio({ port = 4321, host = '127.0.0.1', live = null
   }
   const schedule = () => { clearTimeout(timer); timer = setTimeout(rebuild, 120); live?.sync.kick(); };
   const rebuildNow = async () => { clearTimeout(timer); await rebuild(); };
-  let trackerTimer = null;
+  const docTimers = {};
   const watchers = [
     fs.watch(SRC, { recursive: true }, (ev, name) => { if (name && !/assets[\\/]images[\\/]optimized/.test(name)) schedule(); }),
     fs.watch(ROOT, (ev, name) => { if (name === 'book.config.json') schedule(); }),
     // the tracker also changes when a Claude session's work is merged in
-    fs.watch(path.join(ROOT, 'docs'), (ev, name) => {
-      if (name !== 'page-tracker.json') return;
-      clearTimeout(trackerTimer);
-      trackerTimer = setTimeout(() => emit('tracker', { tracker: readTracker() }), 200);
+    // (comments and the photo library's marks live in docs/ too, and change the same way)
+    fs.watch(path.join(ROOT, 'docs'), { recursive: true }, (ev, name) => {
+      const n = String(name || '').replace(/\\/g, '/');
+      const kind = n === 'page-tracker.json' ? 'tracker' : n.startsWith('comments') ? 'comments' : n === 'photos.json' ? 'photos' : null;
+      if (!kind) return;
+      clearTimeout(docTimers[kind]);
+      docTimers[kind] = setTimeout(() => emit(kind, kind === 'tracker' ? { tracker: readTracker() } : kind === 'comments' ? { comments: notes.readComments() } : { images: images(), folders: notes.readPhotoMeta().folders }), 200);
       live?.sync.kick();
     }),
   ];
@@ -731,6 +743,13 @@ export async function startStudio({ port = 4321, host = '127.0.0.1', live = null
       }
     }
     return out.result ?? { label: out.label };
+  }
+
+  /** A change to the team's notes (comments, photo folders): saved and shared like any other change, but not an undo step. */
+  async function aside(ctx, what, fn) {
+    const out = live ? await live.sync.lock(async () => fn()) : fn();
+    if (live && what) { live.sync.note(ctx.user.name, what); live.sync.act('save', ctx.user.name, what); }
+    return out;
   }
 
   /* ---------- team chat (live only). Kept on the host computer, never sent to GitHub ---------- */
@@ -810,7 +829,7 @@ export async function startStudio({ port = 4321, host = '127.0.0.1', live = null
     const editable = Object.fromEntries(Object.entries(cfg).filter(([, v]) => typeof v === 'string' || (Array.isArray(v) && v.every((x) => typeof x === 'string'))));
     return {
       root: ctx.local ? ROOT : null, boot, seq, pages: pageFiles(), config: editable, title: cfg.projectTitle, business: cfg.business,
-      tokens: readTokens(), images: images(), charts: charts(), chartTypes: CHART_TYPES,
+      tokens: readTokens(), images: images(), photoFolders: notes.readPhotoMeta().folders, comments: notes.readComments(), charts: charts(), chartTypes: CHART_TYPES,
       outputs: outputs(), tasks: TASKS, running, limit: cfg.limits.pdfMegabytes, bodyLimit: cfg.limits.bodyPages,
       history: historyState(ctx.cid), revs: builtRevs, people: peopleList(), tracker: readTracker(), statuses: STATUSES,
       live: live ? { me: ctx.user.name, branch: live.sync.cfg.branch, link: live.sync.link } : null,
@@ -845,7 +864,11 @@ export async function startStudio({ port = 4321, host = '127.0.0.1', live = null
       at(ctx, b);
       let html = b.html;
       if (!b.chart && !String(html ?? '').trim()) throw bad('nothing to add');
-      if (b.chart) { const name = newChart(b.chart); html = `<figure class="chart" data-chart="${name}" data-height="2.2"></figure>`; }
+      if (b.chart) {
+        const name = newChart(b.chart);
+        if (b.chartData) writeChart(name, { ...b.chartData, type: b.chart });   // the visual maker sends the chart filled in
+        html = `<figure class="chart" data-chart="${name}" data-height="${['1.6', '2.2', '3', '4'].includes(b.height) ? b.height : '2.2'}"></figure>`;
+      }
       return { sel: insert(b.file, b.path, b.where, safeHtml(html)) };
     }),
     remove: (b, ctx) => { notTypedIn(b, ctx.cid); return change(ctx, 'Delete element', () => remove(at(ctx, b).file, b.path)); },
@@ -905,6 +928,45 @@ export async function startStudio({ port = 4321, host = '127.0.0.1', live = null
     },
     chat: (b, ctx) => { if (!live) throw bad('chat is part of the live workspace'); return { msg: say(ctx.user, b.text) }; },
 
+    /* comments on the page: a like, a prompt for an AI, or a plan (docs/comments/, one file each) */
+    comment: async (b, ctx) => {
+      const who = live ? ctx.user.name : '';
+      const page = b.file ? pageName(b.file) : 'a page';
+      if (b.op === 'add') {
+        const c = await aside(ctx, `left a ${notes.KIND_WORDS[b.kind] || 'comment'} on ${page}`, () => notes.addComment({ kind: b.kind, text: b.text, by: who, file: b.file, path: b.path || [], tag: b.tag, quote: b.quote }));
+        emit('comments', { comments: notes.readComments() });
+        return { comment: c, comments: notes.readComments() };
+      }
+      if (b.op === 'update') {
+        const patch = {};
+        for (const k of ['text', 'kind', 'reply', 'done']) if (b[k] !== undefined) patch[k] = b[k];
+        if (patch.done) patch.doneBy = who;
+        if (b.anchor) { patch.path = checkPath(b.anchor.path); patch.quote = b.anchor.quote; patch.tag = b.anchor.tag; }
+        // moving a comment's anchor along with its element is housekeeping: it is saved, but not announced
+        const what = b.done === true ? 'ticked off a comment' : b.done === false ? 'reopened a comment' : b.text !== undefined ? 'changed a comment' : '';
+        await aside(ctx, what, () => notes.updateComment(b.id, patch));
+      } else if (b.op === 'remove') await aside(ctx, 'removed a comment', () => notes.removeComment(b.id));
+      else throw bad('unknown comment action');
+      emit('comments', { comments: notes.readComments() });
+      return { comments: notes.readComments() };
+    },
+    /* the photo library's marks (docs/photos.json): folders, "might use", made by an AI */
+    photos: async (b, ctx) => {
+      if (b.op === 'set') {
+        if (!images().some((i) => i.raw === b.raw)) throw bad('unknown photo');
+        const patch = {};
+        for (const k of ['folder', 'maybe', 'ai', 'note']) if (b[k] !== undefined) patch[k] = b[k];
+        const what = patch.folder !== undefined ? (patch.folder ? `moved the photo ${b.raw} to ${patch.folder}` : `took the photo ${b.raw} out of its folder`) : patch.maybe !== undefined ? (patch.maybe ? `marked the photo ${b.raw} as one we might use` : `unmarked the photo ${b.raw}`) : `changed the photo ${b.raw}`;
+        await aside(ctx, what, () => notes.setPhoto(b.raw, patch));
+      } else if (b.op === 'addFolder') await aside(ctx, 'added a photo folder', () => notes.addFolder(b.name));
+      else if (b.op === 'renameFolder') await aside(ctx, 'renamed a photo folder', () => notes.renameFolder(String(b.from), b.to));
+      else if (b.op === 'removeFolder') await aside(ctx, 'removed a photo folder', () => notes.removeFolder(String(b.name)));
+      else throw bad('unknown photo action');
+      const out = { images: images(), folders: notes.readPhotoMeta().folders };
+      emit('photos', out);
+      return out;
+    },
+
     /* live workspace */
     restore: async (b, ctx) => {
       if (!live) throw bad('history is part of the live workspace');
@@ -917,7 +979,7 @@ export async function startStudio({ port = 4321, host = '127.0.0.1', live = null
       live.sync.approve(String(b.branch));
     },
   };
-  const READS = new Set(['find', 'outer', 'locate', 'presence', 'lock', 'unlock']);
+  const READS = new Set(['find', 'outer', 'locate', 'presence', 'lock', 'unlock', 'comment', 'photos']);
 
   /* ---------- http ---------- */
   const server = http.createServer(async (req, res) => {

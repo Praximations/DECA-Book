@@ -190,6 +190,14 @@ textarea { min-height: 64px; resize: vertical; }
 .list-row .ttl { flex: 1; min-width: 0; }
 .list-row .ttl div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .list-row .ttl small { color: var(--ui-muted); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.list-row.dim .ttl, .list-row.dim .num { opacity: .45; }
+.list-row .tickbtn { width: 24px; height: 24px; padding: 0; flex: none; color: var(--ui-line-2); margin-right: -4px; }
+.list-row .tickbtn svg { width: 19px; height: 19px; }
+.list-row .tickbtn:hover { color: var(--ui-muted); background: none; }
+.list-row .tickbtn.on { color: var(--ui-ok); background: none !important; }
+.list-row .acts .on { color: var(--ui-select); display: flex; }
+.progress { height: 6px; border-radius: 3px; background: var(--ui-line); overflow: hidden; margin: 2px 0 8px; }
+.progress i { display: block; height: 100%; background: var(--ui-ok); border-radius: 3px; transition: width .3s var(--ease); }
 .list-row .acts { display: none; gap: 0; }
 .list-row:hover .acts { display: flex; }
 .list-row .acts button { width: 26px; height: 26px; padding: 0; }
@@ -252,7 +260,17 @@ textarea { min-height: 64px; resize: vertical; }
 .toolbar .spacer { width: 2px; }
 .toolbar .what { font-weight: 600; margin: 0 8px 0 8px; white-space: nowrap; display: flex; align-items: center; gap: 8px; }
 .toolbar .what small { font-weight: 400; color: var(--ui-muted); max-width: 30vw; overflow: hidden; text-overflow: ellipsis; }
+.toolbar .what i { font-style: normal; color: var(--ui-faint); margin: 0 -3px; }
+.toolbar .what .crumb { height: 26px; padding: 0 6px; margin: 0 -4px; border-radius: 7px; font-weight: 500; color: var(--ui-muted); }
+.toolbar .what .crumb:hover { background: var(--ui-hover); color: var(--ui-text); }
 .toolbar .hint { margin: 0 8px 0 2px; white-space: nowrap; }
+/* text size: A− 12 A+ */
+.toolbar .sizer { display: flex; align-items: center; border: 1px solid var(--ui-line-2); border-radius: 9px; height: 32px; }
+.toolbar .sizer button { height: 30px; border-radius: 8px; }
+.toolbar .sizer .ico { width: 28px; padding: 0; }
+.toolbar .sizer .ico svg { width: 15px; height: 15px; }
+.toolbar .sizer .sizeval { border: 0; min-width: 34px; padding: 0 4px; justify-content: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+.toolbar .sizer .sizeval.on { color: var(--ui-select); }
 .toolbar .dd { border: 1px solid var(--ui-line-2); padding: 0 8px 0 10px; }
 .toolbar .dd svg:last-child { width: 14px; height: 14px; color: var(--ui-muted); }
 .toolbar .chipc { width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(0,0,0,.15); display: inline-block; }
@@ -273,6 +291,18 @@ textarea { min-height: 64px; resize: vertical; }
 .hoverbox { border: 1px solid var(--ui-select); opacity: .7; }
 .chip { position: absolute; left: -2px; top: calc(100% + 4px); background: var(--ui-select); color: #fff; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px; white-space: nowrap; }
 .chip.up { top: auto; bottom: calc(100% + 4px); }
+.hoverbox .chip { top: auto; bottom: calc(100% + 3px); left: -1px; font-weight: 500; font-size: 10.5px; padding: 1px 6px; border-radius: 5px; }
+.hoverbox .chip.in { bottom: auto; top: 2px; left: 2px; }
+/* focus on one page: a small bar at the foot of the canvas */
+.focusbar { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 4px; padding: 3px 4px 3px 6px;
+  background: var(--ui-text); color: #fff; border-radius: 12px; box-shadow: var(--shadow); white-space: nowrap; }
+.focusbar span { padding: 0 6px; color: rgba(255,255,255,.75); }
+.focusbar b { color: #fff; font-weight: 600; }
+.focusbar button { color: #fff; height: 28px; border-radius: 8px; }
+.focusbar .ico { width: 28px; padding: 0; }
+.focusbar .ico svg { width: 15px; height: 15px; }
+.focusbar .ghost { background: rgba(255,255,255,.14); padding: 0 10px; margin-left: 4px; }
+.focusbar button:hover { background: rgba(255,255,255,.22); }
 .dropline { position: absolute; display: none; background: var(--ui-select); border-radius: 3px; box-shadow: 0 0 0 2px rgba(255,255,255,.7); }
 .dropbox { border: 2px dashed var(--ui-select); background: var(--ui-select-wash); }
 .float {

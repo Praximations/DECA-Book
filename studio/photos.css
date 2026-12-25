@@ -1,0 +1,86 @@
+/* The Photos panel (studio/photos.js): tabs, folder chips, photo tiles and the spots still waiting
+   for a photo. Every class here starts with ph-, so nothing collides with studio.css. */
+.ph-root { min-height: 100%; display: flex; flex-direction: column; border-radius: 12px; }
+.ph-root.ph-over { outline: 2px dashed var(--ui-gold); outline-offset: 6px; background: var(--ui-gold-wash); }
+
+.ph-up { display: flex; align-items: center; gap: 10px; margin: 2px 0 2px; }
+.ph-up small { color: var(--ui-faint); font-size: 12px; }
+.ph-hint { margin: 8px 0 12px; min-height: 2.9em; }
+
+/* tabs: In use · Might use · All */
+.ph-tabs { display: grid; grid-template-columns: 1fr 1.2fr .8fr; gap: 2px; padding: 3px; background: var(--ui-hover); border-radius: 11px; flex: none; }
+.ph-tabs button { height: 30px; padding: 0 4px; border-radius: 8px; font-size: 12.5px; color: var(--ui-muted); gap: 6px; }
+.ph-tabs button:hover { color: var(--ui-text); }
+.ph-tabs button.ph-on { background: #fff; color: var(--ui-text); font-weight: 600; box-shadow: 0 1px 2px rgba(31, 35, 40, .12); }
+.ph-tabs i { font-style: normal; font-weight: 500; font-size: 11px; color: var(--ui-faint); font-variant-numeric: tabular-nums; }
+
+/* folders */
+.ph-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; }
+.ph-chip { height: 26px; padding: 0 11px; gap: 3px; border-radius: 999px; border: 1px solid var(--ui-line-2); background: #fff; font-size: 12px; color: var(--ui-muted); max-width: 100%; }
+.ph-chip span { overflow: hidden; text-overflow: ellipsis; }
+.ph-chip svg { width: 13px; height: 13px; margin-right: -4px; }
+.ph-chip:hover { border-color: #c9c4ba; color: var(--ui-text); }
+.ph-chip.ph-on { background: var(--ui-text); border-color: var(--ui-text); color: #fff; }
+.ph-chip.ph-drop { border-color: var(--ui-select); background: var(--ui-select-wash); color: var(--ui-select); box-shadow: 0 0 0 3px var(--ui-select-wash); }
+.ph-chip.ph-add { border-style: dashed; }
+.ph-chip.ph-add:hover { border-color: var(--ui-gold); background: var(--ui-gold-wash); }
+input[type=text].ph-newfolder { width: 132px; height: 26px; padding: 0 11px; border-radius: 999px; font-size: 12px; }
+
+/* photo tiles */
+.ph-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 8px; margin-top: 12px; }
+.ph-tile { position: relative; min-width: 0; cursor: grab; }
+.ph-pic { position: relative; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; background: var(--ui-hover); border: 2px solid transparent; transition: border-color .14s var(--ease); }
+.ph-pic img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.ph-pic.ph-svg img { object-fit: contain; padding: 12px; background: #fff; }
+.ph-pic.ph-svg { border-color: var(--ui-line); }
+.ph-tile:hover .ph-pic { border-color: var(--ui-gold); }
+.ph-tile.ph-fresh .ph-pic { border-color: var(--ui-select); box-shadow: 0 0 0 3px var(--ui-select-wash); }
+.ph-name { margin-top: 4px; padding: 0 2px; font-size: 11.5px; color: var(--ui-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.ph-star, .ph-more {
+  position: absolute; top: 5px; width: 26px; height: 26px; padding: 0; border-radius: 50%;
+  background: rgba(255, 255, 255, .94); color: var(--ui-text); box-shadow: 0 1px 3px rgba(0, 0, 0, .22); opacity: 0; transition: opacity .12s var(--ease);
+}
+.ph-star { right: 5px; }
+.ph-more { left: 5px; }
+.ph-star svg, .ph-more svg { width: 15px; height: 15px; }
+.ph-tile:hover .ph-star, .ph-tile:hover .ph-more, .ph-star:focus-visible, .ph-more:focus-visible, .ph-star.ph-on { opacity: 1; }
+.ph-star:hover, .ph-more:hover { background: #fff; }
+.ph-star.ph-on { color: var(--ui-gold-deep); }
+.ph-star.ph-on svg { fill: currentColor; }
+
+.ph-marks { position: absolute; left: 5px; right: 5px; bottom: 5px; display: flex; align-items: center; gap: 4px; pointer-events: none; }
+.ph-badge {
+  pointer-events: auto; height: 18px; padding: 0 6px; border: 0; border-radius: 5px; background: rgba(255, 255, 255, .95); color: var(--ui-text);
+  font-size: 10.5px; font-weight: 600; line-height: 18px; box-shadow: 0 1px 2px rgba(0, 0, 0, .22); font-variant-numeric: tabular-nums;
+}
+button.ph-badge:hover { background: var(--ui-gold-wash); color: var(--ui-gold-deep); }
+.ph-badge.ph-ai { margin-left: auto; background: var(--ui-text); color: #fff; letter-spacing: .04em; }
+
+/* In use: a heading per page, then the spots still waiting */
+.ph-group { display: flex; align-items: baseline; justify-content: flex-start; gap: 7px; width: calc(100% + 12px); height: auto; margin: 16px -6px -6px; padding: 5px 6px; border-radius: 8px; font-size: 12.5px; text-align: left; }
+.ph-group b { font-weight: 600; flex: none; }
+.ph-group small { color: var(--ui-muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+.ph-group:hover { background: var(--ui-hover); }
+.ph-tabs + .ph-group { margin-top: 12px; }
+.panel h3.ph-wait { margin-top: 24px; justify-content: flex-start; gap: 8px; }
+.ph-count { font-size: 11px; font-weight: 600; letter-spacing: 0; color: var(--ui-gold-deep); background: var(--ui-gold-wash); border-radius: 999px; padding: 1px 7px; }
+.ph-spots { display: flex; flex-direction: column; margin: 0 -8px; }
+.ph-spot { display: flex; align-items: flex-start; justify-content: flex-start; gap: 10px; width: 100%; height: auto; padding: 7px 8px; border-radius: 10px; text-align: left; white-space: normal; }
+.ph-spot:hover { background: var(--ui-hover); }
+.ph-spot.ph-on { background: var(--ui-select-wash); }
+.ph-where { flex: none; width: 52px; font-size: 11.5px; font-weight: 600; color: var(--ui-gold-deep); line-height: 1.5; }
+.ph-alt { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.4; }
+.ph-all { align-self: flex-start; margin: 4px 0 0 -8px; padding: 0 8px; color: var(--ui-muted); font-size: 12px; }
+
+.ph-empty { color: var(--ui-muted); font-size: 12.5px; text-align: center; padding: 26px 12px; margin: 0; }
+
+/* the menus (shown in the editor's popover) */
+.ph-menu { min-width: 216px; }
+.ph-menu .menu-item { justify-content: flex-start; }
+.ph-menu .menu-item > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ph-tick { flex: none; color: var(--ui-select); }
+.ph-tick svg { width: 15px; height: 15px; }
+.ph-menu .ph-danger { color: var(--ui-danger); }
+.ph-namerow { display: flex; gap: 6px; padding: 4px; }
+.ph-namerow input[type=text] { flex: 1; min-width: 0; height: 32px; padding: 0 10px; }

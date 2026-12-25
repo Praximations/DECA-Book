@@ -1,0 +1,72 @@
+/* The visual maker (studio/maker.js): type your points once, pick how to show them. */
+.mk { display: flex; flex-direction: column; }
+.mk > .hint:first-child { margin-top: 2px; }
+
+/* the looks: small tiles, one is picked */
+.mk-looks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.mk-look {
+  height: auto; flex-direction: column; gap: 4px; padding: 8px 4px 6px; border: 1px solid var(--ui-line); border-radius: 12px;
+  background: #fff; font-size: 11.5px; color: var(--ui-muted); white-space: normal; line-height: 1.2;
+}
+.mk-look:hover { border-color: var(--ui-gold); }
+.mk-look.on { border-color: var(--ui-select); background: var(--ui-select-wash); color: var(--ui-select); font-weight: 600; box-shadow: 0 0 0 1px var(--ui-select); }
+.mk-look svg { width: 100%; height: 34px; }
+.mk-look svg rect, .mk-look svg circle { fill: #dbba87; }
+.mk-look svg .hi { fill: var(--ui-gold-deep); }
+.mk-look svg .lt { fill: #e7e2d8; }
+.mk-look svg .ring { stroke: #e7e2d8; fill: none; }
+.mk-look svg .arc { stroke: var(--ui-gold-deep); }
+.mk-look svg .ln { stroke: var(--ui-gold-deep); }
+.mk-look-hint { margin: 8px 0 0; min-height: 2.9em; }
+
+/* the points */
+.mk-form .field { margin: 8px 0 0; }
+.mk-form h3 { margin-top: 16px; }
+.mk-rows { display: flex; flex-direction: column; gap: 6px; }
+.mk-row { display: grid; grid-template-columns: 14px minmax(0, 1fr) 62px; gap: 5px; align-items: center; }
+.mk-heads { margin-bottom: 6px; }
+.mk-heads input { background: var(--ui-hover); font-weight: 600; }
+.mk-more { margin-top: -2px; }
+.mk-n { font-size: 11px; font-weight: 600; color: var(--ui-faint); text-align: right; font-variant-numeric: tabular-nums; }
+.mk-in { display: flex; gap: 5px; min-width: 0; }
+.mk-in input { flex: 1 1 0; min-width: 0; padding: 6px 8px; }
+.mk-in input.mk-narrow { flex: 0 0 74px; }
+.mk-in input::placeholder, .mk-form .field input::placeholder { color: var(--ui-faint); }
+.mk-in input.mk-bad { border-color: var(--ui-danger); box-shadow: 0 0 0 3px rgba(217, 58, 58, .1); }
+.mk-acts { display: flex; gap: 0; }
+.mk-acts button { width: 20px; height: 26px; padding: 0; border-radius: 6px; color: var(--ui-faint); }
+.mk-acts button:hover:not(:disabled) { background: var(--ui-hover); color: var(--ui-text); }
+.mk-acts button svg { width: 13px; height: 13px; }
+.mk-under { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
+.mk-add-row { padding: 0 12px 0 8px; }
+.mk-unit { display: flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--ui-line); border-radius: var(--r); }
+.mk-unit > span { font-size: 12px; color: var(--ui-muted); padding: 0 6px 0 8px; }
+.mk-seg { height: 26px; min-width: 30px; padding: 0 8px; border-radius: 7px; font-size: 12px; color: var(--ui-muted); }
+.mk-seg:hover { background: var(--ui-hover); }
+.mk-seg.on { background: var(--ui-text) !important; color: #fff; font-weight: 600; }
+.mk-tip { margin: 8px 0 0; }
+.mk-msg { margin: 0 0 8px; font-size: 12px; color: var(--ui-muted); }
+.mk-msg.bad { color: var(--ui-danger); }
+.mk-msg:empty { display: none; }
+
+/* what stays in view under the points: the preview, then the way onto the page */
+.mk-foot {
+  position: sticky; bottom: -24px; z-index: 1; margin: 14px -16px 0; padding: 12px 16px 14px;
+  background: var(--ui-panel); border-top: 1px solid var(--ui-line);
+}
+/* the preview: the book's own styles, scaled to fit; it can be dragged onto a page */
+.mk-preview { border: 1px solid var(--ui-line); border-radius: 12px; background: #fff; overflow: hidden; display: flex; justify-content: center; align-items: center; }
+.mk-preview[draggable="true"] { cursor: grab; }
+.mk-preview[draggable="true"]:hover { border-color: var(--ui-gold); box-shadow: var(--shadow-1); }
+.mk-preview .pv-host { pointer-events: none; display: block; flex: none; }
+.mk-preview.empty .pv-host { display: none; }
+.mk-empty { display: none; padding: 14px 16px; text-align: center; font-size: 12px; color: var(--ui-faint); }
+.mk-preview.empty .mk-empty { display: block; }
+.mk-preview.empty { background: #fdfcfa; border-style: dashed; border-color: var(--ui-line-2); }
+.mk-add { width: 100%; height: 38px; margin-top: 10px; }
+.mk-where { margin: 7px 0 0; font-size: 12px; color: var(--ui-muted); text-align: center; }
+.mk-again { display: flex; justify-content: flex-end; margin-top: 4px; }
+.mk-again button { color: var(--ui-muted); font-size: 12px; height: 28px; }
+
+/* where runtime.js draws a chart before it is shown in the preview: laid out, never seen */
+.mk-rig { position: fixed; left: -10000px; top: 0; width: 900px; height: 700px; border: 0; visibility: hidden; pointer-events: none; }

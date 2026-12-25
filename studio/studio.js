@@ -67,6 +67,14 @@ let cid;                     // this browser tab, so the server can tell people 
 try { cid = sessionStorage.getItem('deca-cid'); if (!cid) { cid = crypto.randomUUID(); sessionStorage.setItem('deca-cid', cid); } } catch { cid = String(Math.random()).slice(2); }
 /** What studio/live.js (people, team panel, chat) plugs into. */
 const hooks = { overlay: () => {}, page: () => {}, select: () => {}, reloaded: () => {}, event: () => {}, team: null };
+/** What the other parts of the editor (notes.js: comments, photos.js: photo library, maker.js: visual maker) listen to:
+    on('select' | 'overlay' | 'reloaded' | 'page' | 'state' | 'event' | 'float' | 'toolbar' | 'doc' | 'thumbs' | 'view', fn). */
+const subs = {};
+const on = (name, fn) => { (subs[name] ||= []).push(fn); };
+const fire = (name, ...a) => { for (const fn of subs[name] || []) try { fn(...a); } catch (e) { console.error(e); } };
+/** Panels those parts add or take over: { id, title, render(body) }. */
+const extraPanels = {};
+function addPanel(p) { extraPanels[p.id] = p; if (p.title) TITLES[p.id] = p.title; if (state) { renderRail(); if (panel === p.id) renderPanel(); } }
 let z = 1, fit = true, grid = false;
 let active = 0, reloadTicket = 0, reloadPending = false, firstLoad = true;
 let sel = null;              // { el, file, path, front }
@@ -83,6 +91,14 @@ const frames = [$('#f0'), $('#f1')];
 const front = () => frames[active];
 const doc = () => front().contentDocument;
 const isFrontFile = (f) => !/^p\d+/.test(f || '');
+/* View: pages a person hides for themselves, and focus on one page. Neither changes the book, the
+   downloads or anybody else's screen. Pages are remembered by name, so they stay hidden when renumbered. */
+const keyOf = (file) => String(file || '').replace(/^p?\d+-?/, '').replace(/\.html$/, '') || String(file || '');
+let hidden = new Set();
+try { hidden = new Set(JSON.parse(localStorage.getItem('deca-hidden') || '[]')); } catch {}
+let focusFile = null;
+const isHidden = (file) => hidden.has(keyOf(file));
+const isDone = (file) => state?.tracker?.[file]?.status === 'done';
 
 /* =====================================================================
    Server calls
@@ -128,6 +144,7 @@ async function refreshState() {
   $('#docTitle').replaceChildren(state.title || 'DECA Book', h('small', {}, state.business || ''));
   running = state.running;
   renderDownloadBtn();
+  fire('state', state);
 }
 function setHistory(hs) {
   const u = $('#undoBtn'), r = $('#redoBtn');
@@ -205,6 +222,7 @@ async function reloadCanvas() {
   if (panel === 'pages' || panel === 'layers') renderPanel();
   if (panel === 'find' && findState.q.trim()) runFind(); else highlightFind();
   hooks.reloaded();
+  fire('reloaded');
 }
 async function reloadAll() {
   if (editing) { reloadPending = true; return; }
@@ -231,6 +249,18 @@ const PREVIEW_CSS = `
   .studio-bar button:hover { background: rgba(31,35,40,.07); color: #1f2328; }
   .studio-bar button svg { width: 16px; height: 16px; display: block; }
   .studio-p.current .studio-bar b { color: #7b61ff; }
+  .studio-bar .done { margin-right: 4px; color: #b9bdc4; }
+  .studio-bar .done.on, .studio-bar .done.on:hover { color: #2f8f5b; }
+  .studio-bar .tag { color: #2f8f5b; font-weight: 600; margin-right: 6px; font-size: 12px; }
+  .studio-bar .show { all: unset; cursor: pointer; width: auto; padding: 0 10px; height: 24px; border-radius: 7px; background: #fff; color: #1f2328; font-weight: 600; font-size: 12px; box-shadow: 0 0 0 1px #dad6ce; }
+  .studio-p .only-hidden { display: none; }
+  .studio-p.is-hidden { padding-top: 0; height: 34px; margin-top: 8px; margin-bottom: 8px; }
+  .studio-p.is-hidden .page, .studio-p.is-hidden .not-hidden { display: none !important; }
+  .studio-p.is-hidden .only-hidden { display: inline-flex; }
+  .studio-p.is-hidden .studio-bar { top: 2px; padding: 0 10px; background: rgba(31,35,40,.05); border-radius: 9px; }
+  .studio-p.is-hidden .studio-bar b, .studio-p.is-hidden .studio-bar .t { color: #9aa0a8; }
+  body.studio-focus .studio-p:not(.focus) { display: none; }
+  body.studio-focus { padding-bottom: 30px; }
   body.studio-grid { display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 30px 70px; padding: 40px 50px 200px; }
   body.studio-grid .studio-p { margin: 0; padding-top: 90px; cursor: pointer; }
   body.studio-grid .studio-bar { height: 80px; font-size: 44px; }
@@ -281,20 +311,22 @@ function prepareDoc(d) {
     page.before(w);
     const bar = d.createElement('div'); bar.className = 'studio-bar';
     const over = f.num && state && f.num > state.bodyLimit;
-    let html = `<b>${f.label}</b>`;
+    // Tick it off when it is finished; hide it or focus on it for yourself. Moving, copying and deleting a page are in the toolbar above.
+    let html = `<button class="done" data-act="done"></button><b>${f.label}</b><span class="tag only-done">done</span>`;
     if (over) html += `<span class="warn">over the ${state.bodyLimit}-page limit</span>`;
     if (f.overflow) html += `<span class="warn">runs past the bottom margin</span>`;
     html += `<span class="t">${esc([f.section, f.sub].filter(Boolean).join(' · '))}</span>`;
-    if (!f.front) html += `<span class="wc">${wordsLabel(f.words)}</span>`;
-    if (!f.front) {
-      html += `<button data-act="up" title="Move page up">${icon('up')}</button><button data-act="down" title="Move page down">${icon('down')}</button>` +
-        `<button data-act="duplicate" title="Duplicate page">${icon('copy')}</button><button data-act="remove" title="Delete page">${icon('trash')}</button>`;
-    }
-    if (!f.front || page.querySelector('[data-toc-target]')) html += `<button data-act="add" title="Add a page after this one">${icon('plus')}</button>`;
+    html += `<span class="wc only-hidden">hidden on your screen only</span><button class="show only-hidden" data-act="hide" title="Show this page again">Show</button>`;
+    if (!f.front) html += `<span class="wc not-hidden">${wordsLabel(f.words)}</span>`;
+    html += `<button class="not-hidden" data-act="comment" title="Comment on this page">${icon('comment')}</button>` +
+      `<button class="not-hidden" data-act="focus" title="Focus: show only this page">${icon('focus')}</button>` +
+      `<button class="not-hidden" data-act="hide" title="Hide this page for now (only on your screen; the book and the downloads keep it)">${icon('eyeOff')}</button>`;
+    if (!f.front || page.querySelector('[data-toc-target]')) html += `<button class="not-hidden" data-act="add" title="Add a page after this one">${icon('plus')}</button>`;
     bar.innerHTML = html;
     w.append(bar, page);
   }
   d.body.dataset.total = total;
+  applyView(d);
 
   d.addEventListener('mousedown', onDown, true);
   d.addEventListener('click', onClick, true);
@@ -316,6 +348,90 @@ function prepareDoc(d) {
     setZoom(z * (e.deltaY < 0 ? 1.1 : 1 / 1.1), { x: e.clientX * z, y: e.clientY * z });
   }, { passive: false });
   wireDrops(d);
+  fire('doc', d);
+}
+
+/* ---------- view: ticks, hidden pages, focus ---------- */
+/** Puts the ticks, the hidden pages and the focus onto a page document (and the strip and panel that mirror them). */
+function applyView(d = doc()) {
+  if (!d?.body) return;
+  if (!d.querySelector('.studio-p')) return;   // the spare frame, before it has a book in it
+  if (focusFile && !d.querySelector(`.studio-p[data-file="${CSS.escape(focusFile)}"]`)) {
+    // the page was renumbered or removed: follow it by name, or leave focus
+    const again = [...d.querySelectorAll('.studio-p')].find((w) => keyOf(w.dataset.file) === keyOf(focusFile));
+    focusFile = again ? again.dataset.file : null;
+  }
+  d.body.classList.toggle('studio-focus', !!focusFile && !grid);
+  for (const w of d.querySelectorAll('.studio-p')) {
+    const f = w.dataset.file, done = isDone(f), foc = f === focusFile;
+    w.classList.toggle('focus', foc);
+    w.classList.toggle('is-hidden', isHidden(f) && !foc && !grid);
+    const b = w.querySelector('.studio-bar .done');
+    if (b) { b.classList.toggle('on', done); b.innerHTML = icon(done ? 'done' : 'circle'); b.title = done ? 'Done. Click to mark it as not finished' : 'Mark this page as done'; }
+    const tag = w.querySelector('.only-done'); if (tag) tag.style.display = done ? '' : 'none';
+  }
+  const td = $('#thumbs').contentDocument;
+  for (const t of td?.querySelectorAll('.t') || []) {
+    t.classList.toggle('done', isDone(t.dataset.file));
+    t.classList.toggle('hid', isHidden(t.dataset.file));
+  }
+  drawFocusBar();
+}
+function refreshView() {
+  frames.forEach((f) => applyView(f.contentDocument));
+  if (panel === 'pages') renderPanel();
+  positionOverlay();
+  fire('view');
+}
+async function toggleDone(file) {
+  if (!state.tracker?.[file]) return;
+  const done = !isDone(file);
+  state.tracker[file].status = done ? 'done' : 'doing';
+  refreshView();
+  try { state.tracker = (await api('tracker', { file, status: done ? 'done' : 'doing' }, true)).tracker; }
+  catch (e) { toast(e.message, true); await refreshState(); }
+  refreshView();
+}
+function toggleHidden(file) {
+  const k = keyOf(file), was = hidden.has(k);
+  if (was) hidden.delete(k); else hidden.add(k);
+  try { localStorage.setItem('deca-hidden', JSON.stringify([...hidden])); } catch {}
+  if (!was && sel?.file === file) clearSel();
+  refreshView();
+  if (!was) toast('Hidden on your screen only. The book, the downloads and your teammates still have it.');
+  else scrollToPage(file);
+}
+function showAllPages() {
+  hidden.clear();
+  try { localStorage.removeItem('deca-hidden'); } catch {}
+  refreshView();
+}
+/** Focus: only this page on the canvas. Esc, or the bar at the top, leaves it. */
+function setFocus(file) {
+  if (grid && file) toggleGrid(false);
+  focusFile = file || null;
+  clearSel();
+  refreshView();
+  if (fit) setZoom(fitZoom());
+  if (file) { doc().scrollingElement.scrollTop = 0; setCurrent(file); }
+  else if (current) scrollToPage(current);
+  renderToolbar();
+}
+function stepFocus(dir) {
+  const files = [...doc().querySelectorAll('.studio-p')].map((w) => w.dataset.file).filter((f) => !isHidden(f) || f === focusFile);
+  const to = files[files.indexOf(focusFile) + dir];
+  if (to) setFocus(to);
+}
+function drawFocusBar() {
+  let bar = $('#focusBar');
+  if (!focusFile || grid) { bar?.remove(); return; }
+  if (!bar) { bar = h('div', { class: 'focusbar', id: 'focusBar' }); $('#canvas').append(bar); }
+  const page = doc()?.querySelector(`.page[data-file="${CSS.escape(focusFile)}"]`);
+  bar.replaceChildren(
+    btn({ icon: 'left', title: 'Previous page', onClick: () => stepFocus(-1) }),
+    h('span', {}, 'Only ', h('b', {}, page ? pageFacts(page).label.toLowerCase() : 'this page')),
+    btn({ icon: 'right', title: 'Next page', onClick: () => stepFocus(1) }),
+    btn({ label: 'Show all pages', cls: 'ghost', title: 'Leave focus (Esc)', onClick: () => setFocus(null) }));
 }
 
 /* ---------- zoom ---------- */
@@ -325,7 +441,7 @@ function fitZoom() {
     const cols = c.clientWidth > 1400 ? 5 : c.clientWidth > 950 ? 4 : 3;
     return (c.clientWidth - 30) / (cols * 816 + (cols - 1) * 70 + 100);
   }
-  return clamp((c.clientWidth - 90) / 816, 0.25, 1);
+  return clamp((c.clientWidth - 90) / 816, 0.25, focusFile ? 1.3 : 1);
 }
 function setZoom(nz, anchor) {
   nz = clamp(nz, 0.1, 2);
@@ -348,7 +464,7 @@ function updateZoomUI() {
 }
 function toggleGrid(on = !grid) {
   grid = on;
-  frames.forEach((f) => f.contentDocument?.body?.classList.toggle('studio-grid', grid));
+  frames.forEach((f) => { f.contentDocument?.body?.classList.toggle('studio-grid', grid); applyView(f.contentDocument); });
   clearSel();
   fit = true;
   setZoom(fitZoom());
@@ -359,6 +475,7 @@ function toggleGrid(on = !grid) {
 function wrapOf(file, d = doc()) { return d?.querySelector(`.studio-p[data-file="${CSS.escape(file)}"]`); }
 function scrollToPage(file, smooth) {
   const w = wrapOf(file); if (!w) return;
+  if (focusFile && file !== focusFile) return setFocus(file);   // in focus, going to a page means focusing on it
   doc().scrollingElement.scrollTo({ top: Math.max(0, w.offsetTop - 12), left: grid ? 0 : doc().scrollingElement.scrollLeft, behavior: smooth ? 'smooth' : 'auto' });
   setCurrent(file);
 }
@@ -367,6 +484,7 @@ function trackPage(force) {
   const mid = d.documentElement.clientHeight / 2;
   let best = null, bestD = Infinity;
   for (const w of d.querySelectorAll('.studio-p')) {
+    if (focusFile && w.dataset.file !== focusFile) continue;
     const r = w.getBoundingClientRect();
     const dist = r.top <= mid && r.bottom >= mid ? 0 : Math.min(Math.abs(r.top - mid), Math.abs(r.bottom - mid));
     if (dist < bestD) { bestD = dist; best = w; }
@@ -395,7 +513,7 @@ function setCurrent(file, quiet) {
   if (changed && panel === 'layers') renderPanel();
   if (changed && !sel && !quiet) renderToolbar();
   if (changed && panel === 'pages') document.querySelectorAll('.list-row[data-file]').forEach((r) => r.classList.toggle('current', r.dataset.file === file));
-  if (changed) hooks.page(file);
+  if (changed) { hooks.page(file); fire('page', file); }
 }
 function updateBadge() {
   const n = doc()?.querySelectorAll('.page.body').length || 0, lim = state?.bodyLimit || 20;
@@ -405,8 +523,9 @@ function updateBadge() {
 }
 
 /* =====================================================================
-   Picking elements (Canva style: the first click takes the outer group,
-   each further click goes one level in; Ctrl+click goes straight to the innermost)
+   Picking elements: one click takes exactly what you point at (a text, a photo, a chart, a table
+   cell). Click a selected text again to type in it. The boxes around it are in the toolbar's
+   breadcrumb, and Esc steps out one box at a time.
    ===================================================================== */
 const isInlineEl = (el) => el.tagName !== 'IMG' && ['inline', 'contents'].includes(cs(el).display);
 function deepest(t) {
@@ -419,9 +538,18 @@ function deepest(t) {
   while (el.parentElement !== page && isInlineEl(el)) el = el.parentElement;
   return el;
 }
-/** The groups from the page down to `el`. Wrappers that only lay out the page (.spread, .half)
-    and a table's body are skipped, so a first click picks the part you pointed at (a table goes
-    table → row → cell); "Select parent" still reaches them. */
+/** What a click on `t` picks: the thing under the pointer itself, never a wrapper around it. */
+function pickAt(t) {
+  const deep = deepest(t);
+  if (!deep) return null;
+  const chart = deep.closest('figure.chart');
+  if (chart) return chart;                                           // a chart is one thing, not its bars
+  const list = deep.tagName === 'LI' ? deep.parentElement : null;
+  if (list && isEditable(list)) return list;                         // a list is typed in as one text
+  return deep;
+}
+/** The boxes from the page down to `el`. Wrappers that only lay out the page (.spread, .half) and a
+    table's body are left out of the breadcrumb; "Select the box around this" still reaches them. */
 const LAYOUT = '.spread, .half, thead, tbody, tfoot';
 function chainOf(el) {
   const page = el.closest('.page'), c = [];
@@ -460,12 +588,12 @@ function onDown(e) {
   if (e.target.closest?.('.studio-bar')) return;
   if (editing) { if (editing.el.contains(e.target)) return; commitEdit(); }
   if (grid) return;
-  const deep = deepest(e.target);
+  const pick = pickAt(e.target);
   justSelected = false;
-  if (!deep) return;
-  if (e.ctrlKey || e.metaKey) { select(deep); justSelected = true; return; }
-  if (sel && sel.el.isConnected && sel.el.contains(deep)) return;
-  select(chainOf(deep)[0]);
+  if (!pick) return;
+  // Inside what is selected already: leave it, so it can be dragged. The click that follows goes further in.
+  if (sel && sel.el.isConnected && sel.el.contains(pick)) return;
+  select(pick);
   justSelected = true;
 }
 function onClick(e) {
@@ -484,27 +612,26 @@ function onClick(e) {
     return;
   }
   if (dragJustEnded) return;
-  const deep = deepest(e.target);
-  if (!deep) {
+  const pick = pickAt(e.target);
+  if (!pick) {
     clearSel();
     const w = e.target.closest?.('.studio-p');
     if (w) setCurrent(w.dataset.file);
-  } else if (!justSelected && sel && sel.el !== deep && sel.el.contains(deep)) {
-    const c = chainOf(deep);
-    select(c[c.indexOf(sel.el) + 1]);
+  } else if (!justSelected && sel) {
+    if (sel.el === pick) { if (isEditable(pick)) startEdit(true, e); }   // click a selected text again: type in it
+    else if (sel.el.contains(pick)) select(pick);
   }
   justSelected = false;
 }
 function onDbl(e) {
   if (editing || grid || e.target.closest?.('.studio-bar')) return;
-  const deep = deepest(e.target);
+  const deep = pickAt(e.target);
   if (!deep) return;
   e.preventDefault();
   if (deep.tagName === 'IMG') { select(deep); openPanel('photos', true); return toast('Pick a photo to swap in, or drag one onto it'); }
   if (deep.matches('figure.chart')) { select(deep); return openPanel('charts', true); }
-  const target = deep.tagName === 'LI' ? deep.parentElement : deep;
-  select(target);
-  if (isEditable(target)) startEdit(true);
+  select(deep);
+  if (isEditable(deep)) startEdit(true);
 }
 let hoverRaf = 0;
 function onMove(e) {
@@ -512,14 +639,13 @@ function onMove(e) {
   hoverRaf = requestAnimationFrame(() => {
     hoverRaf = 0;
     if (editing || drag || grid) return hideHover();
-    const deep = deepest(e.target);
-    let t = null;
-    if (deep) {
-      if (sel && sel.el.isConnected && sel.el.contains(deep)) { const c = chainOf(deep); t = c[c.indexOf(sel.el) + 1] || null; }
-      else t = chainOf(deep)[0];
-    }
-    if (!t) return hideHover();
-    place($('#hoverbox'), rectOf(t), 1);
+    const t = pickAt(e.target);
+    if (!t || t === sel?.el) return hideHover();
+    const r = rectOf(t);
+    place($('#hoverbox'), r, 1);
+    const chip = $('#hoverchip');
+    chip.textContent = nameOf(t) + (isEditable(t) ? '' : t.tagName === 'IMG' ? ' · double-click to swap' : '');
+    chip.classList.toggle('in', r.y < 22);
   });
 }
 function hideHover() { $('#hoverbox').style.display = 'none'; }
@@ -539,15 +665,17 @@ function select(el, opts = {}) {
   if (panel === 'layers') syncLayers();
   if (opts.scroll) revealEl(el);
   hooks.select(sel);
+  fire('select', sel);
 }
 function clearSel() {
   sel?.el?.removeAttribute('draggable');
   sel = null;
   positionOverlay();
   renderToolbar();
-  if (panel === 'advanced') renderPanel();
+  if ((panel === 'advanced' || panel === 'charts') && !$('#panelBody').contains(document.activeElement)) renderPanel();
   if (panel === 'layers') syncLayers();
   hooks.select(null);
+  fire('select', null);
 }
 function restoreSelection() {
   clearTimeout(pendingTimer);
@@ -557,7 +685,8 @@ function restoreSelection() {
   sel = null;
   if (!want) { positionOverlay(); renderToolbar(); return; }
   const el = want.path ? byPath(doc(), want.file, want.path) : null;
-  if (el && !el.classList.contains('page')) select(el, { scroll: reveal });
+  // what was selected may be gone (an undo took it back): never land on a part the book draws itself, such as the page footer
+  if (el && !el.classList.contains('page') && !el.closest('[data-generated]')) select(el, { scroll: reveal });
   else { clearSel(); if (reveal && want.file) scrollToPage(want.file); }
 }
 function revealEl(el) {
@@ -573,6 +702,7 @@ function place(box, r, pad = 0) {
 function positionOverlay() {
   const sb = $('#selbox'), fl = $('#float');
   hooks.overlay();
+  fire('overlay');
   if (!sel || !sel.el.isConnected || sel.el.ownerDocument !== doc()) { sb.style.display = 'none'; fl.style.display = 'none'; return; }
   const r = rectOf(sel.el), c = $('#canvas');
   place(sb, r, 3);
@@ -609,6 +739,7 @@ function renderFloat() {
   }
   if (el.parentElement && !el.parentElement.classList.contains('page')) f.append(btn({ icon: 'parent', title: 'Select the group around this (Esc goes all the way out)', onClick: () => select(el.parentElement) }));
   if (isEditable(el) || el.tagName === 'LI') f.append(btn({ icon: 'edit', title: 'Edit text (Enter)', onClick: () => startEdit() }));
+  fire('float', f, sel);
   f.append(btn({ icon: 'more', title: 'Advanced: classes, style, source', onClick: () => openPanel('advanced', true) }));
 }
 
@@ -631,7 +762,7 @@ function cleanHTML(html) {
   walk(t.content);
   return t.innerHTML.replace(/&nbsp;/g, ' ').replace(/(\s*<br>\s*)+$/, '');
 }
-function startEdit(fromDblClick) {
+function startEdit(fromDblClick, at) {
   if (!sel || editing) return;
   let el = sel.el;
   if (el.tagName === 'LI') { el = el.parentElement; select(el); }
@@ -642,8 +773,14 @@ function startEdit(fromDblClick) {
   el.focus();
   // Tell the others; if a teammate is already typing here, step back
   api('lock', { file: sel.file, path: sel.path }, true).catch((e) => { if (e.status === 423 && editing?.el === el) { abortEdit(); toast(e.message, true); } });
-  if (!fromDblClick) {
-    const d = doc(), r = d.createRange();
+  const d = doc();
+  if (at) {
+    // clicked again on a selected text: the caret goes where the click was
+    const r = d.caretRangeFromPoint ? d.caretRangeFromPoint(at.clientX, at.clientY)
+      : d.caretPositionFromPoint ? (() => { const c = d.caretPositionFromPoint(at.clientX, at.clientY); if (!c) return null; const x = d.createRange(); x.setStart(c.offsetNode, c.offset); return x; })() : null;
+    if (r && el.contains(r.startContainer)) { r.collapse(true); d.getSelection().removeAllRanges(); d.getSelection().addRange(r); }
+  } else if (!fromDblClick) {
+    const r = d.createRange();
     r.selectNodeContents(el); r.collapse(false);
     d.getSelection().removeAllRanges(); d.getSelection().addRange(r);
   }
@@ -922,6 +1059,11 @@ const THUMB_CSS = `
   .t.cur .lbl { color: #7b61ff; }
   .t.over .lbl { color: #d93a3a; }
   .t.dragging { opacity: .35; }
+  .t .tick { position: absolute; right: -30px; top: -30px; width: 190px; height: 190px; border-radius: 50%; background: #2f8f5b; color: #fff; display: none; align-items: center; justify-content: center; box-shadow: 0 0 0 16px #fff; }
+  .t .tick svg { width: 120px; height: 120px; stroke-width: 2.6; }
+  .t.done .tick { display: flex; }
+  .t.hid .page { opacity: .28; }
+  .t.hid .lbl { color: #b9bdc4; text-decoration: line-through; }
   .ins { position: absolute; top: 40px; width: 22px; height: 1080px; margin-left: -41px; background: #7b61ff; border-radius: 11px; display: none; }
 `;
 let thumbTicket = 0;
@@ -940,7 +1082,8 @@ async function loadThumbs() {
     if (fx.num) { t.dataset.body = '1'; t.draggable = true; }
     t.title = [fx.label, fx.section].filter(Boolean).join(' · ');
     page.before(t);
-    t.append(page, Object.assign(d.createElement('div'), { className: 'lbl', textContent: fx.num ?? (fx.label === 'Title page' ? 'Title' : 'Contents') }));
+    t.append(page, Object.assign(d.createElement('div'), { className: 'lbl', textContent: fx.num ?? (fx.label === 'Title page' ? 'Title' : 'Contents') }),
+      Object.assign(d.createElement('div'), { className: 'tick', innerHTML: icon('tick') }));
   }
   const ins = Object.assign(d.createElement('div'), { className: 'ins' });
   d.body.append(ins);
@@ -953,6 +1096,7 @@ async function loadThumbs() {
     const t = e.target.closest('.t'); if (!t) return;
     clearSel();
     if (grid) toggleGrid(false);
+    if (isHidden(t.dataset.file) && !focusFile) toast('This page is hidden on your screen: press Show on its bar to bring it back');
     scrollToPage(t.dataset.file, true);
   });
   const bodies = () => [...d.querySelectorAll('.t[data-body]')];
@@ -986,8 +1130,14 @@ async function loadThumbs() {
   d.addEventListener('drop', (e) => e.preventDefault());
   d.addEventListener('dragend', () => { ins.style.display = 'none'; d.querySelectorAll('.dragging').forEach((t) => t.classList.remove('dragging')); endDrag(); });
   if (current) setCurrent(current, true);
+  applyView();
+  fire('thumbs', d);
 }
 async function pageAction(act, file, index) {
+  if (act === 'done') return toggleDone(file);
+  if (act === 'hide') return toggleHidden(file);
+  if (act === 'focus') return setFocus(focusFile === file ? null : file);
+  if (act === 'comment') { clearSel(); setCurrent(file); return fire('pageComment', file); }
   const list = [...doc().querySelectorAll('.page.body')].map((p) => p.dataset.file);
   const i = list.indexOf(file);
   const facts = pageFacts(doc().querySelector(`.page[data-file="${CSS.escape(file)}"]`));
@@ -1057,9 +1207,16 @@ function renderToolbar() {
   if (grid) { tb.append(h('div', { class: 'what' }, 'Grid view', h('small', {}, 'Click a page to open it · drag pages in the strip below to reorder'))); return; }
   if (!sel) return pageTools(tb);
   const el = sel.el, kind = kindOf(el);
-  tb.append(h('div', { class: 'what' }, nameOf(el)));
+  // where this sits: the boxes around it are one click away
+  const what = h('div', { class: 'what' });
+  const around = chainOf(el).slice(0, -1);
+  if (around.length > 2) what.append(btn({ cls: 'crumb', label: '…', title: 'Further out: ' + around.slice(0, -2).map(nameOf).join(' › '), onClick: () => select(around.at(-3)) }), h('i', {}, '›'));
+  for (const a of around.slice(-2)) what.append(btn({ cls: 'crumb', label: nameOf(a), title: `Select the ${nameOf(a).toLowerCase()} this is in`, onClick: () => select(a) }), h('i', {}, '›'));
+  what.append(h('b', {}, nameOf(el)));
+  tb.append(what);
   if (!sel.front && el.matches('table.gantt td:not(:first-child)')) ganttTools(tb, el);
   if (kind === 'text' || kind === 'list') textTools(tb, el, kind);
+  else if (el.matches('table') && !el.closest('[data-generated]')) { sizeTools(tb, el); tb.append(h('div', { class: 'sep' })); }
   if (kind === 'image') imageTools(tb, el);
   if (kind === 'chart') chartTools(tb, el);
   if (kind === 'box' && !sel.front && el.matches('.grid-2, .grid-3, .grid-4')) columnTools(tb, el);
@@ -1068,6 +1225,7 @@ function renderToolbar() {
   if (kind === 'generated') tb.append(h('span', { class: 'hint' }, 'Filled in automatically from book.config.json and the page headings'));
   if (el.matches('table.gantt')) tb.append(h('span', { class: 'hint' }, 'Ctrl+click a month cell to fill it'));
   tb.append(h('div', { class: 'spacer' }));
+  fire('toolbar', tb, sel);
   tb.append(btn({ icon: 'advanced', label: 'Advanced', title: 'Classes, inline style and the source line', onClick: () => openPanel('advanced', true) }));
 }
 function textTools(tb, el, kind) {
@@ -1079,6 +1237,7 @@ function textTools(tb, el, kind) {
       op('style', { file: sel.file, path: sel.path, tag: s.tag, cls: swapClass(el, STYLE_CLASSES, s.cls) || null }), { previews: true }));
     tb.append(dd, h('div', { class: 'sep' }));
   }
+  if (canSize(el)) { sizeTools(tb, el); tb.append(h('div', { class: 'sep' })); }
   tb.append(
     btn({ icon: 'bold', title: 'Bold (Ctrl+B)', keep: true, onClick: () => textCommand('bold') }),
     btn({ icon: 'italic', title: 'Italic (Ctrl+I)', keep: true, onClick: () => textCommand('italic') }));
@@ -1097,6 +1256,31 @@ function textTools(tb, el, kind) {
   if (editing) tb.append(btn({ label: 'Done', cls: 'primary', onClick: () => commitEdit() }));
   else tb.append(btn({ icon: 'edit', label: 'Edit text', onClick: () => startEdit() }));
   if (el.tagName === 'H2' && !/^[A-Z]\./.test(el.textContent.trim())) tb.append(h('span', { class: 'warn' }, h('span', { html: icon('warn') }), 'Start with its letter (A., B., …) so the contents page lists it'));
+}
+/* Text size: classes fs-7 … fs-72 from components.css (points, like the rest of the book), so it exports everywhere. */
+const SIZES = [7, 8, 9, 10, 11, 12, 14, 16, 18, 21, 24, 28, 32, 36, 42, 48, 60, 72];
+const SIZE_CLASSES = SIZES.map((n) => 'fs-' + n);
+const ptOf = (el) => Math.round(parseFloat(cs(el).fontSize) * 0.75 * 2) / 2;
+const canSize = (el) => !!el && !el.closest('[data-generated]') && !el.matches('h1[data-section]') && (el.matches('table') || ['text', 'list'].includes(kindOf(el)));
+const setSize = (el, n) => setClass(el, swapClass(el, SIZE_CLASSES, n ? 'fs-' + n : ''), 'Text size');
+function stepSize(dir) {
+  const el = sel?.el;
+  if (!canSize(el)) return;
+  const pt = ptOf(el);
+  const n = dir > 0 ? SIZES.find((x) => x > pt + 0.01) : SIZES.findLast((x) => x < pt - 0.01);
+  if (!n) return toast(dir > 0 ? 'That is the largest size' : 'That is the smallest size');
+  setSize(el, n);
+}
+function sizeTools(tb, el) {
+  const own = SIZES.find((n) => el.classList.contains('fs-' + n));
+  const val = btn({ cls: 'ghost dd sizeval' + (own ? ' on' : ''), label: String(ptOf(el)), title: 'Text size, in points', keep: true });
+  val.onclick = () => {
+    const items = [{ label: own ? "Back to the style's own size" : "The style's own size", value: 0 }, ...SIZES.map((n) => ({ label: String(n), value: n }))];
+    openPop(val, menu(items, items.findIndex((i) => i.value === (own || 0)), (i) => setSize(el, i.value)));
+  };
+  tb.append(h('div', { class: 'sizer', title: 'Text size' },
+    btn({ icon: 'minus', title: 'Smaller (Ctrl+Shift+,)', keep: true, onClick: () => stepSize(-1) }), val,
+    btn({ icon: 'plus', title: 'Larger (Ctrl+Shift+.)', keep: true, onClick: () => stepSize(1) })));
 }
 function imageTools(tb, el) {
   tb.append(btn({ icon: 'swap', label: 'Replace', title: 'Pick another photo', onClick: () => { openPanel('photos', true); toast('Click a photo to swap it in, or drag one onto this photo'); } }));
@@ -1208,8 +1392,9 @@ const PANELS = [
   { id: 'text', label: 'Text', icon: 'text' },
   { id: 'elements', label: 'Elements', icon: 'elements' },
   { id: 'photos', label: 'Photos', icon: 'photos' },
-  { id: 'charts', label: 'Charts', icon: 'charts' },
+  { id: 'charts', label: 'Visuals', icon: 'charts' },
   { id: 'pages', label: 'Pages', icon: 'pages' },
+  { id: 'comments', label: 'Comments', icon: 'comment' },
   { id: 'team', label: 'Team', icon: 'team' },
   { gap: true },
   { id: 'more', label: 'More', icon: 'more' },
@@ -1222,7 +1407,7 @@ const MORE = [
   { id: 'find', label: 'Find and replace', icon: 'search', sub: 'Search the whole book', key: 'Ctrl F' },
   { id: 'advanced', label: 'Advanced', icon: 'advanced', sub: 'Classes, style and the source line' },
 ];
-const TITLES = { text: 'Text', elements: 'Elements', photos: 'Photos', charts: 'Charts', pages: 'Pages', brand: 'Brand kit', details: 'Book details', team: 'Team', layers: 'Layers', find: 'Find and replace', advanced: 'Advanced' };
+const TITLES = { text: 'Text', elements: 'Elements', photos: 'Photos', charts: 'Visuals', pages: 'Pages', comments: 'Comments', brand: 'Brand kit', details: 'Book details', team: 'Team', layers: 'Layers', find: 'Find and replace', advanced: 'Advanced' };
 function renderRail() {
   const r = $('#rail');
   r.replaceChildren();
@@ -1269,7 +1454,8 @@ function renderPanel() {
   if (panel === 'team' && hooks.team) return hooks.team(b); // keeps its own frame between redraws
   hooks.panel?.(panel);
   b.replaceChildren();
-  ({ text: textPanel, elements: elementsPanel, photos: photosPanel, charts: chartsPanel, pages: pagesPanel, brand: brandPanel, details: detailsPanel, team: () => {}, layers: layersPanel, find: findPanel, advanced: advancedPanel })[panel](b);
+  if (extraPanels[panel]) extraPanels[panel].render(b);
+  else ({ text: textPanel, elements: elementsPanel, photos: photosPanel, charts: chartsPanel, pages: pagesPanel, brand: brandPanel, details: detailsPanel, team: () => {}, layers: layersPanel, find: findPanel, advanced: advancedPanel })[panel]?.(b);
   if (panel !== 'find') highlightFind();
   b.scrollTop = top;
 }
@@ -1328,13 +1514,16 @@ function photosPanel(b) {
 function chartsPanel(b) {
   const chart = sel?.el.matches?.('figure.chart') ? sel.el.dataset.chart : null;
   if (chart) chartEditor(b, chart);
-  b.append(h('h3', {}, 'Add a chart'), h('p', { class: 'hint' }, 'Each starts with sample data in the book colours; edit the numbers after adding it.'));
-  const tiles = h('div', { class: 'chart-tiles' });
-  for (const t of state.chartTypes) {
-    const el = h('div', { class: 'chart-tile', html: `<svg viewBox="0 0 58 48">${CHART_INFO[t].art}</svg>` }, CHART_INFO[t].label);
-    tiles.append(draggableItem(el, { kind: 'chart', type: t, label: CHART_INFO[t].label + ' chart' }, () => addChart(t)));
+  else if (extraPanels.maker) extraPanels.maker.render(b);   // maker.js: type your points, pick a look
+  else {
+    b.append(h('h3', {}, 'Add a chart'), h('p', { class: 'hint' }, 'Each starts with sample data in the book colours; edit the numbers after adding it.'));
+    const tiles = h('div', { class: 'chart-tiles' });
+    for (const t of state.chartTypes) {
+      const el = h('div', { class: 'chart-tile', html: `<svg viewBox="0 0 58 48">${CHART_INFO[t].art}</svg>` }, CHART_INFO[t].label);
+      tiles.append(draggableItem(el, { kind: 'chart', type: t, label: CHART_INFO[t].label + ' chart' }, () => addChart(t)));
+    }
+    b.append(tiles);
   }
-  b.append(tiles);
   const names = Object.keys(state.charts);
   if (names.length) {
     b.append(h('h3', {}, 'Charts in this book'));
@@ -1412,24 +1601,37 @@ function pagesPanel(b) {
   const d = doc(); if (!d) return;
   const pages = [...d.querySelectorAll('.page')].map(pageFacts);
   const bodyN = pages.filter((p) => !p.front).length;
-  b.append(h('div', { class: 'row-btns' }, btn({ icon: 'plus', label: 'Add page after this one', cls: 'outline', onClick: () => pageAction('add', current) })));
+  const doneN = pages.filter((p) => isDone(p.file)).length, hiddenN = pages.filter((p) => isHidden(p.file)).length;
   const totalWords = pages.filter((p) => !p.front).reduce((n, p) => n + p.words, 0);
-  b.append(h('p', { class: 'hint' }, `${bodyN} of ${state.bodyLimit} body pages, ${wordsLabel(totalWords)}. The title page and contents don't count. Drag thumbnails in the strip below to reorder.`));
+  b.append(
+    h('div', { class: 'progress', title: `${doneN} of ${pages.length} pages ticked off` }, h('i', { style: { width: (pages.length ? (doneN / pages.length) * 100 : 0) + '%' } })),
+    h('p', { class: 'hint' }, h('b', {}, `${doneN} of ${pages.length} pages done`), ` · ${bodyN} of ${state.bodyLimit} body pages · ${wordsLabel(totalWords)}`),
+    h('div', { class: 'row-btns' },
+      btn({ icon: 'plus', label: 'Add page', cls: 'outline', title: 'Add a page after the one in view', onClick: () => pageAction('add', current) }),
+      hiddenN ? btn({ icon: 'eye', label: `Show ${hiddenN} hidden`, cls: 'outline', onClick: showAllPages }) : null,
+      focusFile ? btn({ label: 'Leave focus', cls: 'outline', onClick: () => setFocus(null) }) : null));
   const rows = h('div', { class: 'list-rows' });
   for (const p of pages) {
-    const acts = p.front ? h('div', { class: 'acts' }) : h('div', { class: 'acts' },
-      btn({ icon: 'up', title: 'Move up', onClick: (e) => { e.stopPropagation(); pageAction('up', p.file); } }),
-      btn({ icon: 'down', title: 'Move down', onClick: (e) => { e.stopPropagation(); pageAction('down', p.file); } }),
-      btn({ icon: 'copy', title: 'Duplicate', onClick: (e) => { e.stopPropagation(); pageAction('duplicate', p.file); } }),
-      btn({ icon: 'trash', title: 'Delete', onClick: (e) => { e.stopPropagation(); pageAction('remove', p.file); } }));
-    const row = h('div', { class: 'list-row' + (p.file === current ? ' current' : ''), 'data-file': p.file, onclick: () => { clearSel(); if (grid) toggleGrid(false); scrollToPage(p.file, true); } },
+    const done = isDone(p.file), hid = isHidden(p.file);
+    const go = () => { clearSel(); if (grid) toggleGrid(false); scrollToPage(p.file, true); };
+    const more = btn({ icon: 'more', title: 'More: focus, move, duplicate, delete' });
+    more.onclick = (e) => {
+      e.stopPropagation();
+      const items = [{ label: focusFile === p.file ? 'Leave focus' : 'Focus on this page', act: 'focus' }, { label: hid ? 'Show this page' : 'Hide for now (your screen only)', act: 'hide' },
+        ...(p.front ? [] : [{ label: 'Move up', act: 'up' }, { label: 'Move down', act: 'down' }, { label: 'Duplicate', act: 'duplicate' }, { label: 'Delete', act: 'remove' }])];
+      openPop(more, menu(items, -1, (it) => pageAction(it.act, p.file)), 'right');
+    };
+    const row = h('div', { class: 'list-row' + (p.file === current ? ' current' : '') + (hid ? ' dim' : ''), 'data-file': p.file, onclick: go },
+      btn({ icon: done ? 'done' : 'circle', cls: 'ico tickbtn' + (done ? ' on' : ''), title: done ? 'Done. Click to mark it as not finished' : 'Mark as done', onClick: (e) => { e.stopPropagation(); toggleDone(p.file); } }),
       h('div', { class: 'num' }, p.num ?? '–'),
       h('div', { class: 'ttl' }, h('div', {}, p.num ? p.section || p.label : p.label), h('small', { style: p.overflow || (p.num > state.bodyLimit) ? { color: 'var(--ui-danger)' } : null },
-        p.num > state.bodyLimit ? 'Over the page limit' : p.overflow ? 'Runs past the bottom margin' : [p.front ? '' : wordsLabel(p.words), p.sub || (p.front ? p.file : '')].filter(Boolean).join(' · '))),
-      acts);
+        p.num > state.bodyLimit ? 'Over the page limit' : p.overflow ? 'Runs past the bottom margin' : [hid ? 'Hidden on your screen' : '', p.front ? '' : wordsLabel(p.words), p.sub || ''].filter(Boolean).join(' · '))),
+      h('div', { class: 'acts' },
+        btn({ icon: hid ? 'eyeOff' : 'eye', cls: 'ico' + (hid ? ' on' : ''), title: hid ? 'Show this page' : 'Hide for now (your screen only)', onClick: (e) => { e.stopPropagation(); toggleHidden(p.file); } }),
+        more));
     rows.append(row);
   }
-  b.append(rows);
+  b.append(rows, h('p', { class: 'hint' }, 'Drag the thumbnails at the bottom to reorder pages. Hiding a page only tidies your own screen: the book and the downloads keep every page.'));
 }
 function brandPanel(b) {
   b.append(h('p', { class: 'hint' }, 'Every colour, font and size in the book comes from src/styles/tokens.css. Change one here and every page follows, in the PDF and the PowerPoint too.'));
@@ -1751,8 +1953,17 @@ function onKey(e) {
   if (mod && k === '-') { e.preventDefault(); fit = false; return setZoom(z / 1.15); }
   if (mod && k === '0') { e.preventDefault(); return zoomFit(); }
   if (mod && low === 'v') { e.preventDefault(); return paste(); }
-  if (k === 'Escape') { if (popAnchor) return closePop(); if (grid) return toggleGrid(false); return clearSel(); }
+  if (k === 'Escape') {
+    if (popAnchor) return closePop();
+    if (grid) return toggleGrid(false);
+    // out one box at a time; from the outermost one, nothing is selected
+    const out = sel && chainOf(sel.el).at(-2);
+    if (!sel && focusFile) return setFocus(null);
+    return out ? select(out) : clearSel();
+  }
   if (!sel) return;
+  if (mod && e.shiftKey && (k === '>' || k === '.')) { e.preventDefault(); return stepSize(1); }
+  if (mod && e.shiftKey && (k === '<' || k === ',')) { e.preventDefault(); return stepSize(-1); }
   if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); return deleteSel(); }
   if (mod && low === 'd') { e.preventDefault(); return duplicateSel(); }
   if (mod && low === 'c') { e.preventDefault(); return copySel(); }
@@ -1776,7 +1987,8 @@ function wireChrome() {
   $('#presentBtn').onclick = () => {
     // the show starts on the page in view; inside VS Code (or if the new tab is blocked) it takes over this one
     const page = current && doc()?.querySelector(`.page[data-file="${CSS.escape(current)}"]`);
-    const url = '/present' + (page?.dataset.pageNumber ? '#p' + page.dataset.pageNumber : '');
+    const skip = hidden.size ? '?hide=' + [...hidden].map(encodeURIComponent).join(',') : '';   // pages hidden here stay out of the show
+    const url = '/present' + skip + (page?.dataset.pageNumber ? '#p' + page.dataset.pageNumber : '');
     if (window.parent !== window || !window.open(url, '_blank')) location.href = url;
   };
   $('#checkBtn').onclick = () => (running === 'check' ? openCheck() : runTask('check'));
@@ -1798,8 +2010,9 @@ function wireChrome() {
 }
 /** One open request at a time: the server answers as soon as something happens (works through any tunnel). */
 async function connect() {
-  const on = {
+  const handlers = {
     reload: () => reloadAll(),
+    tracker: (m) => { state.tracker = m.tracker; refreshView(); hooks.event('tracker', m); },
     buildError: (m) => setStatus('err', 'Build failed: ' + m.message),
     log: (m) => {
       if (m.start) logLines.length = 0;
@@ -1839,7 +2052,7 @@ async function connect() {
         continue;
       }
       since = j.last;
-      for (const ev of j.events || []) { try { (on[ev.type] || ((d) => hooks.event(ev.type, d)))(ev.data); } catch (e) { console.error(e); } }
+      for (const ev of j.events || []) { try { (handlers[ev.type] || ((d) => hooks.event(ev.type, d)))(ev.data); } catch (e) { console.error(e); } fire('event', ev.type, ev.data); }
     } catch {
       down = true;
       setStatus('err', state.live ? 'Reconnecting… (is the host still running the workspace?)' : 'Disconnected: is `npm run studio` still running?');
@@ -1850,9 +2063,12 @@ async function connect() {
 
 /** What studio/live.js builds on. */
 export const studio = {
-  $, h, btn, icon, toast, api, hooks, doc, byPath, rectOf, pathOf, scrollToPage, openPanel, renderPanel, toggleGrid, clearSel,
+  $, h, btn, icon, toast, api, op, hooks, on, fire, addPanel, doc, byPath, rectOf, pathOf, scrollToPage, openPanel, renderPanel, toggleGrid, clearSel,
+  select, setCurrent, pageFacts, nameOf, kindOf, isEditable, positionOverlay, renderToolbar, renderRail, openPop, closePop, menu, esc, altFrom, clamp, debounce,
+  preview, tile, addHtml, insertSpot, draggableItem, endDrag, usePhoto, uploadFiles, refreshState, saveChart, tokenValue, commitEdit,
   get state() { return state; }, get cid() { return cid; }, get current() { return current; }, get sel() { return sel; },
-  get editing() { return editing; }, get panel() { return panel; }, get grid() { return grid; },
+  get editing() { return editing; }, get panel() { return panel; }, get grid() { return grid; }, get drag() { return drag; }, get zoom() { return z; },
+  get panelOpen() { return !document.body.classList.contains('panel-closed'); },
 };
 
 (async function start() {

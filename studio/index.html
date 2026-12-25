@@ -5,7 +5,13 @@
 <title>Book Studio</title>
 <link rel="stylesheet" href="/styles/fonts.css">
 <link rel="stylesheet" href="/studio/studio.css">
+<link rel="stylesheet" href="/studio/notes.css">
+<link rel="stylesheet" href="/studio/photos.css">
+<link rel="stylesheet" href="/studio/maker.css">
 <script type="module" src="/studio/live.js"></script>
+<script type="module" src="/studio/notes.js"></script>
+<script type="module" src="/studio/photos.js"></script>
+<script type="module" src="/studio/maker.js"></script>
 </head>
 <body>
 <header class="top">
@@ -38,7 +44,7 @@
   <iframe id="f0" class="frame on" title="Book preview"></iframe>
   <iframe id="f1" class="frame" title="Book preview (loading)"></iframe>
   <div class="overlay" id="overlay">
-    <div class="hoverbox" id="hoverbox"></div>
+    <div class="hoverbox" id="hoverbox"><span class="chip" id="hoverchip"></span></div>
     <div class="selbox" id="selbox"><span class="chip" id="selchip"></span></div>
     <div class="dropline" id="dropline"></div>
     <div class="dropbox" id="dropbox"></div>

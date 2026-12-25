@@ -1,0 +1,74 @@
+/* Comments (studio/notes.js): pins on the page, the little window on an element, the Comments panel.
+   One colour per kind, used the same way everywhere: like = rose, prompt = the editor's violet, plan = amber. */
+:root { --nt-like: #d6457a; --nt-prompt: #7b61ff; --nt-plan: #b9770e; }
+.nt-like { --nt: var(--nt-like); }
+.nt-prompt { --nt: var(--nt-prompt); }
+.nt-plan { --nt: var(--nt-plan); }
+
+/* pins */
+#notePins { position: absolute; inset: 0; pointer-events: none; }
+.nt-pin {
+  position: absolute; width: 24px; height: 24px; padding: 0; border: 2px solid #fff; border-radius: 50% 50% 50% 4px; background: var(--nt); color: #fff;
+  display: flex; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; box-shadow: 0 2px 8px rgba(31, 35, 40, .28);
+  transition: transform .12s var(--ease);
+}
+.nt-pin:hover { transform: scale(1.15); }
+.nt-pin svg { width: 13px; height: 13px; stroke-width: 2.2; }
+.nt-pin b { position: absolute; right: -7px; top: -7px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 8px; background: var(--ui-text); color: #fff; font-size: 9.5px; font-weight: 700; line-height: 15px; }
+
+/* the comment button in the bar that floats over a selection */
+.float .nt-btn { position: relative; }
+.float .nt-btn.has { color: var(--ui-select); }
+.float .nt-btn b { position: absolute; right: 1px; top: 1px; min-width: 13px; height: 13px; border-radius: 7px; background: var(--ui-select); color: #fff; font-size: 9px; font-weight: 700; line-height: 13px; }
+
+/* the little window */
+.nt-pop { width: 320px; padding: 4px; }
+.nt-list { display: flex; flex-direction: column; gap: 2px; max-height: 240px; overflow-y: auto; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--ui-line); }
+.nt-compose textarea { width: 100%; min-height: 70px; margin-top: 8px; }
+.nt-compose .hint { margin: 6px 2px 8px; }
+.nt-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.nt-row small { color: var(--ui-faint); font-size: 11px; padding-left: 2px; }
+.nt-row .primary { height: 34px; padding: 0 16px; border-radius: 10px; }
+.nt-kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 3px; background: var(--ui-hover); border-radius: 12px; }
+.nt-kind { height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 600; color: var(--ui-muted); }
+.nt-kind svg { width: 15px; height: 15px; }
+.nt-kind:hover { color: var(--ui-text); }
+.nt-kind.on { background: #fff !important; color: var(--nt); box-shadow: var(--shadow-1); }
+
+/* one comment */
+.nt-card { display: flex; gap: 10px; padding: 9px 8px; border-radius: var(--r); align-items: flex-start; }
+.nt-card[onclick], .panel .nt-card { cursor: pointer; }
+.panel .nt-card:hover { background: var(--ui-hover); }
+.nt-ico { flex: none; width: 24px; height: 24px; border-radius: 50%; background: color-mix(in srgb, var(--nt) 13%, #fff); color: var(--nt); display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+.nt-ico svg { width: 13px; height: 13px; stroke-width: 2.2; }
+.nt-main { flex: 1; min-width: 0; }
+.nt-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.nt-quote { color: var(--ui-muted); font-size: 12px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nt-reply { margin-top: 4px; padding: 5px 8px; border-radius: 8px; background: var(--ui-hover); font-size: 12px; color: var(--ui-muted); overflow-wrap: anywhere; }
+.nt-meta { color: var(--ui-faint); font-size: 11.5px; margin-top: 3px; }
+.nt-acts { display: flex; flex: none; margin: -3px -4px 0 0; }
+.nt-acts button { width: 26px; height: 26px; padding: 0; color: var(--ui-line-2); }
+.nt-acts button svg { width: 16px; height: 16px; }
+.nt-acts button:hover { color: var(--ui-text); background: none; }
+.nt-acts .nt-tick.on { color: var(--ui-ok); background: none !important; }
+.nt-acts .nt-del { visibility: hidden; }
+.nt-card:hover .nt-del { visibility: visible; }
+.nt-acts .nt-del:hover { color: var(--ui-danger); }
+.nt-card.done .nt-text { color: var(--ui-muted); text-decoration: line-through; text-decoration-color: var(--ui-line-2); }
+.nt-card.done .nt-ico { filter: grayscale(1); opacity: .6; }
+
+/* the panel */
+.nt-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.nt-chip { height: 30px; padding: 0 11px; border-radius: 15px; border: 1px solid var(--ui-line-2); display: flex; align-items: center; gap: 6px; font-weight: 500; color: var(--ui-muted); }
+.nt-chip i { font-style: normal; font-size: 11.5px; color: var(--ui-faint); }
+.nt-chip:hover { background: var(--ui-hover); color: var(--ui-text); }
+.panel .nt-chip.on, .panel .nt-chip.on:hover { background: var(--ui-text) !important; border-color: var(--ui-text); color: #fff; }
+.panel .nt-chip.on i { color: rgba(255, 255, 255, .7); }
+.nt-ai { border-radius: 12px; background: color-mix(in srgb, var(--nt-prompt) 7%, #fff); padding: 10px 12px; margin-bottom: 6px; font-size: 12.5px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.nt-ai i { font-style: normal; font-weight: 600; color: var(--nt-prompt); }
+.nt-ai .outline { height: 30px; background: #fff; }
+.nt-page { cursor: pointer; display: flex; align-items: baseline; gap: 8px; }
+.nt-page small { font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--ui-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nt-empty { color: var(--ui-muted); padding: 18px 4px; line-height: 1.55; }
+.nt-done-toggle { display: flex; align-items: center; gap: 8px; margin: 14px 4px 4px; color: var(--ui-muted); font-size: 12.5px; cursor: pointer; }
+.rail .dotn.nt-count { background: var(--ui-text); }

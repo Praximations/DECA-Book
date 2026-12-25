@@ -166,6 +166,13 @@
       return { el: node, i, body, sec, starts, num: node.dataset.pageNumber || '', name: body ? '' : (i === 0 ? 'Title page' : 'Table of contents'),
         tone: getComputedStyle(node).getPropertyValue('--accent').trim(), ...scan(node) };
     });
+    // ?hide=name,name leaves pages out of this show (the editor passes the pages hidden there); the book itself keeps them
+    const skip = new Set((Q.get('hide') || '').split(',').filter(Boolean));
+    const nameOfFile = (f) => String(f || '').replace(/^p?\d+-?/, '').replace(/\.html$/, '');
+    if (skip.size && pages.some((p) => !skip.has(nameOfFile(p.el.dataset.file)))) {
+      pages = pages.filter((p) => { if (!skip.has(nameOfFile(p.el.dataset.file))) return true; p.el.remove(); return false; });
+      pages.forEach((p, i) => { p.i = i; });
+    }
     // where a second section begins part-way down a page (the bibliography under the budget)
     pages.forEach((p) => {
       p.marks = [...p.el.querySelectorAll('h1[data-section]')].map((h) => {

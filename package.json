@@ -15,7 +15,9 @@
     "present": "node scripts/present.mjs",
     "live": "node scripts/live.mjs",
     "sync": "node scripts/live-sync.mjs",
+    "book": "node scripts/book.mjs",
     "test:live": "node scripts/live-test.mjs",
+    "test:book": "node scripts/book-test.mjs",
     "test:addon": "node .vscode/extensions/deca-live/test/proxy.test.mjs"
   },
   "repository": {

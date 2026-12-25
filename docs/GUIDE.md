@@ -78,14 +78,19 @@ Then open http://localhost:4321 in a browser. With the team, it's the same edito
 
 | I want to change… | Do this |
 |---|---|
-| Words on a page | Studio: double-click the text, type, press Enter |
+| Words on a page | Studio: click the text, then click it again and type. Click away when you are done |
+| The size of some text | Studio: click the text, then **−** or **+** next to the size in the top bar (or pick a size from the number) |
 | Names, school, date, title | Studio → **More** → **Book details** |
 | A color, font or text size | Studio → **More** → **Brand kit** |
 | A photo | Studio → **Photos**: upload it, then drag it onto the page, or click a photo on the page and choose Replace |
 | Numbers in a chart | Studio: click the chart, then **Edit data** |
-| Add a card, table, timeline, list or chart | Studio → **Elements** or **Charts**: click one to add it, or drag it to the exact spot |
+| Make your own visual | Studio → **Visuals**: type your points and numbers, pick a look, **Add to page** |
+| Add a card, table, timeline or list | Studio → **Elements**: click one to add it, or drag it to the exact spot |
 | Move, copy or delete something | Studio: select it, then use the small bar above it (its handle drags it anywhere) |
-| Add, reorder or delete a page | Studio: the bar above each page, or drag the thumbnails at the bottom |
+| Add, reorder or delete a page | Studio: select the page (click its bar), then the top bar; or **Pages** → **…**; or drag the thumbnails at the bottom |
+| Tick a page off as done | Studio: the circle at the left of the page's bar, or in **Pages** |
+| Hide a page for now, or work on one page only | Studio: the eye and the focus buttons on the page's bar |
+| Leave a like, a prompt for an AI, or a plan | Studio: select something, then the speech-bubble button |
 | A brand-new layout or design | Ask Claude |
 | Final small touch-ups | Canva: import the PowerPoint from the Canva kit |
 | Present the book | Studio: the **Present** button (see below) |
@@ -93,6 +98,24 @@ Then open http://localhost:4321 in a browser. With the team, it's the same edito
 Two things to know:
 - **The Studio builds with the book's own blocks.** Everything it adds matches the design and exports cleanly. For something it doesn't have, ask Claude.
 - **Canva is the last step.** Changes made in Canva don't come back into the code, so do everything you can here first.
+
+**Selecting.** One click selects exactly what you clicked: a paragraph, a number, a photo, a chart. The top bar shows where it sits (`Two columns › Stack › Paragraph`); click a name there to select the box around it, or press Esc to step out one box at a time.
+
+**Ticking pages off, hiding and focusing.**
+- **Done:** the circle on a page's bar ticks it off. Everyone sees the tick, and **Pages** shows how many are done.
+- **Hide:** the eye hides a page on your screen only, for example the Executive Summary while you work on the rest. The book, the downloads and your teammates still have it. **Pages → Show hidden** brings everything back.
+- **Focus:** shows one page on its own, larger. The arrows in the bar at the top move to the next page; Esc leaves.
+
+**Comments.** Select anything (or use the speech bubble on a page's bar for the whole page) and leave one of three:
+- **Like:** keep this as it is. No text needed.
+- **Prompt:** an instruction for an AI, such as "make this shorter and more direct".
+- **Plan:** a note or to-do for the team.
+
+A pin appears on the page and the comment is listed under **Comments**. To have an AI do the prompts, open a Claude or Codex session on the project and say **do the prompts in the book**. It finds each one, makes the change, and ticks it off with a line saying what it did. **Copy them** in the Comments panel gives the same list as text for any other AI chat.
+
+**Photos.** The **Photos** panel has three tabs: **In use** (grouped by page, with a list of spots still waiting for a photo), **Might use** (photos you starred) and **All**. Star a photo to keep it in mind. Make a folder with **+ Folder** and drag photos onto it.
+
+**Working with an AI (Claude, Codex or another).** The project explains itself to an agent: `AGENTS.md` is where it starts and `docs/AI.md` is the how-to. An agent can list the book (`npm run book -- map`), read what people asked for (`npm run book -- todo`), and get a brief for every picture the book still needs (`npm run book -- briefs`), with the right shape and size and the book's picture style. A picture made by an AI is marked **AI** in the Photos panel so nobody mistakes it for a real Blis photo.
 
 **Presenting.** The **Present** button turns the book into an animated show: a camera flies from page to page, each page builds itself, and the close-ups count the numbers up and draw the charts. Press → to move and ? for all the keys. For the day itself, `npm run present` makes one file that runs with no internet. The full how-to is in `docs/PRESENT.md`.
 
@@ -157,6 +180,7 @@ The team shares one live copy of the book. Full instructions are in [`LIVE.md`](
 | `npm run condense` | A smaller PDF with lighter photos, if the full one ever gets heavy |
 | `npm run present` | The presentation as one file that works offline (see `PRESENT.md`) |
 | `npm run check` | The DECA check only |
+| `npm run book -- map` | For an AI agent: every page with its status, blanks and open comments (`todo`, `page`, `briefs`, `photos`, `place`, `done` are in `AI.md`) |
 
 ## 9. Next steps
 

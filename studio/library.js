@@ -54,6 +54,17 @@ export const ICONS = {
   spacing: svg('<path d="M4 4h16M4 20h16M12 8v8M9 11l3-3 3 3M9 13l3 3 3-3"/>'),
   columns: svg('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/>'),
   file: svg('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>'),
+  minus: svg('<path d="M5 12h14"/>'),
+  tick: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+  done: svg('<circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16 9.6"/>'),
+  circle: svg('<circle cx="12" cy="12" r="9"/>'),
+  eye: svg('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+  eyeOff: svg('<path d="M3 3l18 18M10.6 5.2A9.9 9.9 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.3 6.3A16.6 16.6 0 0 0 2 12s3.6 7 10 7c1.7 0 3.2-.5 4.5-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2"/>'),
+  focus: svg('<path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/><rect x="9" y="8" width="6" height="8" rx="1"/>'),
+  comment: svg('<path d="M20 4H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h3v3.5L11.5 17H20a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1z"/>'),
+  heart: svg('<path d="M12 20.5S3.5 15.5 3.5 9.4A4.4 4.4 0 0 1 12 7.2a4.4 4.4 0 0 1 8.5 2.2c0 6.1-8.5 11.1-8.5 11.1z"/>'),
+  spark: svg('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.7 2.1 2.1.7-2.1.7L19 20.6l-.7-2.1-2.1-.7 2.1-.7z"/>'),
+  plan: svg('<path d="M5 4h14v12l-5 4H5z"/><path d="M14 20v-4h5M8.5 9h7M8.5 12.5h4"/>'),
 };
 export const icon = (name) => ICONS[name] || '';
 
@@ -267,7 +278,7 @@ export function nameOf(el) {
   if (t === 'tr') return 'Table row';
   if (t === 'td' || t === 'th') return 'Table cell';
   if (t === 'thead' || t === 'tbody') return 'Table body';
-  const named = [['section-head', 'Section header'], ['running-head', 'Running head'], ['card', 'Card'], ['callout', 'Key insight'], ['stat', 'Big number'],
+  const named = [['section-head', 'Section header'], ['running-head', 'Running head'], ['kpis', 'Number row'], ['kpi', 'Number box'], ['lede', 'Opening line'], ['ruled', 'Part'], ['sub-head', 'Small heading'], ['panel', 'Panel'], ['fig', 'Photo with caption'], ['big', 'Big number'], ['by', 'Source line'], ['loyalty', 'Loyalty card'], ['card', 'Card'], ['callout', 'Key insight'], ['stat', 'Big number'],
     ['grid-2', 'Two columns'], ['grid-3', 'Three columns'], ['grid-4', 'Four columns'], ['col', 'Column'], ['row', 'Row'], ['half', 'Half page'], ['spread', 'Spread'],
     ['dash', 'Gold rule'], ['divider', 'Divider'], ['rule', 'Rule'], ['todo', 'Placeholder'], ['quote', 'Pull quote'], ['note', 'Handwritten note'],
     ['eyebrow', 'Label'], ['caption', 'Caption'], ['small', 'Small text'], ['value', 'Number'], ['label', 'Number label'], ['tag', 'Tag'], ['corner', 'Photo corner'],

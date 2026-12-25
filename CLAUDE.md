@@ -70,7 +70,7 @@ A DECA Business Operations Research written entry (2026–27 topic: customer loy
 
 ## Studio and file size
 - `npm run studio` serves a Canva-style editor (http://localhost:4321): pages canvas with thumbnails, contextual
-  toolbar, panels (text, elements, photos, charts, pages, brand kit, details), drag and drop, undo/redo, exports.
+  toolbar, panels (text, elements, photos, visuals, pages, comments, brand kit, details), drag and drop, undo/redo, exports.
   `npm run live` serves the same editor to the whole team. The server (`scripts/studio-server.mjs`; `scripts/studio.mjs`
   only starts it) is the only part that writes: `src/pages`, `src/charts`, `tokens.css`,
   `book.config.json` and uploads into `src/assets/images/raw`. The browser side is `studio/` (`studio.js`, and
@@ -83,6 +83,27 @@ A DECA Business Operations Research written entry (2026–27 topic: customer loy
 - Keep the PDF light: photos go through `optimize-images.mjs` (2400 px max). `npm run condense` makes a 1600 px copy
   and copies it to `exports/`, which is committed.
   Don't add heavy decoration (big textures, many full-page photos) that would bloat the PDF.
+
+## Comments, the photo library and the tools for agents (read `docs/AI.md`)
+- `npm run book` is the way in for any agent (Codex reads `AGENTS.md`, which points here): `map` (every page), `page p07` (one page as
+  a tree with each element's path and source line), `todo` (what people asked an AI to do), `done <id> "what I did"`, `comment`,
+  `briefs` (one brief per picture the book still needs), `place` (put a picture in the library and on a page), `photos`, `blocks`.
+- When the user says "do the prompts in the book": `npm run book -- todo`, do each prompt on its page (claim it first), run
+  `npm run all`, then `npm run book -- done <id> "what changed"`. A `like` means leave it as it is; a `plan` is the team's own note.
+  If a prompt cannot be done, don't tick it: leave a plan on the same element saying what is missing.
+- Comments are one file each in `docs/comments/` and the photo marks (folders, "might use", made by an AI) are `docs/photos.json`.
+  Both are content, so they sync without the host's approval. Change them only through `npm run book` or the editor
+  (`scripts/book-data.mjs` is the one place that reads and writes them). A comment points at its element by path, tag and opening
+  words; nothing is written into the page for it.
+- A picture made by an AI is always marked (`--ai`), and never stands in for a real, named person. `docs/image-style.md` is the
+  house style for pictures.
+- Hiding a page or focusing on one is a personal view in the editor (kept in the browser): it never changes the book, a download or
+  what a teammate sees. A page ticked off is the tracker's status `done`.
+- Text size in the editor is a class, `fs-7` … `fs-72` (points), from `components.css`. Use it sparingly by hand: a page that
+  overflows needs fewer words, not smaller type.
+- Editor code: `studio/notes.js` (comments), `studio/photos.js` (the Photos panel), `studio/maker.js` (the Visuals panel: your own
+  points and numbers as a chart, number row, steps, timeline or table). They plug into `studio.js` through `studio.on(...)` and
+  `studio.addPanel(...)`; add a new panel the same way. `npm run test:book` must pass after a change to `scripts/book*.mjs`.
 
 ## Present mode (read `docs/PRESENT.md`)
 - The editor's **Present** button (`/present`) and `npm run present` (one offline file in `dist/`) show the real book as an
