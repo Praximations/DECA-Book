@@ -8,6 +8,10 @@ While `"sampleData": true` is set in `book.config.json`, every chart says "Sampl
 `false` when the real numbers are in. The line at the bottom of each body page ("Blis Farms · Draft with sample data" at first) is a
 separate setting, `"footer"`: the team can change or remove it in the editor (click it on a page, or **More** → **Book details**).
 
+The **Presentation** tab (`src/tabs/presentation/`) repeats figures and quotes from the book, copied when the tab was made. They are the
+same sample data: when a number changes here and in the book, change it on its slide too. Its charts are the book's own chart files, so
+those follow by themselves.
+
 ## Not made up
 - Page 3 (Introduction) is the team's own text, and the facts about the company on pages 1 and 9 come from it.
 - The ten published sources in the bibliography are real, and so are the figures quoted from them on pages 1, 5, 11, 14 and 15.

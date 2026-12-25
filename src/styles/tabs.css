@@ -1,0 +1,86 @@
+/* =====================================================================
+   Pages in a tab (src/tabs/<name>/): slides for the presentation, and the loose pages, wide pages
+   and squares a team makes beside the book (hand-outs, a journey map, a card, a post).
+   They take the same blocks as the book's pages (lede, kpis, quote, chart, fig, steps, table.data…);
+   a slide only sets the type larger. Nothing here adds a page number, footer or index tab.
+   ===================================================================== */
+
+/* The shapes. A slide is PowerPoint's 16:9 (10 x 5.625 in), so sizes in points mean the same there. */
+.page.slide {
+  --page-w: 10in; --page-h: 5.625in;
+  --margin-x: 0.62in; --margin-top: 0.5in; --margin-bottom: 0.5in;
+  --gap: 0.2in; --gap-snug: 0.16in; --gap-cols: 0.4in;
+  --size-title: 50pt; --size-h2: 30pt; --size-h3: 17pt;
+  --size-body: 16pt; --size-text: 16pt; --size-lede: 23pt; --size-small: 12.5pt; --size-caption: 11pt;
+  --chart-zoom: 1.7;
+  font-size: var(--size-body); line-height: 1.42;
+  background: var(--color-paper);
+}
+.page.sheet { background: var(--color-surface); }
+.page.sheet.wide   { --page-w: 11in; --page-h: 8.5in; }
+.page.sheet.square { --page-w: 8in;  --page-h: 8in; }
+
+/* Where the content sits on a slide: from the top (the default), in the middle, or at the foot.
+   Under a title, the slide's main block (numbers, a chart, steps, columns, a table) sits in the middle of the space left. */
+.page.middle { justify-content: center; }
+.page.foot   { justify-content: flex-end; }
+.page.slide:not(.middle):not(.foot) > :is(.kpis, .steps, .checks, .timeline, figure.chart, .grid-2, .grid-3, .grid-4, table.data, .loyalty):last-child { margin-top: auto; margin-bottom: auto; }
+
+/* A slide in the section's colour, with light type: a title card between the parts of the talk */
+.page.slide.accent { background: var(--accent, var(--color-gold-deep)); color: var(--color-on-dark); }
+.page.slide.accent :is(h1, h2, h3, .eyebrow, .lede, .quote, .letter, .big, .kpi .value, .kpi .label, .by) { color: var(--color-on-dark); }
+.page.slide.accent :is(.rule, .dash, .divider) { background: var(--color-on-dark-soft); }
+.page.slide.accent .kpi { border-color: var(--color-on-dark-soft); }
+
+/* The same blocks, at a size a room can read */
+.page.slide h1 { color: var(--accent, var(--color-ink)); text-wrap: balance; }
+.page.slide h2 { line-height: 1.12; text-wrap: balance; }
+.page.slide p { text-wrap: pretty; }
+.page.slide .eyebrow { font-size: 11.5pt; }
+.page.slide .lede { line-height: 1.3; }
+.page.slide .quote { font-size: 32pt; line-height: 1.22; text-wrap: balance; }
+.page.slide .quote.sm { font-size: 23pt; }
+.page.slide .by { font-size: 13pt; }
+.page.slide .big { font-size: 72pt; }
+.page.slide .note { font-size: 22pt; }
+.page.slide .kpis { gap: 0.36in; }
+.page.slide .kpi { padding-top: 12px; gap: 6px; }
+.page.slide .kpi .value { font-size: 58pt; }
+.page.slide .kpi .label { font-size: 14pt; line-height: 1.32; }
+.page.slide .stat .value { font-size: 58pt; }
+.page.slide .grid-2 { gap: var(--gap-cols); }
+.page.slide .grid-3 { gap: 0.3in; }
+.page.slide .grid-4 { gap: 0.25in; }
+.page.slide .stack, .page.slide .col { gap: 12px; }
+.page.slide ul.list li + li { margin-top: 0.42em; }
+.page.slide table.data { font-size: 13.5pt; }
+.page.slide table.data th { font-size: 10pt; padding-bottom: 7px; }
+.page.slide table.data td { padding-top: 8px; padding-bottom: 8px; }
+.page.slide table.data tr.group td { font-size: 14pt; }
+.page.slide figure.chart { gap: 12px; padding-top: 12px; }
+.page.slide figure.chart .chart-title { font-size: 18pt; }
+.page.slide figcaption { font-size: 11pt; }
+.page.slide .rule, .page.slide .dash { width: 0.6in; }
+.page.slide .step { gap: 18px; }
+.page.slide .step-num { width: 44px; font-size: 38pt; }
+.page.slide .step-body { gap: 4px; }
+.page.slide .step-body p { font-size: 14pt; }
+.page.slide .steps { gap: 18px; }
+.page.slide .check .mark { width: 9px; height: 9px; }
+.page.slide .tl-when { font-size: 11pt; }
+.page.slide .loyalty { padding: 26px 30px; gap: 18px; border-radius: 16px; }
+.page.slide .loyalty .name { font-size: 27pt; }
+.page.slide .by-light { font-size: 12pt; }
+.page.slide .punch { gap: 14px 22px; }
+.page.slide .punch-dot .icon { width: 24px; height: 24px; }
+
+/* A photo that fills the slide behind its words (mark it data-bleed, as on the book's openers) */
+.page.slide > .backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; display: block; }
+.page.slide > .shade { position: absolute; inset: 0; background: var(--color-ink); opacity: 0.46; z-index: -1; }
+
+/* Film: how a slide arrives and when its parts appear. present/stage.js reads these; they have no look
+   of their own, so the PDF and the PowerPoint are the same with or without them.
+     on the slide:   cut-fade  cut-push  cut-zoom  cut-wipe  cut-morph  cut-none   (none of them = the film chooses)
+                     at-once   (everything on the slide arrives together)
+     on a part:      with-slide (it is there as the slide arrives)   with-last (it comes with the part before it) */
+.cut-fade, .cut-push, .cut-zoom, .cut-wipe, .cut-morph, .cut-none, .at-once, .with-slide, .with-last { }
