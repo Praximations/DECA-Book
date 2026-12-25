@@ -419,6 +419,45 @@ async function main() {
   assert(r.status === 200 && fs.existsSync(path.join(HOST, P08)) && !fs.existsSync(path.join(HOST, 'src/pages/p04-new-page.html')), 'undo did not put the pages back: ' + JSON.stringify(r.body));
   ok('a page can be added and taken back; tracker rows follow their page');
 
+  /* 14. tabs: the presentation and what else the team makes beside the book (src/tabs/) */
+  const T = 'src/tabs/test-hand-out', T1 = 'test-hand-out/01-page.html';
+  leo.alive = true; leo.events = []; leo.listen();   // Leo's editor is open again after the restart
+  assert((await stranger.post('/api/tab', { op: 'add', name: 'Nope', shape: 'sheet' })).status === 401, 'a tab could be added without signing in');
+  assert((await maya.post('/api/tab', { op: 'add', name: 'Nope', shape: 'banner' })).status === 400, 'a tab with an unknown shape was accepted');
+  r = await maya.post('/api/tab', { op: 'add', name: 'Test hand-out', shape: 'sheet' });
+  assert(r.status === 200 && r.body.id === 'test-hand-out' && r.body.file === T1 && fs.existsSync(path.join(HOST, T, 'tab.json')) && fs.existsSync(path.join(HOST, 'dist/tab-test-hand-out.html')),
+    'adding a tab failed: ' + JSON.stringify(r.body));
+  let tabs = (await leo.get('/api/state')).body.tabs;
+  assert(tabs.some((t) => t.id === 'test-hand-out' && t.name === 'Test hand-out' && t.files.join() === T1), 'Leo\'s editor does not list the new tab: ' + JSON.stringify(tabs.map((t) => t.id)));
+  await until(() => leo.saw('reload', (d) => d.tabs?.some((t) => t.id === 'test-hand-out')), 'Leo to be told about the new tab');
+  await until(() => sh(ORIGIN, 'git', ['show', `refs/heads/main:${T}/tab.json`], { allowFail: true }).stdout.includes('Test hand-out'), 'the tab to reach GitHub');
+  // its pages are edited like the book's: add one, type in one, and a stale order is refused
+  r = await leo.post('/api/page', { op: 'add', tab: 'test-hand-out', file: T1, pages: [T1] });
+  assert(r.status === 200 && r.body.file === 'test-hand-out/02-page-2.html', 'adding a page to a tab failed: ' + JSON.stringify(r.body));
+  r = await maya.post('/api/page', { op: 'add', tab: 'test-hand-out', file: T1, pages: [T1] });
+  assert(r.status === 409 && r.body.stale, 'a page was added to a tab from an order that was out of date: ' + JSON.stringify(r.body));
+  await until(async () => (await maya.look())[T1], 'the tab to be rebuilt');
+  r = await maya.post('/api/edit', { ...maya.at(T1, { path: [0] }), innerHTML: 'For the judge', guard: { tag: 'h2', baseText: 'Title' } });
+  assert(r.status === 200 && read(HOST, `${T}/01-page.html`).includes('<h2>For the judge</h2>'), 'typing in a tab\'s page failed: ' + JSON.stringify(r.body));
+  assert((await web('/present?tab=test-hand-out', { headers: { Cookie: maya.cookie } })).status === 200 && (await web('/present?tab=nope', { headers: { Cookie: maya.cookie } })).status === 404, 'the show of a tab is not served');
+  // a Claude session changes a slide: tabs are content, so it merges without the host's approval
+  await until(() => sh(ORIGIN, 'git', ['show', `refs/heads/main:${T}/01-page.html`], { allowFail: true }).stdout.includes('For the judge'), 'the edit in the tab to reach GitHub');
+  s = sync(A, ['pull']);
+  assert(s.code === 0 && read(A, `${T}/01-page.html`).includes('For the judge'), 'session A did not get the tab:\n' + s.out);
+  fs.writeFileSync(path.join(A, T, '01-page.html'), read(A, `${T}/01-page.html`).replace('For the judge', 'For the judge (from session A)'));
+  s = sync(A, ['Reword the hand-out']);
+  assert(s.code === 0 && /your changes are in the shared book/.test(s.out) && read(HOST, `${T}/01-page.html`).includes('from session A'), 'a session\'s change to a tab did not merge:\n' + s.out);
+  // deleting a tab takes its files away; undo puts them back
+  r = await leo.post('/api/tab', { op: 'remove', id: 'test-hand-out' });
+  assert(r.status === 200 && !fs.existsSync(path.join(HOST, T)), 'deleting a tab left its files: ' + JSON.stringify(r.body));
+  r = await leo.post('/api/undo');
+  assert(r.status === 200 && read(HOST, `${T}/01-page.html`).includes('from session A') && fs.existsSync(path.join(HOST, T, '02-page-2.html')) && fs.existsSync(path.join(HOST, T, 'tab.json')), 'undo did not bring the tab back: ' + JSON.stringify(r.body));
+  r = await leo.post('/api/tab', { op: 'rename', id: 'test-hand-out', name: 'Leave-behind' });
+  assert(r.status === 200 && JSON.parse(read(HOST, `${T}/tab.json`)).name === 'Leave-behind', 'renaming a tab failed: ' + JSON.stringify(r.body));
+  await until(() => sh(ORIGIN, 'git', ['show', `refs/heads/main:${T}/tab.json`], { allowFail: true }).stdout.includes('Leave-behind'), 'the renamed tab to reach GitHub');
+  ok('a tab can be added, edited by two people and a Claude session, deleted and brought back; it is saved to GitHub with the book');
+  leo.alive = false;
+
   s = sync(A, ['status']);
   assert(s.code === 0 && /Live workspace: ONLINE/.test(s.out), 'status did not report online:\n' + s.out);
   ok('"npm run sync -- status" shows the workspace is online');

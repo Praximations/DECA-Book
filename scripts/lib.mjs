@@ -32,16 +32,21 @@ export async function launchBrowser(options = {}) {
   }
 }
 
-/** Open dist/book.html and wait until runtime.js finished numbering, TOC and charts. */
-export async function openBook({ scale = 1 } = {}) {
-  if (!fs.existsSync(BOOK_HTML)) throw new Error('dist/book.html missing — run `npm run build` first');
+/** The tab an export is for (scripts/export-tab.mjs sets DECA_TAB); empty for the book. */
+export const exportTab = () => (/^[a-z0-9][a-z0-9-]{0,39}$/.test(process.env.DECA_TAB || '') ? process.env.DECA_TAB : '');
+
+/** Open dist/book.html (or the tab's page when DECA_TAB is set) and wait until runtime.js finished numbering, TOC and charts. */
+export async function openBook({ scale = 1, width = 1000 } = {}) {
+  const tab = exportTab();
+  const html = path.join(DIST, tab ? `tab-${tab}.html` : 'book.html');
+  if (!fs.existsSync(html)) throw new Error(`dist/${path.basename(html)} missing — run \`npm run build\` first`);
   const browser = await launchBrowser();
-  const context = await browser.newContext({ viewport: { width: 1000, height: 1200 }, deviceScaleFactor: scale });
+  const context = await browser.newContext({ viewport: { width: Math.max(1000, Math.ceil(width)), height: 1200 }, deviceScaleFactor: scale });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-  await page.goto(pathToFileURL(BOOK_HTML).href);
+  await page.goto(pathToFileURL(html).href);
   await page.waitForFunction(() => window.__bookReady === true, null, { timeout: 30000 });
   if (errors.length) console.warn('⚠ Browser errors:\n  ' + errors.join('\n  '));
   return { browser, page };

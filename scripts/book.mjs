@@ -21,6 +21,7 @@ import { pathToFileURL } from 'node:url';
 import { ROOT, config } from './lib.mjs';
 import { fillPage, pageFiles, SRC } from './build.mjs';
 import * as notes from './book-data.mjs';
+import { listTabs, pagePath, isTabFile, tabPageName } from './tabs.mjs';
 
 const PAGES = path.join(SRC, 'pages');
 const CHARTS = path.join(SRC, 'charts');
@@ -43,7 +44,7 @@ const flat = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 const short = (s, n = 90) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s);
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const pad = (s, n) => String(s).padEnd(n);
-const rel = (file) => `src/pages/${file}`;
+const rel = (file) => (file.includes('/') ? `src/tabs/${file}` : `src/pages/${file}`);   // a page of a tab is "<tab>/01-name.html" (tabs.mjs)
 const pathText = (p) => (p.length ? p.join('.') : 'page');
 const samePath = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -116,7 +117,7 @@ const INLINE = new Set(['span', 'b', 'strong', 'em', 'i', 'a', 'br', 'sup', 'sub
 const hasOwnText = (node) => (node.childNodes || []).some((c) => c.nodeName === '#text' && c.value.trim());
 
 function readPage(file) {
-  const src = fs.readFileSync(path.join(PAGES, file), 'utf8');
+  const src = fs.readFileSync(pagePath(file), 'utf8');
   const { html, map } = fillPage(src, cfg());
   const frag = parse5.parseFragment(html, { sourceCodeLocationInfo: true });
   const root = elementsOf(frag)[0];
@@ -153,19 +154,32 @@ function sourceOf(pg, e) {
 const label = (e) => e.tag + e.classes.map((c) => '.' + c).join('');
 
 /* ---------- which page is meant ---------- */
-const isBody = (f) => /^p\d+/.test(f);
+const isBody = (f) => !f.includes('/') && /^p\d+/.test(f);
 const bodyFiles = () => pageFiles().filter(isBody);
 const numberOf = (file) => { const i = bodyFiles().indexOf(file); return i === -1 ? null : i + 1; };
-const shortId = (file) => (isBody(file) ? (file.match(/^p\d+/) || [file])[0] : notes.pageKey(file));
+/** A tab's pages: "presentation/3" is its third. */
+const tabPlace = (file) => { const [id] = file.split('/'); return `${id}/${(listTabs().find((t) => t.id === id)?.files.indexOf(file) ?? -1) + 1}`; };
+const shortId = (file) => (isTabFile(file) ? tabPlace(file) : isBody(file) ? (file.match(/^p\d+/) || [file])[0] : notes.pageKey(file));
 function pageNameOf(file) {
+  if (isTabFile(file)) return tabPageName(file);
   const n = numberOf(file);
   if (n) return `page ${n}`;
   return /title|cover/.test(file) ? 'title page' : /contents|toc/.test(file) ? 'contents' : notes.pageKey(file);
 }
 function resolvePage(arg) {
   const files = pageFiles();
-  const a = String(arg ?? '').trim().replace(/\\/g, '/').replace(/^(\.\/)?src\/pages\//, '').toLowerCase();
+  const a = String(arg ?? '').trim().replace(/\\/g, '/').replace(/^(\.\/)?src\/(pages|tabs)\//, '').toLowerCase();
   if (!a) stop(`Which page? Give one like p07, 7, findings or p07-findings.html.`);
+  if (a.includes('/')) {   // a page of a tab: presentation/3, presentation/what-we-found, presentation/03-what-we-found.html
+    const [t, ...more] = a.split('/'), want = more.join('/');
+    const tab = listTabs().find((x) => x.id === t || x.name.toLowerCase() === t);
+    if (!tab) stop(`There is no tab "${t}". The tabs are: ${listTabs().map((x) => x.id).join(', ') || 'none yet'}.`);
+    const names = tab.files.map((f) => f.split('/')[1].toLowerCase());
+    const n = /^0*(\d+)$/.exec(want);
+    const i = n ? +n[1] - 1 : names.findIndex((f) => f === want || f === want + '.html' || f.replace(/^\d+-?/, '').replace(/\.html$/, '') === want);
+    if (!tab.files[i]) stop(`${tab.name} has no ${tab.unit.toLowerCase()} "${want}": it has ${tab.files.length}. Run \`${RUN} map\` to see them.`);
+    return tab.files[i];
+  }
   const exact = files.find((f) => f.toLowerCase() === a || f.toLowerCase() === a + '.html');
   if (exact) return exact;
   // p07 is the file that starts with p07; 7 is the seventh body page. They are the same unless the files were renumbered.
@@ -217,13 +231,13 @@ function facts(pg, comments, track) {
   const mine = comments.filter((c) => c.file === file && !c.done);
   const t = track(file);
   return {
-    file, id: shortId(file), number, name: pageNameOf(file),
+    file, id: shortId(file), number, name: pageNameOf(file), title: (els.find((e) => ['h1', 'h2', 'h3'].includes(e.tag)) || {}).text || '',
     section: h1 ? `${attr(h1.node, 'data-section')}. ${h1.text}` : rh ? rh.text : number ? '' : pageNameOf(file),
     opensSection: !!h1, continued: !h1 && sub ? sub.text : '',
     // a page can end one section and open the next (the budget and the bibliography share the last page)
     alsoContinues: h1 && rh && h1.line > rh.line ? rh.text : '',
     status: t.status, statusWords: STATUS[t.status], owner: t.owner,
-    words: number ? words.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length : null,
+    words: number || isTabFile(file) ? words.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length : null,
     headings: els.filter((e) => e.tag === 'h2' || e.tag === 'h3').map((e) => ({ level: e.tag, text: e.text, line: e.line })),
     blanks: { brackets: brackets.length, zeros: zeros.length, examples: [...brackets, ...zeros].slice(0, 3) },
     photos,
@@ -276,7 +290,9 @@ async function cmdMap({ flags }) {
     status: Object.fromEntries(Object.keys(STATUS).map((s) => [s, pages.filter((p) => p.status === s).length])),
   };
   const book = { title: c.projectTitle || '', business: c.business || '', sampleData: !!c.sampleData };
-  if (flags.json) return out(JSON.stringify({ book, pages, totals }, null, 2));
+  // what the team makes beside the book: the presentation, a hand-out… (src/tabs/, edited like the book's pages)
+  const tabs = listTabs().map((t) => ({ id: t.id, name: t.name, shape: t.shape, unit: t.unit.toLowerCase(), size: `${t.w} x ${t.h} in`, folder: `src/tabs/${t.id}/`, pages: t.files.map((f) => facts(readPage(f), comments, track)) }));
+  if (flags.json) return out(JSON.stringify({ book, pages, totals, tabs }, null, 2));
 
   out(`${book.business}${book.title ? ` · "${book.title}"` : ''} · ${totals.bodyPages} body pages (DECA allows ${totals.bodyLimit}) plus the title page and contents` +
     (book.sampleData ? ' · the research and figures are SAMPLE DATA (docs/sample-data.md)' : ''));
@@ -297,6 +313,18 @@ async function cmdMap({ flags }) {
     const cm = Object.entries(p.comments).filter(([, n]) => n).map(([k, n]) => plural(n, k));
     if (cm.length) bits.push(`comments: ${cm.join(', ')}`);
     if (bits.length) out(`${' '.repeat(9)}${bits.join(' · ')}`);
+  }
+  for (const t of tabs) {
+    out('');
+    out(`Tab "${t.name}" · ${plural(t.pages.length, t.unit)} of ${t.size} · ${t.folder} · not part of the 20 pages`);
+    for (const p of t.pages) {
+      const bits = [plural(p.words, 'word')];
+      if (p.photos.length) bits.push(plural(p.photos.length, 'photo'));
+      if (p.charts.length) bits.push(`chart: ${p.charts.map((x) => x.name).join(', ')}`);
+      const cm = Object.entries(p.comments).filter(([, n]) => n).map(([k, n]) => plural(n, k));
+      if (cm.length) bits.push(`comments: ${cm.join(', ')}`);
+      out(`${pad(p.id, 18)}${pad(short(p.title || p.name, 44), 46)}${bits.join(' · ')}`);
+    }
   }
   out('');
   out(`Totals: ${plural(totals.words, 'word')} on the body pages · ${plural(totals.blanks, 'blank')} · ${plural(totals.photosToAdd, 'photo')} to add · ${plural(totals.charts, 'chart')} · ` +
@@ -340,7 +368,7 @@ async function cmdPage({ flags, rest }) {
       })),
     }, null, 2));
   }
-  out(`${rel(file)} · ${f.name}${f.section && f.section !== f.name ? ` · ${f.section}` : ''} · ${f.statusWords}${f.owner ? ` (${f.owner})` : ''}${f.words !== null ? ` · ${plural(f.words, 'word')}` : ''}`);
+  out(`${rel(file)} · ${f.name}${f.section && f.section !== f.name ? ` · ${f.section}` : ''}${isTabFile(file) ? '' : ` · ${f.statusWords}${f.owner ? ` (${f.owner})` : ''}`}${f.words !== null ? ` · ${plural(f.words, 'word')}` : ''}`);
   out(`<section class="${classesOf(pg.root).join(' ')}"> is on line ${pg.line}. "path" is how the editor and the comments name an element; "line" is where it starts in the file.`);
   for (const c of on.get('page') || []) out(`  >> ${c.kind.toUpperCase()} ${c.id}${c.found === 'lost' ? ' (its element is gone)' : ''}: ${short(c.text || '(liked)', 110)}`);
   out('');
@@ -732,7 +760,7 @@ async function cmdPlace({ flags, rest }) {
     const values = { src: built };
     if (newAlt) values.alt = newAlt;
     const was = attr(target.node, 'src');
-    fs.writeFileSync(path.join(PAGES, file), setAttrs(pg, target, values));
+    fs.writeFileSync(pagePath(file), setAttrs(pg, target, values));
     result.page = { file, path: pathText(target.path), line: target.line, was, alt: values.alt ?? attr(target.node, 'alt') ?? '' };
   }
   if (flags.json) return out(JSON.stringify(result, null, 2));
@@ -789,6 +817,7 @@ Add --json to a listing for machine output, and call it as \`node scripts/book.m
   blocks                                   the building blocks a page may use, with their HTML
 
   <page> is p07 (the file), 7 (the page number), findings or p07-findings.html. <path> is an element's position from \`page\`, like 2.0.1.
+  A page of a tab (the presentation, a hand-out) is <tab>/<number>, like presentation/3: \`map\` lists the tabs after the book.
   Read CLAUDE.md first (the rules) and docs/AI.md (how to work on the book).`);
 }
 

@@ -70,6 +70,8 @@ src/pages/                one file per page, in order:
    00-title.html            title page (not numbered)
    01-contents.html         table of contents (rows from `outline` in book.config.json, page numbers automatic)
    p01-…html … p20-…html    body pages 1–20 (numbered automatically)
+src/tabs/<name>/          a tab beside the book (presentation slides, a hand-out, a poster): tab.json + its pages in order
+src/styles/tabs.css       the shapes of a tab's pages and the sizes of type on a slide
 src/charts/*.json         chart data: edit numbers here and the chart redraws
 src/assets/images/raw/    drop original photos here (any size); build compresses them
 src/styles/front.css      title page and table of contents

@@ -26,6 +26,7 @@ import { fileURLToPath } from 'node:url';
 import * as parse5 from 'parse5';
 import { build, fillPage, pageFiles, SRC } from './build.mjs';
 import { stagePage, PRESENT } from './present.mjs';
+import { TABS, SHAPES, listTabs, readTab, tabFiles, allTabFiles, tabMetaFiles, pagePath, relPath, fileOf, tabOf, validTabId, tabPageOp, tabPageName, tabOutputBase, createTab, renameTab, removeTab, deckFromBook } from './tabs.mjs';
 import { ROOT, DIST, config, mb } from './lib.mjs';
 import { shortList } from './live/git.mjs';
 import * as notes from './book-data.mjs';
@@ -39,6 +40,8 @@ const CONFIG = path.join(ROOT, 'book.config.json');
 const RAW_IMAGES = path.join(SRC, 'assets/images/raw');
 const TRACKER = path.join(ROOT, 'docs', 'page-tracker.json');
 const TASKS = { pdf: 'Book PDF', condense: 'Compact PDF', canva: 'PowerPoint + Canva kit', check: 'Penalty check', all: 'Everything' };
+/** What a tab can be downloaded as (scripts/export-tab.mjs writes them). */
+const TAB_TASKS = { pdf: { label: 'PDF', ext: '.pdf' }, pptx: { label: 'PowerPoint', ext: '.pptx' }, film: { label: 'Film file', ext: '-Film.html' }, images: { label: 'Pictures', ext: '-Pictures.zip' } };
 
 class HttpError extends Error {
   constructor(status, message, extra) { super(message); this.status = status; this.extra = extra; }
@@ -50,15 +53,23 @@ const read = (f) => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : null);
 const chartFiles = () => (fs.existsSync(CHARTS) ? fs.readdirSync(CHARTS).filter((f) => f.endsWith('.json')).map((f) => path.join(CHARTS, f)) : []);
 /** Everything an undo step can put back. */
 function snapshot() {
-  const files = [...fs.readdirSync(PAGES).filter((f) => f.endsWith('.html')).map((f) => path.join(PAGES, f)), ...chartFiles(), TOKENS, CONFIG, TRACKER];
+  const files = [...fs.readdirSync(PAGES).filter((f) => f.endsWith('.html')).map((f) => path.join(PAGES, f)), ...allTabFiles().map(pagePath), ...tabMetaFiles(), ...chartFiles(), TOKENS, CONFIG, TRACKER];
   return new Map(files.map((f) => [f, read(f)]));
 }
 function restore(snap, keys) {
   for (const k of keys) {
     const want = snap.get(k) ?? null;
-    if (want === null) fs.rmSync(k, { force: true });
-    else if (read(k) !== want) fs.writeFileSync(k, want);
+    if (want === null) takeAway(k);
+    else if (read(k) !== want) putBack(k, want);
   }
+}
+/** Writes a file an undo step brings back; a deleted tab's folder is made again first. */
+function putBack(file, text) { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text); }
+/** Takes a file away for an undo step; a tab's folder goes with its last file, so an undone "Add tab" leaves nothing behind. */
+function takeAway(file) {
+  fs.rmSync(file, { force: true });
+  const dir = path.dirname(file);
+  if (path.dirname(dir) === TABS) { try { fs.rmdirSync(dir); } catch { /* not empty: it stays */ } }
 }
 
 /* ---------- what may be written into a page ----------
@@ -110,7 +121,9 @@ function toOut(map, off) {
   return off + delta;
 }
 const lineOf = (text, off) => text.slice(0, off).split('\n').length;
-const checkFile = (file) => { if (!pageFiles().includes(file)) throw bad(`unknown page ${file}`); return path.join(PAGES, file); };
+/** Every page that can be edited: the book's, then each tab's ("<tab>/01-name.html", see tabs.mjs). */
+const allFiles = () => [...pageFiles(), ...allTabFiles()];
+const checkFile = (file) => { if (!allFiles().includes(file)) throw bad(`unknown page ${file}`); return pagePath(file); };
 const checkPath = (p) => { if (!Array.isArray(p) || p.length > 40 || p.some((i) => !Number.isInteger(i) || i < 0)) throw bad('bad element position'); return p; };
 const elementsOf = (node) => (node.childNodes || []).filter((n) => n.tagName);
 
@@ -221,13 +234,13 @@ function cutRange(src, s, e) {
 
 function insert(file, idxPath, where, html) {
   const p = plan(file, idxPath, where, html);
-  fs.writeFileSync(path.join(PAGES, file), p.src.slice(0, p.off) + p.text + p.src.slice(p.off));
+  fs.writeFileSync(pagePath(file), p.src.slice(0, p.off) + p.text + p.src.slice(p.off));
   return { file, path: pathAt(file, p.start) };
 }
 function remove(file, idxPath) {
   const R = range(file, idxPath);
   const [a, b] = cutRange(R.src, R.s, R.e);
-  fs.writeFileSync(path.join(PAGES, file), R.src.slice(0, a) + R.src.slice(b));
+  fs.writeFileSync(pagePath(file), R.src.slice(0, a) + R.src.slice(b));
 }
 const outerOf = (R) => dedent(R.src.slice(R.s, R.e), indentAt(R.src, R.s));
 function duplicate(file, idxPath) {
@@ -251,7 +264,7 @@ function move(file, idxPath, to) {
   if (p.off >= b) { out = R.src.slice(0, a) + R.src.slice(b, p.off) + p.text + R.src.slice(p.off); start = p.start - (b - a); }
   else if (p.off <= a) { out = R.src.slice(0, p.off) + p.text + R.src.slice(p.off, a) + R.src.slice(b); start = p.start; }
   else throw new Error("an element can't move inside itself");
-  fs.writeFileSync(path.join(PAGES, file), out);
+  fs.writeFileSync(pagePath(file), out);
   return { file, path: pathAt(file, start) };
 }
 function shift(file, idxPath, dir) {
@@ -276,7 +289,7 @@ function innerRange(file, idxPath) {
 }
 function editInner(file, idxPath, innerHTML) {
   const { src, sa, sb } = innerRange(file, idxPath);
-  fs.writeFileSync(path.join(PAGES, file), src.slice(0, sa) + safeHtml(innerHTML) + src.slice(sb));
+  fs.writeFileSync(pagePath(file), src.slice(0, sa) + safeHtml(innerHTML) + src.slice(sb));
 }
 function editAttr(file, idxPath, name, value) {
   if (!/^[a-z][a-z-]*$/.test(name)) throw new Error('bad attribute name');
@@ -298,7 +311,7 @@ function editAttr(file, idxPath, name, value) {
     text = ` ${name}="${esc}"`;
   }
   if (sa === null || sb === null) throw new Error('this attribute sits inside a placeholder');
-  fs.writeFileSync(path.join(PAGES, file), src.slice(0, sa) + text + src.slice(sb));
+  fs.writeFileSync(pagePath(file), src.slice(0, sa) + text + src.slice(sb));
 }
 const TAGS = ['p', 'h2', 'h3', 'span', 'div', 'figcaption'];
 function retag(file, idxPath, tag) {
@@ -311,7 +324,7 @@ function retag(file, idxPath, tag) {
   let src = R.src;
   src = src.slice(0, es) + `</${tag}>` + src.slice(es + old.length + 3);
   src = src.slice(0, R.s + 1) + tag + src.slice(R.s + 1 + old.length);
-  fs.writeFileSync(path.join(PAGES, file), src);
+  fs.writeFileSync(pagePath(file), src);
 }
 
 /* ---------- find and replace ----------
@@ -358,22 +371,24 @@ function matchesIn(file, re) {
   walk(root, []);
   return out;
 }
-function find(q, caseSensitive) {
+/** Find and replace look through the tab the person is in: the book's pages, or one tab's. */
+const scope = (tab) => (validTabId(tab) ? tabFiles(tab) : pageFiles());
+function find(q, caseSensitive, tab) {
   const re = finder(q, caseSensitive);
-  const results = pageFiles().flatMap((f) => matchesIn(f, re).map(({ s, e, ...m }, index) => ({ ...m, index })));
+  const results = scope(tab).flatMap((f) => matchesIn(f, re).map(({ s, e, ...m }, index) => ({ ...m, index })));
   return { results: results.slice(0, 500), total: results.length };
 }
-function replace(q, withText, caseSensitive, file, index) {
+function replace(q, withText, caseSensitive, file, index, tab) {
   const re = finder(q, caseSensitive);
   const rep = encodeText(withText ?? '');
   let count = 0;
-  for (const f of file ? [file] : pageFiles()) {
+  for (const f of file ? [file] : scope(tab)) {
     let found = matchesIn(f, re);
     if (index != null) found = found.filter((m, i) => i === index);
     if (!found.length) continue;
-    let src = fs.readFileSync(path.join(PAGES, f), 'utf8');
+    let src = fs.readFileSync(pagePath(f), 'utf8');
     for (const m of found.reverse()) src = src.slice(0, m.s) + rep + src.slice(m.e);
-    fs.writeFileSync(path.join(PAGES, f), src);
+    fs.writeFileSync(pagePath(f), src);
     count += found.length;
   }
   if (!count) throw new Error('no matches to replace (has the text changed?)');
@@ -385,7 +400,7 @@ const isBody = (f) => /^p\d+/.test(f);
 const slugOf = (f) => f.replace(/^p\d+-?/, '').replace(/\.html$/, '') || 'page';
 /** Writes the body pages in this order as p01-…, p02-…; `list` holds { slug, content }. */
 function writeBody(list) {
-  for (const f of pageFiles().filter(isBody)) fs.rmSync(path.join(PAGES, f));
+  for (const f of pageFiles().filter(isBody)) fs.rmSync(pagePath(f));
   const used = new Set();
   const names = list.map(({ slug }, i) => {
     let s = slug, n = 2;
@@ -393,15 +408,15 @@ function writeBody(list) {
     used.add(s);
     return `p${String(i + 1).padStart(2, '0')}-${s}.html`;
   });
-  list.forEach((p, i) => fs.writeFileSync(path.join(PAGES, names[i]), p.content));
+  list.forEach((p, i) => fs.writeFileSync(pagePath(names[i]), p.content));
   return names;
 }
-const bodyList = () => pageFiles().filter(isBody).map((f) => ({ file: f, slug: slugOf(f), content: fs.readFileSync(path.join(PAGES, f), 'utf8') }));
+const bodyList = () => pageFiles().filter(isBody).map((f) => ({ file: f, slug: slugOf(f), content: fs.readFileSync(pagePath(f), 'utf8') }));
 function blankPage(after) {
   // A continuation page for whatever section the page before it is in
   let section = 'Section';
   if (after) {
-    const src = fs.readFileSync(path.join(PAGES, after), 'utf8');
+    const src = fs.readFileSync(pagePath(after), 'utf8');
     const marks = [...src.matchAll(/<span class="rh-section">([^<]*)<\/span>|<h1 data-section="([IVX]+)">([^<]*)<\/h1>/g)];
     const m = marks.at(-1);
     if (m) section = m[1] ? m[1].trim() : `${m[2]}. ${m[3].trim()}`;
@@ -545,11 +560,14 @@ function images() {
     return { raw: f, built, folder: m.folder || '', maybe: !!m.maybe, ai: !!m.ai, note: m.note || '', usedOn: use.get(built) || [], placeholder: notes.isPlaceholder(f) };
   });
 }
+/** What has been exported so far: the book's files, then each tab's (those carry `tab` and `kind`). */
 function outputs() {
   const cfg = config(), name = cfg.outputName || 'DECA-Book';
-  return [`${name}.pdf`, `${name}-compact.pdf`, `${name}.pptx`, `${name}-Canva-Kit.zip`]
-    .filter((f) => fs.existsSync(path.join(DIST, f)))
-    .map((f) => ({ file: f, size: mb(fs.statSync(path.join(DIST, f)).size), when: fs.statSync(path.join(DIST, f)).mtime }));
+  const seen = (f, extra = {}) => (fs.existsSync(path.join(DIST, f)) ? [{ file: f, size: mb(fs.statSync(path.join(DIST, f)).size), when: fs.statSync(path.join(DIST, f)).mtime, ...extra }] : []);
+  return [
+    ...[`${name}.pdf`, `${name}-compact.pdf`, `${name}.pptx`, `${name}-Canva-Kit.zip`].flatMap((f) => seen(f)),
+    ...listTabs().flatMap((t) => Object.entries(TAB_TASKS).flatMap(([kind, k]) => seen(tabOutputBase(cfg, t) + k.ext, { tab: t.id, kind }))),
+  ];
 }
 
 /* ---------- http helpers ---------- */
@@ -577,7 +595,7 @@ const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 /** "Edit text" -> "edited text": how a change reads in the activity list and in the GitHub history. */
 const PAST = { Edit: 'edited', Change: 'changed', Add: 'added', Delete: 'deleted', Duplicate: 'duplicated', Move: 'moved', Replace: 'replaced', Update: 'updated' };
 const past = (label) => { const [first, ...rest] = String(label).split(' '); return PAST[first] ? [PAST[first], ...rest].join(' ') : `changed ${lower(String(label))}`; };
-const pageName = (file) => { const m = /^p(\d+)/.exec(file); return m ? `page ${+m[1]}` : /title/.test(file) ? 'the title page' : /contents/.test(file) ? 'the contents page' : file.replace(/\.html$/, ''); };
+const pageName = (file) => { const inTab = tabPageName(file); if (inTab) return inTab; const m = /^p(\d+)/.exec(file); return m ? `page ${+m[1]}` : /title/.test(file) ? 'the title page' : /contents/.test(file) ? 'the contents page' : file.replace(/\.html$/, ''); };
 
 export async function startStudio({ port = 4321, host = '127.0.0.1', live = null, log = console.log } = {}) {
   const boot = crypto.randomUUID();
@@ -596,13 +614,13 @@ export async function startStudio({ port = 4321, host = '127.0.0.1', live = null
   const hashOf = (text) => (text == null ? null : crypto.createHash('sha1').update(text).digest('hex').slice(0, 12));
   const fileLog = new Map(); // page file -> [{ rev, cid }], oldest first; cid null = changed outside the studio
   function noteRev(file, cid) {
-    const rev = hashOf(read(path.join(PAGES, file)));
+    const rev = hashOf(read(pagePath(file)));
     let l = fileLog.get(file);
     if (!l) fileLog.set(file, (l = []));
     if (l.at(-1)?.rev !== rev) { l.push({ rev, cid }); if (l.length > 80) l.shift(); }
     return rev;
   }
-  const currentRevs = () => Object.fromEntries(pageFiles().map((f) => [f, noteRev(f, null)]));
+  const currentRevs = () => Object.fromEntries(allFiles().map((f) => [f, noteRev(f, null)]));
   /** Is the page still as this browser drew it, apart from this person's own changes since? */
   function revOk(file, rev, cid) {
     if (noteRev(file, null) === rev) return true;
@@ -651,7 +669,7 @@ export async function startStudio({ port = 4321, host = '127.0.0.1', live = null
     if (building) { again = true; return; }
     building = true;
     const revs = currentRevs(); // the built page is at least this new
-    try { await build({ quiet: true, clean: false }); builtRevs = revs; emit('reload', { revs, pages: pageFiles() }); }
+    try { await build({ quiet: true, clean: false }); builtRevs = revs; emit('reload', { revs, pages: pageFiles(), tabs: listTabs() }); }
     catch (e) { emit('log', { text: '✗ build failed: ' + e.message }); emit('buildError', { message: e.message }); }
     building = false;
     if (again) { again = false; rebuild(); }
@@ -687,7 +705,7 @@ export async function startStudio({ port = 4321, host = '127.0.0.1', live = null
     return x;
   };
   const historyState = (cid) => { const x = hist(cid); return { undo: x.undo.at(-1)?.label ?? null, redo: x.redo.at(-1)?.label ?? null }; };
-  const pagesIn = (changes) => changes.map((c) => path.relative(PAGES, c.file)).filter((f) => !f.startsWith('..') && !path.isAbsolute(f));
+  const pagesIn = (changes) => changes.map((c) => fileOf(c.file)).filter(Boolean);
   const relFiles = (changes) => changes.map((c) => path.relative(ROOT, c.file).replace(/\\/g, '/'));
   function mutate(ctx, label, fn) {
     currentRevs(); // anything changed outside the studio is noted as such before this change is
@@ -706,7 +724,7 @@ export async function startStudio({ port = 4321, host = '127.0.0.1', live = null
       x.undo.push({ label, changes });
       if (x.undo.length > 200) x.undo.shift();
       x.redo = [];
-      for (const f of pagesIn(changes)) if (fs.existsSync(path.join(PAGES, f))) noteRev(f, ctx.cid || null);
+      for (const f of pagesIn(changes)) if (fs.existsSync(pagePath(f))) noteRev(f, ctx.cid || null);
     }
     return { result, changes };
   }
@@ -723,9 +741,9 @@ export async function startStudio({ port = 4321, host = '127.0.0.1', live = null
     currentRevs();
     for (const c of entry.changes) {
       const v = dir === 'undo' ? c.before : c.after;
-      if (v === null) fs.rmSync(c.file, { force: true }); else fs.writeFileSync(c.file, v);
+      if (v === null) takeAway(c.file); else putBack(c.file, v);
     }
-    for (const f of pagesIn(entry.changes)) if (fs.existsSync(path.join(PAGES, f))) noteRev(f, ctx.cid || null);
+    for (const f of pagesIn(entry.changes)) if (fs.existsSync(pagePath(f))) noteRev(f, ctx.cid || null);
     to.push(entry);
     return { label: entry.label, changes: entry.changes };
   }
@@ -824,11 +842,28 @@ export async function startStudio({ port = 4321, host = '127.0.0.1', live = null
     child.on('close', finish);
   }
 
+  /** Downloads of a tab: its PDF, PowerPoint, film file or pictures. One export runs at a time, as for the book. */
+  function runTab(id, kind) {
+    const tab = readTab(id);
+    if (!tab || !Object.hasOwn(TAB_TASKS, kind)) throw new Error('unknown download');
+    if (running) throw new HttpError(409, `${TASKS[running] || 'A download'} is still running`);
+    const task = `tab:${id}:${kind}`, label = `${tab.name}: ${TAB_TASKS[kind].label}`;
+    running = task;
+    emit('log', { text: `▶ ${label}…`, start: true, task });
+    // no shell: the tab's id and the kind were checked above, and are passed as arguments
+    const child = spawn(process.execPath, [path.join(ROOT, 'scripts', 'export-tab.mjs'), id, kind], { cwd: ROOT, env: process.env, windowsHide: true });
+    const relay = (chunk) => chunk.toString().split(/\r?\n/).filter((l) => l.trim()).forEach((text) => emit('log', { text }));
+    child.stdout.on('data', relay); child.stderr.on('data', relay);
+    const finish = (code) => { if (running !== task) return; running = null; emit('done', { task, code, outputs: outputs() }); };
+    child.on('error', (e) => { emit('log', { text: `✗ ${e.message}` }); finish(1); });
+    child.on('close', finish);
+  }
+
   function state(ctx) {
     const cfg = config();
     const editable = Object.fromEntries(Object.entries(cfg).filter(([, v]) => typeof v === 'string' || (Array.isArray(v) && v.every((x) => typeof x === 'string'))));
     return {
-      root: ctx.local ? ROOT : null, boot, seq, pages: pageFiles(), config: editable, title: cfg.projectTitle, business: cfg.business,
+      root: ctx.local ? ROOT : null, boot, seq, pages: pageFiles(), tabs: listTabs(), shapes: SHAPES, tabTasks: TAB_TASKS, config: editable, title: cfg.projectTitle, business: cfg.business,
       tokens: readTokens(), images: images(), photoFolders: notes.readPhotoMeta().folders, comments: notes.readComments(), charts: charts(), chartTypes: CHART_TYPES,
       outputs: outputs(), tasks: TASKS, running, limit: cfg.limits.pdfMegabytes, bodyLimit: cfg.limits.bodyPages,
       history: historyState(ctx.cid), revs: builtRevs, people: peopleList(), tracker: readTracker(), statuses: STATUSES,
@@ -876,8 +911,18 @@ export async function startStudio({ port = 4321, host = '127.0.0.1', live = null
     move: (b, ctx) => { notTypedIn(b, ctx.cid); return change(ctx, 'Move element', () => { at(ctx, b); guardRev(b.to?.file, b.toRev, ctx.cid); return { sel: move(b.file, b.path, b.to) }; }); },
     shift: (b, ctx) => change(ctx, `Move element ${b.dir === 'up' ? 'up' : 'down'}`, () => ({ sel: shift(at(ctx, b).file, b.path, b.dir) })),
     outer: (b, ctx) => { at(ctx, b); return { html: outerOf(range(b.file, b.path)) }; },
-    locate: (b, ctx) => { const l = locate(b.file, b.path); return { line: l.line, rel: `src/pages/${b.file}`, file: ctx.local ? path.join(PAGES, b.file) : null }; },
+    locate: (b, ctx) => { const l = locate(b.file, b.path); return { line: l.line, rel: relPath(b.file), file: ctx.local ? pagePath(b.file) : null }; },
     page: (b, ctx) => {
+      // A page of a tab: its files are renamed inside the tab only, so nothing here waits for a Claude session
+      const tab = validTabId(b.tab) ? b.tab : tabOf(b.file || '');
+      if (tab) {
+        if (!readTab(tab)) throw bad('unknown tab');
+        if (b.op === 'remove' && b.file) notTypedIn({ file: b.file, path: [] }, ctx.cid);
+        if (b.pages && b.pages.join('|') !== tabFiles(tab).join('|')) throw new HttpError(409, 'The pages were just changed by someone else. Your view is refreshing: try again in a moment.', { stale: true });
+        const unit = readTab(tab).unit.toLowerCase();
+        return change(ctx, { add: `Add ${unit}`, duplicate: `Duplicate ${unit}`, remove: `Delete ${unit}`, move: `Move ${unit}` }[b.op] || 'Page', () => tabPageOp(tab, b),
+          () => ({ add: `added a ${unit}`, duplicate: `duplicated a ${unit}`, remove: `deleted a ${unit}`, move: `moved a ${unit}` }[b.op]) + ` in ${readTab(tab)?.name || tab}`);
+      }
       // Reordering renames the page files, so it waits while a Claude session is in the middle of a page
       const busy = live?.sync.activeClaims() || [];
       if (busy.length) throw new HttpError(409, `${[...new Set(busy.map((c) => c.name))].join(' and ')} (a Claude session) is working on a page right now. Pages can be added, moved or removed when it has finished.`);
@@ -889,19 +934,39 @@ export async function startStudio({ port = 4321, host = '127.0.0.1', live = null
         return out;
       }, () => ({ add: 'added a page', duplicate: 'duplicated a page', remove: 'deleted a page', move: 'moved a page' }[b.op]));
     },
+    /* tabs: the presentation and whatever else the team makes beside the book (src/tabs/, see tabs.mjs) */
+    tab: async (b, ctx) => {
+      if (b.op === 'add') {
+        if (!Object.hasOwn(SHAPES, b.shape)) throw bad('unknown shape');
+        const pages = b.start === 'book' && b.shape === 'slide' ? await deckFromBook() : null;   // read before the change: it only reads
+        const made = await change(ctx, 'Add tab', () => createTab({ name: b.name, shape: b.shape, pages }), () => `added the tab ${String(b.name).slice(0, 40)}`);
+        // the editor opens the new tab straight away, so its page has to be built before this answers
+        await rebuildNow();
+        for (let i = 0; i < 100 && !fs.existsSync(path.join(DIST, `tab-${made.id}.html`)); i++) await new Promise((r) => setTimeout(r, 100));
+        return made;
+      }
+      const tab = readTab(b.id);
+      if (!tab) throw bad('unknown tab');
+      if (b.op === 'rename') return change(ctx, 'Rename tab', () => renameTab(b.id, b.name), () => `renamed the tab ${tab.name}`);
+      if (b.op === 'remove') {
+        for (const f of tab.files || tabFiles(b.id)) notTypedIn({ file: f, path: [] }, ctx.cid);
+        return change(ctx, 'Delete tab', () => removeTab(b.id), () => `deleted the tab ${tab.name}`);
+      }
+      throw bad('unknown tab action');
+    },
     chart: (b, ctx) => change(ctx, 'Edit chart data', () => writeChart(b.name, b.data)),
     token: (b, ctx) => change(ctx, 'Change brand kit', () => writeToken(b.name, b.value), () => `changed ${String(b.name).replace(/^--/, '')} in the brand kit`),
     config: (b, ctx) => change(ctx, 'Change book details', () => writeConfig(b.key, b.value), () => `changed "${b.key}" in the book details`),
-    find: (b) => find(b.q, b.caseSensitive),
-    replace: (b, ctx) => change(ctx, b.file ? 'Replace text' : 'Replace all', () => { if (b.file) at(ctx, b); return replace(b.q, b.with, b.caseSensitive, b.file, b.index); }),
+    find: (b) => find(b.q, b.caseSensitive, b.tab),
+    replace: (b, ctx) => change(ctx, b.file ? 'Replace text' : 'Replace all', () => { if (b.file) at(ctx, b); return replace(b.q, b.with, b.caseSensitive, b.file, b.index, b.tab); }),
     undo: (b, ctx) => change(ctx, 'Undo', { step: 'undo' }, (l) => `took back "${lower(l)}"`),
     redo: (b, ctx) => change(ctx, 'Redo', { step: 'redo' }, (l) => `redid "${lower(l)}"`),
-    run: (b) => run(b.task),
+    run: (b) => (b.tab ? runTab(String(b.tab), String(b.kind)) : run(b.task)),
 
     /* who is where */
     presence: (b, ctx) => {
       if (!ctx.me) return;
-      const sel = b.sel && pageFiles().includes(b.sel.file) ? { file: b.sel.file, path: checkPath(b.sel.path) } : null;
+      const sel = b.sel && allFiles().includes(b.sel.file) ? { file: b.sel.file, path: checkPath(b.sel.path) } : null;
       const changed = !sameEl(ctx.me.sel, sel) && (ctx.me.sel || sel);
       ctx.me.sel = sel;
       if (b.page !== undefined) touch(ctx.cid, ctx.user.name, b.page);
@@ -971,7 +1036,7 @@ export async function startStudio({ port = 4321, host = '127.0.0.1', live = null
     restore: async (b, ctx) => {
       if (!live) throw bad('history is part of the live workspace');
       checkFile(b.file);
-      return { changed: await live.sync.restore(`src/pages/${b.file}`, String(b.sha), ctx.user.name) };
+      return { changed: await live.sync.restore(relPath(b.file), String(b.sha), ctx.user.name) };
     },
     approve: (b) => {
       if (!live) throw bad('not in live mode');
@@ -1014,8 +1079,11 @@ export async function startStudio({ port = 4321, host = '127.0.0.1', live = null
       if (p === '/team') return serve(res, STUDIO, 'team.html');
       // Present mode: the book as it is right now, with the stage (present/) added to it
       if (p === '/present') {
-        const book = path.join(DIST, 'book.html');
-        if (!fs.existsSync(book)) { res.writeHead(503); return res.end('The book is still being built. Try again in a moment.'); }
+        // ?tab=<id> plays a tab (its slides as a film); without it, the book
+        const tab = url.searchParams.get('tab');
+        if (tab && !readTab(tab)) { res.writeHead(404); return res.end('That tab is not in the project any more.'); }
+        const book = path.join(DIST, tab ? `tab-${tab}.html` : 'book.html');
+        if (!fs.existsSync(book)) { res.writeHead(503); return res.end('It is still being built. Try again in a moment.'); }
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' });
         return res.end(stagePage(fs.readFileSync(book, 'utf8')));
       }
@@ -1046,7 +1114,7 @@ export async function startStudio({ port = 4321, host = '127.0.0.1', live = null
           if (!live) throw bad('history is part of the live workspace');
           const file = url.searchParams.get('file');
           checkFile(file);
-          return json(res, 200, { versions: await live.sync.history(`src/pages/${file}`) });
+          return json(res, 200, { versions: await live.sync.history(relPath(file)) });
         }
         throw new HttpError(404, 'unknown api');
       }

@@ -1,10 +1,12 @@
-// Assembles src/pages/*.html into dist/book.html (+ styles, fonts, images, chart data).
+// Assembles src/pages/*.html into dist/book.html (+ styles, fonts, images, chart data), and each tab
+// (src/tabs/<id>/, see tabs.mjs) into dist/tab-<id>.html beside it.
 // `node scripts/build.mjs` builds once; the studio imports build() and runs it on every change.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT, DIST, config } from './lib.mjs';
 import { optimizeImages, optimizedDir } from './optimize-images.mjs';
+import { listTabs, pagePath } from './tabs.mjs';
 
 export const SRC = path.join(ROOT, 'src');
 const ICONS = path.join(SRC, 'icons');
@@ -87,21 +89,35 @@ export async function build({ quiet = false, clean = true } = {}) {
   const extraCss = fs.readdirSync(path.join(SRC, 'styles')).filter((f) => f.endsWith('.css') && !['base.css', 'tokens.css', 'fonts.css', 'components.css'].includes(f)).sort();
   const styleLinks = ['base.css', 'components.css', ...extraCss].map((f) => `<link rel="stylesheet" href="styles/${f}">`).join('\n');
 
-  const html = `<!doctype html>
+  const doc = (title, body, bodyAttrs = '') => `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>${cfg.projectTitle} — ${cfg.business}</title>
+<title>${title}</title>
 ${styleLinks}
 </head>
-<body>
-${pages.join('\n\n')}
+<body${bodyAttrs}>
+${body.join('\n\n')}
 <script>window.BOOK = ${JSON.stringify(cfg)}; window.CHARTS = ${JSON.stringify(charts)};</script>
 <script src="js/runtime.js"></script>
 </body>
 </html>`;
-  fs.writeFileSync(path.join(DIST, 'book.html'), html);
-  if (!quiet) console.log(`✓ Built dist/book.html from ${files.length} page files`);
+  fs.writeFileSync(path.join(DIST, 'book.html'), doc(`${cfg.projectTitle} — ${cfg.business}`, pages));
+
+  // 6. Tabs: the presentation and whatever else the team makes beside the book. Same styles, same charts.
+  const tabs = listTabs();
+  const stale = new Set(fs.readdirSync(DIST).filter((f) => /^tab-[a-z0-9-]+\.html$/.test(f)));
+  for (const t of tabs) {
+    const body = t.files.map((f) => {
+      const { html } = fillPage(fs.readFileSync(pagePath(f), 'utf8'), cfg);
+      return `<!-- ${f} -->\n` + html.trim().replace(/<section\b/, `<section data-file="${f}"`);
+    });
+    const out = `tab-${t.id}.html`;
+    stale.delete(out);
+    fs.writeFileSync(path.join(DIST, out), doc(`${t.name} — ${cfg.business}`, body, ` data-tab="${t.id}" data-shape="${t.shape}" data-w="${t.w}" data-h="${t.h}"`));
+  }
+  for (const f of stale) fs.rmSync(path.join(DIST, f), { force: true });   // a tab that was deleted
+  if (!quiet) console.log(`✓ Built dist/book.html from ${files.length} page files` + (tabs.length ? ` and ${tabs.length} tab${tabs.length === 1 ? '' : 's'} (${tabs.map((t) => t.name).join(', ')})` : ''));
   return files;
 }
 

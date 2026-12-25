@@ -90,10 +90,29 @@ const logLines = [];
 const frames = [$('#f0'), $('#f1')];
 const front = () => frames[active];
 const doc = () => front().contentDocument;
-const isFrontFile = (f) => !/^p\d+/.test(f || '');
+const isFrontFile = (f) => !String(f || '').includes('/') && !/^p\d+/.test(f || '');
+/* Tabs: the book, the presentation and whatever else the team makes beside it (src/tabs/, scripts/tabs.mjs).
+   One is open at a time; '' is the book. A page of a tab is named "<tab>/01-name.html", so it has a "/". */
+let tab = '';
+try { tab = localStorage.getItem('deca-tab') || ''; } catch {}
+const tabInfo = () => (tab && state?.tabs?.find((t) => t.id === tab)) || null;
+const bookUrl = () => (tabInfo() ? `/tab-${tab}.html` : '/book.html');
+const pageW = () => (tabInfo() ? tabInfo().w * 96 : 816);
+/** The pages that can be added, moved and removed: every page of a tab, the body pages of the book. */
+const pageSel = () => (tabInfo() ? '.page' : '.page.body');
+const unitWord = () => (tabInfo()?.unit || 'Page').toLowerCase();
+/** The button that folds the strip of small pages away: it names what the strip holds (pages, slides…). */
+function stripLabel() {
+  const b = $('#stripToggle'); if (!b) return;
+  const closed = document.body.classList.contains('strip-closed');
+  b.innerHTML = icon(closed ? 'up' : 'down') + `<span>${closed ? 'Show' : 'Hide'} ${unitWord()}s</span>`;
+}
 /* View: pages a person hides for themselves, and focus on one page. Neither changes the book, the
    downloads or anybody else's screen. Pages are remembered by name, so they stay hidden when renumbered. */
-const keyOf = (file) => String(file || '').replace(/^p?\d+-?/, '').replace(/\.html$/, '') || String(file || '');
+const keyOf = (file) => {
+  const f = String(file || ''), i = f.lastIndexOf('/'), name = f.slice(i + 1);
+  return f.slice(0, i + 1) + (name.replace(/^p?\d+-?/, '').replace(/\.html$/, '') || name);
+};
 let hidden = new Set();
 try { hidden = new Set(JSON.parse(localStorage.getItem('deca-hidden') || '[]')); } catch {}
 let focusFile = null;
@@ -110,7 +129,7 @@ async function api(name, data, quiet) {
     const body = { cid, ...(data || {}) };
     if (typeof body.file === 'string' && revs[body.file]) body.rev = revs[body.file];
     if (body.to?.file && revs[body.to.file]) body.toRev = revs[body.to.file];
-    if (name === 'page') body.pages = state.pages;
+    if (name === 'page') body.pages = body.tab ? state.tabs?.find((t) => t.id === body.tab)?.files : state.pages;   // the order this browser has, so a stale one is refused
     const r = await fetch('/api/' + name, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
     if (r.status === 401 && j.login) { location.href = '/login'; throw new Error('Sign in again.'); }
@@ -140,6 +159,8 @@ async function refreshState() {
   const r = await fetch('/api/state?cid=' + encodeURIComponent(cid));
   if (r.status === 401) { location.href = '/login'; throw new Error('Sign in again.'); }
   state = await r.json();
+  if (tab && !state.tabs?.some((t) => t.id === tab)) tab = '';   // the tab was deleted (perhaps by a teammate): back to the book
+  document.body.dataset.doc = tab ? 'tab' : 'book'; stripLabel();
   setHistory(state.history);
   $('#docTitle').replaceChildren(state.title || 'DECA Book', h('small', {}, state.business || ''));
   running = state.running;
@@ -202,10 +223,11 @@ async function reloadCanvas() {
   const ticket = ++reloadTicket;
   const cur = front(), back = frames[1 - active];
   const se = cur.contentDocument?.scrollingElement;
-  const pos = se && cur.src ? { x: se.scrollLeft, y: se.scrollTop } : null;
+  const pos = se && cur.src && cur.dataset.tab === tab ? { x: se.scrollLeft, y: se.scrollTop } : null;   // a tab opens at its top
   const shown = state.revs || {};
   sizeFrame(back);
-  await whenReady(back, '/book.html?v=' + Date.now());
+  back.dataset.tab = tab;
+  await whenReady(back, bookUrl() + '?v=' + Date.now());
   if (ticket !== reloadTicket) return;
   revs = shown;
   prepareDoc(back.contentDocument);
@@ -236,7 +258,7 @@ async function reloadAll() {
 const PREVIEW_CSS = `
   html, body { background: #f3f1ec !important; }
   body { padding: 6px 0 80px; }
-  .studio-p { width: 8.5in; margin: 0 auto; padding-top: 34px; position: relative; }
+  .studio-p { width: var(--studio-w, 8.5in); margin: 0 auto; padding-top: 34px; position: relative; }
   .studio-p .page { margin: 0 !important; box-shadow: 0 1px 2px rgba(31,35,40,.08), 0 10px 30px rgba(31,35,40,.09); }
   .studio-bar { position: absolute; left: 0; right: 0; top: 0; height: 30px; display: flex; align-items: center; gap: 4px;
     font: 500 13px "DM Sans", system-ui, sans-serif; color: #6b7078; user-select: none; white-space: nowrap; }
@@ -274,6 +296,11 @@ const PREVIEW_CSS = `
 
 /** Page facts for labels: body number, section and first subsection title. */
 function pageFacts(page) {
+  const t = tabInfo();
+  if (t) {   // a page in a tab: counted from 1, with no sections and no page limit
+    const num = [...page.ownerDocument.querySelectorAll('.page')].indexOf(page) + 1, head = page.querySelector('h1, h2, h3');
+    return { file: page.dataset.file, num, label: `${t.unit} ${num}`, section: '', sub: head ? head.textContent.trim().replace(/\s+/g, ' ') : '', front: false, free: true, overflow: overflows(page), words: wordCount(page) };
+  }
   const h1 = page.querySelector('h1[data-section]');
   const rh = page.querySelector('.rh-section');
   const section = h1 ? `${h1.dataset.section}. ${h1.textContent.trim()}` : rh ? rh.textContent.trim() : '';
@@ -291,7 +318,7 @@ function wordCount(page) {
 }
 const wordsLabel = (n) => `${n.toLocaleString()} word${n === 1 ? '' : 's'}`;
 function overflows(page) {
-  if (!page.classList.contains('body')) return false;
+  if (!page.matches('.body, .slide, .sheet')) return false;
   const r = page.getBoundingClientRect(), pad = parseFloat(cs(page).paddingBottom);
   return [...page.querySelectorAll('*')].some((el) => {
     if (el.closest('.page-footer, [data-bleed]')) return false;
@@ -303,16 +330,18 @@ function overflows(page) {
 function prepareDoc(d) {
   d.head.append(Object.assign(d.createElement('style'), { textContent: PREVIEW_CSS }));
   d.body.classList.toggle('studio-grid', grid);
-  const total = d.querySelectorAll('.page.body').length;
+  d.documentElement.style.setProperty('--studio-w', pageW() + 'px');
+  const total = d.querySelectorAll(pageSel()).length;
   for (const page of d.querySelectorAll('.page')) {
     const f = pageFacts(page);
     const w = d.createElement('div');
     w.className = 'studio-p'; w.dataset.file = f.file;
     page.before(w);
     const bar = d.createElement('div'); bar.className = 'studio-bar';
-    const over = f.num && state && f.num > state.bodyLimit;
+    const over = !f.free && f.num && state && f.num > state.bodyLimit;
     // Tick it off when it is finished; hide it or focus on it for yourself. Moving, copying and deleting a page are in the toolbar above.
-    let html = `<button class="done" data-act="done"></button><b>${f.label}</b><span class="tag only-done">done</span>`;
+    // (The page tracker is the book's: a page in a tab has no tick.)
+    let html = (f.free ? '' : '<button class="done" data-act="done"></button>') + `<b>${f.label}</b><span class="tag only-done">done</span>`;
     if (over) html += `<span class="warn">over the ${state.bodyLimit}-page limit</span>`;
     if (f.overflow) html += `<span class="warn">runs past the bottom margin</span>`;
     html += `<span class="t">${esc([f.section, f.sub].filter(Boolean).join(' · '))}</span>`;
@@ -439,9 +468,9 @@ function fitZoom() {
   const c = $('#canvas');
   if (grid) {
     const cols = c.clientWidth > 1400 ? 5 : c.clientWidth > 950 ? 4 : 3;
-    return (c.clientWidth - 30) / (cols * 816 + (cols - 1) * 70 + 100);
+    return (c.clientWidth - 30) / (cols * pageW() + (cols - 1) * 70 + 100);
   }
-  return clamp((c.clientWidth - 90) / 816, 0.25, focusFile ? 1.3 : 1);
+  return clamp((c.clientWidth - 90) / pageW(), 0.25, focusFile ? 1.3 : 1);
 }
 function setZoom(nz, anchor) {
   nz = clamp(nz, 0.1, 2);
@@ -474,6 +503,9 @@ function toggleGrid(on = !grid) {
 /* ---------- pages in view ---------- */
 function wrapOf(file, d = doc()) { return d?.querySelector(`.studio-p[data-file="${CSS.escape(file)}"]`); }
 function scrollToPage(file, smooth) {
+  // a page of another tab (a teammate is there, a photo is used there): open that tab first
+  const want = String(file || '').includes('/') ? String(file).split('/')[0] : '';
+  if (want !== tab && (!want || state?.tabs?.some((t) => t.id === want))) { switchTab(want).then(() => { if (tab === want) scrollToPage(file, smooth); }); return; }
   const w = wrapOf(file); if (!w) return;
   if (focusFile && file !== focusFile) return setFocus(file);   // in focus, going to a page means focusing on it
   doc().scrollingElement.scrollTo({ top: Math.max(0, w.offsetTop - 12), left: grid ? 0 : doc().scrollingElement.scrollLeft, behavior: smooth ? 'smooth' : 'auto' });
@@ -508,7 +540,7 @@ function setCurrent(file, quiet) {
   const page = d?.querySelector(`.page[data-file="${CSS.escape(file)}"]`);
   if (page) {
     const f = pageFacts(page), total = +d.body.dataset.total;
-    $('#pageInfo').textContent = f.num ? `Page ${f.num} of ${total}${f.section ? ' · ' + f.section : ''} · ${wordsLabel(f.words)}` : f.label;
+    $('#pageInfo').textContent = f.free ? `${f.label} of ${total} · ${wordsLabel(f.words)}` : f.num ? `Page ${f.num} of ${total}${f.section ? ' · ' + f.section : ''} · ${wordsLabel(f.words)}` : f.label;
   }
   if (changed && panel === 'layers') renderPanel();
   if (changed && !sel && !quiet) renderToolbar();
@@ -516,8 +548,14 @@ function setCurrent(file, quiet) {
   if (changed) { hooks.page(file); fire('page', file); }
 }
 function updateBadge() {
-  const n = doc()?.querySelectorAll('.page.body').length || 0, lim = state?.bodyLimit || 20;
   const b = $('#pageBadge');
+  if (tabInfo()) {   // no limit on a tab's pages
+    const count = doc()?.querySelectorAll('.page').length || 0;
+    b.textContent = `${count} ${unitWord()}${count === 1 ? '' : 's'}`;
+    b.classList.remove('over');
+    return;
+  }
+  const n = doc()?.querySelectorAll('.page.body').length || 0, lim = state?.bodyLimit || 20;
   b.textContent = `${n} / ${lim} pages`;
   b.classList.toggle('over', n > lim);
 }
@@ -1101,14 +1139,14 @@ let thumbTicket = 0;
 async function loadThumbs() {
   const f = $('#thumbs'), ticket = ++thumbTicket;
   Object.assign(f.style, { width: '60000px', height: '1400px', transform: `scale(${TZ})` });
-  await whenReady(f, '/book.html?thumbs=' + Date.now());
+  await whenReady(f, bookUrl() + '?thumbs=' + Date.now());
   if (ticket !== thumbTicket) return;
   const d = f.contentDocument;
   d.head.append(Object.assign(d.createElement('style'), { textContent: THUMB_CSS }));
   for (const page of d.querySelectorAll('.page')) {
     const fx = pageFacts(page);
     const t = d.createElement('div');
-    t.className = 't' + (fx.num && fx.num > state.bodyLimit ? ' over' : '');
+    t.className = 't' + (!fx.free && fx.num && fx.num > state.bodyLimit ? ' over' : '');
     t.dataset.file = fx.file;
     if (fx.num) { t.dataset.body = '1'; t.draggable = true; }
     t.title = [fx.label, fx.section].filter(Boolean).join(' · ');
@@ -1169,18 +1207,18 @@ async function pageAction(act, file, index) {
   if (act === 'hide') return toggleHidden(file);
   if (act === 'focus') return setFocus(focusFile === file ? null : file);
   if (act === 'comment') { clearSel(); setCurrent(file); return fire('pageComment', file); }
-  const list = [...doc().querySelectorAll('.page.body')].map((p) => p.dataset.file);
+  const list = [...doc().querySelectorAll(pageSel())].map((p) => p.dataset.file);
   const i = list.indexOf(file);
   const facts = pageFacts(doc().querySelector(`.page[data-file="${CSS.escape(file)}"]`));
   if (act === 'up' || act === 'down') {
     const to = act === 'up' ? i - 1 : i + 1;
-    if (to < 0 || to >= list.length) return toast(act === 'up' ? 'Already the first page' : 'Already the last page');
+    if (to < 0 || to >= list.length) return toast(act === 'up' ? `Already the first ${unitWord()}` : `Already the last ${unitWord()}`);
     return pageAction('move', file, to);
   }
   if (act === 'remove' && !confirm(`Delete ${facts.label}${facts.section ? ` (${facts.section})` : ''}? You can undo this with Ctrl+Z.`)) return;
-  if (act === 'add' && list.length >= (state.bodyLimit || 20)) toast(`That makes ${list.length + 1} body pages: DECA allows ${state.bodyLimit} (5 penalty points for each extra page)`, true);
+  if (act === 'add' && !tab && list.length >= (state.bodyLimit || 20)) toast(`That makes ${list.length + 1} body pages: DECA allows ${state.bodyLimit} (5 penalty points for each extra page)`, true);
   clearSel();
-  const r = await op('page', { op: act, file, index });
+  const r = await op('page', { op: act, file, index, tab: tab || undefined });
   if (r?.file) expectSelection({ file: r.file, path: null });
 }
 
@@ -1235,7 +1273,7 @@ const currentOf = (el, items) => items.find((it) => it.cls && el.classList.conta
 function renderToolbar() {
   const tb = $('#toolbar');
   tb.replaceChildren();
-  if (grid) { tb.append(h('div', { class: 'what' }, 'Grid view', h('small', {}, 'Click a page to open it · drag pages in the strip below to reorder'))); return; }
+  if (grid) { tb.append(h('div', { class: 'what' }, 'Grid view', h('small', {}, `Click a ${unitWord()} to open it · drag in the strip below to reorder`))); return; }
   if (!sel) return pageTools(tb);
   const el = sel.el, kind = kindOf(el);
   if (kind === 'footer') {
@@ -1414,11 +1452,12 @@ function pageTools(tb) {
   const fb = btn({ cls: 'ghost dd', html: icon('fill') + `<span class="chipc" style="background:${cur.token ? tokenValue(cur.token) : '#fff'}"></span>`, label: 'Background', after: 'chevron' });
   fb.onclick = () => openPop(fb, palette('Page background', FILLS, cur.cls, (x) => setClass(page, swapClass(page, group, x.cls), 'Page background')));
   tb.append(fb, h('div', { class: 'sep' }),
-    btn({ icon: 'plus', label: 'Add page', onClick: () => pageAction('add', f.file) }),
+    btn({ icon: 'plus', label: `Add ${unitWord()}`, onClick: () => pageAction('add', f.file) }),
     btn({ icon: 'copy', label: 'Duplicate', onClick: () => pageAction('duplicate', f.file) }),
-    btn({ icon: 'up', title: 'Move page up', onClick: () => pageAction('up', f.file) }),
-    btn({ icon: 'down', title: 'Move page down', onClick: () => pageAction('down', f.file) }),
+    btn({ icon: 'up', title: 'Move it up', onClick: () => pageAction('up', f.file) }),
+    btn({ icon: 'down', title: 'Move it down', onClick: () => pageAction('down', f.file) }),
     btn({ icon: 'trash', label: 'Delete', cls: 'ghost danger', onClick: () => pageAction('remove', f.file) }));
+  fire('pageToolbar', tb, page, f);
   if (f.overflow) tb.append(h('span', { class: 'warn' }, h('span', { html: icon('warn') }), 'Content runs past the bottom margin'));
 }
 
@@ -1640,11 +1679,14 @@ function pagesPanel(b) {
   const bodyN = pages.filter((p) => !p.front).length;
   const doneN = pages.filter((p) => isDone(p.file)).length, hiddenN = pages.filter((p) => isHidden(p.file)).length;
   const totalWords = pages.filter((p) => !p.front).reduce((n, p) => n + p.words, 0);
-  b.append(
+  const inTab = tabInfo();
+  if (inTab) b.append(h('p', { class: 'hint' }, h('b', {}, inTab.name), ` · ${pages.length} ${unitWord()}${pages.length === 1 ? '' : 's'} · ${wordsLabel(totalWords)}`));
+  else b.append(
     h('div', { class: 'progress', title: `${doneN} of ${pages.length} pages ticked off` }, h('i', { style: { width: (pages.length ? (doneN / pages.length) * 100 : 0) + '%' } })),
-    h('p', { class: 'hint' }, h('b', {}, `${doneN} of ${pages.length} pages done`), ` · ${bodyN} of ${state.bodyLimit} body pages · ${wordsLabel(totalWords)}`),
+    h('p', { class: 'hint' }, h('b', {}, `${doneN} of ${pages.length} pages done`), ` · ${bodyN} of ${state.bodyLimit} body pages · ${wordsLabel(totalWords)}`));
+  b.append(
     h('div', { class: 'row-btns' },
-      btn({ icon: 'plus', label: 'Add page', cls: 'outline', title: 'Add a page after the one in view', onClick: () => pageAction('add', current) }),
+      btn({ icon: 'plus', label: `Add ${unitWord()}`, cls: 'outline', title: 'Add one after the one in view', onClick: () => pageAction('add', current) }),
       hiddenN ? btn({ icon: 'eye', label: `Show ${hiddenN} hidden`, cls: 'outline', onClick: showAllPages }) : null,
       focusFile ? btn({ label: 'Leave focus', cls: 'outline', onClick: () => setFocus(null) }) : null));
   const rows = h('div', { class: 'list-rows' });
@@ -1659,16 +1701,18 @@ function pagesPanel(b) {
       openPop(more, menu(items, -1, (it) => pageAction(it.act, p.file)), 'right');
     };
     const row = h('div', { class: 'list-row' + (p.file === current ? ' current' : '') + (hid ? ' dim' : ''), 'data-file': p.file, onclick: go },
-      btn({ icon: done ? 'done' : 'circle', cls: 'ico tickbtn' + (done ? ' on' : ''), title: done ? 'Done. Click to mark it as not finished' : 'Mark as done', onClick: (e) => { e.stopPropagation(); toggleDone(p.file); } }),
+      p.free ? null : btn({ icon: done ? 'done' : 'circle', cls: 'ico tickbtn' + (done ? ' on' : ''), title: done ? 'Done. Click to mark it as not finished' : 'Mark as done', onClick: (e) => { e.stopPropagation(); toggleDone(p.file); } }),
       h('div', { class: 'num' }, p.num ?? '–'),
-      h('div', { class: 'ttl' }, h('div', {}, p.num ? p.section || p.label : p.label), h('small', { style: p.overflow || (p.num > state.bodyLimit) ? { color: 'var(--ui-danger)' } : null },
-        p.num > state.bodyLimit ? 'Over the page limit' : p.overflow ? 'Runs past the bottom margin' : [hid ? 'Hidden on your screen' : '', p.front ? '' : wordsLabel(p.words), p.sub || ''].filter(Boolean).join(' · '))),
+      h('div', { class: 'ttl' }, h('div', {}, p.free ? p.sub || p.label : p.num ? p.section || p.label : p.label), h('small', { style: p.overflow || (!p.free && p.num > state.bodyLimit) ? { color: 'var(--ui-danger)' } : null },
+        !p.free && p.num > state.bodyLimit ? 'Over the page limit' : p.overflow ? 'Runs past the bottom margin' : [hid ? 'Hidden on your screen' : '', p.front ? '' : wordsLabel(p.words), p.free ? '' : p.sub || ''].filter(Boolean).join(' · '))),
       h('div', { class: 'acts' },
         btn({ icon: hid ? 'eyeOff' : 'eye', cls: 'ico' + (hid ? ' on' : ''), title: hid ? 'Show this page' : 'Hide for now (your screen only)', onClick: (e) => { e.stopPropagation(); toggleHidden(p.file); } }),
         more));
     rows.append(row);
   }
-  b.append(rows, h('p', { class: 'hint' }, 'Drag the thumbnails at the bottom to reorder pages. Hiding a page only tidies your own screen: the book and the downloads keep every page.'));
+  fire('pagesPanel', b, rows);
+  b.append(rows, h('p', { class: 'hint' }, inTab ? 'Drag the thumbnails at the bottom to change the order. Hiding one only tidies your own screen (and leaves it out when you press Present): the downloads keep them all.'
+    : 'Drag the thumbnails at the bottom to reorder pages. Hiding a page only tidies your own screen: the book and the downloads keep every page.'));
 }
 function brandPanel(b) {
   b.append(h('p', { class: 'hint' }, 'Every colour, font and size in the book comes from src/styles/tokens.css. Change one here and every page follows, in the PDF and the PowerPoint too.'));
@@ -1799,7 +1843,7 @@ async function runFind() {
   const q = findState.q.trim(), seq = ++findSeq;
   if (!q) { findState.results = null; findState.err = null; drawFind(); return; }
   try {
-    const r = await api('find', { q, caseSensitive: findState.cs }, true);
+    const r = await api('find', { q, caseSensitive: findState.cs, tab: tab || undefined }, true);
     if (seq !== findSeq) return;
     Object.assign(findState, { results: r.results, total: r.total, err: null, cur: Math.min(findState.cur, r.results.length - 1) });
   } catch (e) {
@@ -1856,7 +1900,7 @@ async function replaceAll() {
   const n = findState.total;
   if (!n) return toast('No matches to replace', true);
   if (!confirm(`Replace ${n} match${n === 1 ? '' : 'es'} of "${q}" with "${findState.with}" on every page? You can undo it with Ctrl+Z.`)) return;
-  const out = await op('replace', { q, with: findState.with, caseSensitive: findState.cs });
+  const out = await op('replace', { q, with: findState.with, caseSensitive: findState.cs, tab: tab || undefined });
   if (out) toast(`Replaced ${out.count} match${out.count === 1 ? '' : 'es'}`);
 }
 /** Marks every match on the canvas (CSS custom highlights), while the Find panel is open. */
@@ -1908,6 +1952,63 @@ function advancedPanel(b) {
 /* =====================================================================
    Header: undo/redo, check, export
    ===================================================================== */
+/** Opens the show on the page in view: the book as a fly-through, a tab as a film. */
+function present(file = current) {
+  const page = file && doc()?.querySelector(`.page[data-file="${CSS.escape(file)}"]`);
+  let url;
+  if (tabInfo()) {
+    // pages hidden here stay out of the film; #sN is the page's place in the tab before anything is left out
+    const files = [...doc().querySelectorAll('.page')].map((p) => p.dataset.file), out = files.filter(isHidden);
+    // start on the page in view, or on the next one that is not hidden
+    const i = files.indexOf(file), from = [...files.slice(Math.max(i, 0)), ...files.slice(0, Math.max(i, 0)).reverse()].find((f) => !isHidden(f));
+    url = `/present?tab=${encodeURIComponent(tab)}` + (out.length ? '&hide=' + out.map(encodeURIComponent).join(',') : '') + (page && from ? '#s' + (files.indexOf(from) + 1) : '');
+  } else {
+    const skip = hidden.size ? '?hide=' + [...hidden].map(encodeURIComponent).join(',') : '';   // pages hidden here stay out of the show
+    url = '/present' + skip + (page?.dataset.pageNumber ? '#p' + page.dataset.pageNumber : '');
+  }
+  // inside VS Code (or if the new tab is blocked) the show takes over this one
+  if (window.parent !== window || !window.open(url, '_blank')) location.href = url;
+}
+/** Opens another tab of the project ('' is the book). */
+async function switchTab(id) {
+  id = id && state.tabs?.some((t) => t.id === id) ? id : '';
+  if (id === tab) return;
+  await commitEdit();
+  clearSel(); closePop();
+  if (grid) toggleGrid(false);
+  focusFile = null; current = null;
+  tab = id;
+  try { localStorage.setItem('deca-tab', tab); } catch {}
+  document.body.dataset.doc = tab ? 'tab' : 'book'; stripLabel();
+  firstLoad = true; fit = true;
+  $('#loading').classList.remove('gone');
+  fire('tab', tab);
+  await Promise.all([reloadCanvas(), loadThumbs()]);
+  renderPanel(); renderToolbar();
+}
+const TAB_TASK_INFO = {
+  pdf: 'Every page at its own size, ready to print or share',
+  pptx: 'An editable file for PowerPoint, Google Slides or Canva',
+  film: 'One file that plays it as a film, with no internet',
+  images: 'Each page as a picture, in a zip',
+};
+function openTabDownload() {
+  const t = tabInfo(), box = h('div');
+  box.append(h('h4', {}, 'Download ' + t.name));
+  for (const [kind, k] of Object.entries(state.tabTasks || {})) {
+    box.append(btn({ cls: 'menu-item', disabled: !!running, onClick: () => runTask(null, kind) }));
+    box.lastChild.append(h('span', { html: icon(kind === 'film' ? 'play' : kind === 'pptx' ? 'file' : 'download') }), h('span', {}, k.label, h('small', {}, TAB_TASK_INFO[kind] || '')));
+  }
+  const mine = state.outputs.filter((o) => o.tab === t.id);
+  if (mine.length) {
+    box.append(h('h4', {}, 'Files'));
+    const files = h('div', { class: 'files' });
+    for (const o of mine) files.append(h('a', { href: '/' + o.file, target: '_blank', download: /\.pdf$/.test(o.file) ? null : o.file }, o.file, h('span', {}, o.size)));
+    box.append(files);
+  }
+  box.append(h('h4', {}, 'Log'), logBox());
+  openPop($('#downloadBtn'), box, 'right');
+}
 function renderDownloadBtn() {
   const b = $('#downloadBtn');
   b.replaceChildren();
@@ -1926,6 +2027,7 @@ const TASK_INFO = {
 };
 function logBox() { const l = h('div', { class: 'log', id: 'logView' }, logLines.slice(-300).join('\n') || 'No output yet.'); requestAnimationFrame(() => (l.scrollTop = l.scrollHeight)); return l; }
 function openDownload() {
+  if (tabInfo()) return openTabDownload();
   const box = h('div');
   box.append(h('h4', {}, 'Export'));
   for (const [task, label] of Object.entries(state.tasks)) {
@@ -1933,17 +2035,23 @@ function openDownload() {
     box.append(btn({ cls: 'menu-item', disabled: !!running, onClick: () => runTask(task) }));
     box.lastChild.append(h('span', { html: icon(task === 'canva' ? 'file' : task === 'all' ? 'play' : 'download') }), h('span', {}, label, h('small', {}, TASK_INFO[task])));
   }
-  if (state.outputs.length) {
+  const bookFiles = state.outputs.filter((o) => !o.tab);
+  if (bookFiles.length) {
     box.append(h('h4', {}, 'Files'));
     const files = h('div', { class: 'files' });
-    for (const o of state.outputs) files.append(h('a', { href: '/' + o.file, target: '_blank', download: /\.pdf$/.test(o.file) ? null : o.file }, o.file, h('span', {}, o.size)));
+    for (const o of bookFiles) files.append(h('a', { href: '/' + o.file, target: '_blank', download: /\.pdf$/.test(o.file) ? null : o.file }, o.file, h('span', {}, o.size)));
     box.append(files);
   }
   box.append(h('h4', {}, 'Log'), logBox());
   openPop($('#downloadBtn'), box, 'right');
 }
-async function runTask(task) {
+async function runTask(task, tabKind) {
   closePop();
+  if (tabKind) {   // a download of the tab that is open
+    try { await api('run', { tab, kind: tabKind }); running = `tab:${tab}:${tabKind}`; renderDownloadBtn(); toast('Making it: this takes a moment'); }
+    catch (e) { toast(e.message, true); }
+    return;
+  }
   try { await api('run', { task }); running = task; renderDownloadBtn(); if (task === 'check') openCheck(); }
   catch (e) { toast(e.message, true); }
 }
@@ -2026,10 +2134,7 @@ function wireChrome() {
   $('#presentBtn').innerHTML = icon('play') + '<span>Present</span>';
   $('#presentBtn').onclick = () => {
     // the show starts on the page in view; inside VS Code (or if the new tab is blocked) it takes over this one
-    const page = current && doc()?.querySelector(`.page[data-file="${CSS.escape(current)}"]`);
-    const skip = hidden.size ? '?hide=' + [...hidden].map(encodeURIComponent).join(',') : '';   // pages hidden here stay out of the show
-    const url = '/present' + skip + (page?.dataset.pageNumber ? '#p' + page.dataset.pageNumber : '');
-    if (window.parent !== window || !window.open(url, '_blank')) location.href = url;
+    present();
   };
   $('#checkBtn').onclick = () => (running === 'check' ? openCheck() : runTask('check'));
   $('#downloadBtn').onclick = openDownload;
@@ -2038,9 +2143,8 @@ function wireChrome() {
   $('#gridBtn').onclick = () => toggleGrid();
   $('#zoomRange').oninput = (e) => { fit = false; setZoom(+e.target.value / 100); };
   $('#zoomLabel').onclick = zoomFit;
-  const strip = () => { const closed = document.body.classList.contains('strip-closed'); $('#stripToggle').innerHTML = icon(closed ? 'up' : 'down') + `<span>${closed ? 'Show pages' : 'Hide pages'}</span>`; };
-  $('#stripToggle').onclick = () => { document.body.classList.toggle('strip-closed'); strip(); };
-  strip();
+  $('#stripToggle').onclick = () => { document.body.classList.toggle('strip-closed'); stripLabel(); };
+  stripLabel();
   $('#filePick').onchange = (e) => { uploadFiles([...e.target.files]); e.target.value = ''; };
   document.addEventListener('keydown', onKey);
   document.addEventListener('dragover', (e) => e.preventDefault());
@@ -2063,6 +2167,15 @@ async function connect() {
     done: async (m) => {
       running = null;
       await refreshState();
+      if (String(m.task).startsWith('tab:')) {   // a tab's download: tab:<id>:<kind>
+        const [, id, kind] = m.task.split(':'), t = state.tabs?.find((x) => x.id === id), file = state.outputs.find((o) => o.tab === id && o.kind === kind);
+        const what = `${t?.name || 'The tab'}: ${state.tabTasks?.[kind]?.label || kind}`;
+        if (m.code || !file) toast(`${what} failed: open Download to see the log`, true);
+        else toast(`${what} ready`, false, { href: '/' + file.file, label: 'Open ' + file.file });
+        if (popAnchor === $('#downloadBtn')) { closePop(); openDownload(); }
+        renderDownloadBtn();
+        return;
+      }
       const label = state.tasks[m.task];
       if (m.task === 'check') {
         const ok = logLines.some((l) => /No penalty risks found/.test(l));
@@ -2106,6 +2219,8 @@ export const studio = {
   $, h, btn, icon, toast, api, op, hooks, on, fire, addPanel, doc, byPath, rectOf, pathOf, scrollToPage, openPanel, renderPanel, toggleGrid, clearSel,
   select, setCurrent, pageFacts, nameOf, kindOf, isEditable, positionOverlay, renderToolbar, renderRail, openPop, closePop, menu, esc, altFrom, clamp, debounce,
   preview, tile, addHtml, insertSpot, draggableItem, endDrag, usePhoto, uploadFiles, refreshState, saveChart, tokenValue, commitEdit,
+  switchTab, tabInfo, present, pageAction, setClass, swapClass, currentOf,
+  get tab() { return tab; },
   get state() { return state; }, get cid() { return cid; }, get current() { return current; }, get sel() { return sel; },
   get editing() { return editing; }, get panel() { return panel; }, get grid() { return grid; }, get drag() { return drag; }, get zoom() { return z; },
   get panelOpen() { return !document.body.classList.contains('panel-closed'); },

@@ -5,6 +5,8 @@
    The storyboard is worked out from each page's own layout:
      the whole book  ->  per page: the whole page (its parts rise into place), then two or three close-ups
      across the page, top to bottom (numbers count up, charts draw, meters fill)  ->  the whole book again.
+   A tab of slides (<body data-tab>) is played as a film instead: one slide fills the screen, arrives with a cut
+   and builds beat by beat (see "film mode" below).
    Everything moves on one clock, so a show can also be stepped frame by frame (window.__stage.capture). */
 (function () {
   'use strict';
@@ -12,6 +14,7 @@
   if (window.__stage) return;
   const Q = new URLSearchParams(location.search);
   const BOOK = window.BOOK || {};
+  const FILM = !!D.body.dataset.tab;   // a tab of slides, not the book
   const REDUCED = Q.get('motion') === 'off' ||
     (Q.get('motion') !== 'on' && !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -413,7 +416,9 @@
       animate(shape, [{ strokeDasharray: `${len} ${len}`, strokeDashoffset: len }, { strokeDasharray: `${len} ${len}`, strokeDashoffset: 0 }], { duration: dur, delay: d, easing: 'ease-in-out' });
     };
     let textAt = delay + 520;
-    if (type === 'bar') rects.forEach((r, i) => grow(r, '50% 100%', 'Y', delay + i * 70));
+    const bars = [...svg.querySelectorAll('path')];   // runtime.js draws a bar as a path with rounded ends (it used to be a rect on a track)
+    if (type === 'bar') (bars.length ? bars : rects).forEach((r, i) => grow(r, '50% 100%', 'Y', delay + i * 70));
+    else if (type === 'hbar' && bars.length) bars.forEach((r, i) => grow(r, '0 50%', 'X', delay + i * 85, 900));
     else if (type === 'hbar') rects.forEach((r, i) => { if (i % 2) grow(r, '0 50%', 'X', delay + (i >> 1) * 85, 900); });
     else if (type === 'stacked') { animate(svg, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: NONE }], { duration: 1150, delay, easing: OUT }); textAt = -1; }
     else if (type === 'donut') {
@@ -550,10 +555,11 @@
     arm(dur);
     return dur;
   }
-  const next = () => (mode !== 'show' || spot ? back() : at < shots.length - 1 ? go(at + 1) : (autoOn && Q.get('loop') ? go(0) : stopAuto()));
-  const prev = () => (mode !== 'show' || spot ? back() : go(at - 1));
+  const next = () => (FILM ? filmNext() : mode !== 'show' || spot ? back() : at < shots.length - 1 ? go(at + 1) : (autoOn && Q.get('loop') ? go(0) : stopAuto()));
+  const prev = () => (FILM ? filmPrev() : mode !== 'show' || spot ? back() : go(at - 1));
   const back = () => go(at, { quiet: true });
   function pageStep(dir) {
+    if (FILM) return filmSlide(dir);
     const p = shots[at].p, i = p ? p.i + dir : dir > 0 ? 0 : pages.length - 1;
     if (!p && ((shots[at].type === 'open' && dir < 0) || (shots[at].type === 'close' && dir > 0))) return;
     if (i < 0) return go(0);
@@ -561,6 +567,7 @@
     go(pages[i].shot);
   }
   function overview() {
+    if (FILM) return filmGrid();
     if (mode === 'atlas') return back();
     clearScene(); hideOverlay();
     mode = 'atlas'; spot = null;
@@ -584,6 +591,7 @@
   /* ---------- auto play, timer, small tools ---------- */
   const dwell = () => (parseFloat(Q.get('dwell')) || 0) * 1000;
   function arm(dur) {
+    if (FILM) return filmArm(dur);
     if (auto) { tweens.delete(auto); auto = null; }
     if (!autoOn) return;
     const s = shots[at], stay = dwell() || (s.type === 'band' ? 4200 : s.type === 'page' ? 2600 : 3600);
@@ -614,7 +622,7 @@
   const DO = { prev, next, atlas: overview, auto: toggleAuto, timer: toggleTimer, laser: () => { root.classList.toggle('st-pointing'); mark('laser', root.classList.contains('st-pointing')); },
     full, help: () => help.classList.toggle('on'), close: () => { if (window.opener) window.close(); location.href = './'; } };
   function buildTools() {
-    const names = { prev: 'Back (←)', next: 'Next (→)', atlas: 'The whole book (O)', auto: 'Play on its own (A)', timer: 'Timer (T)', laser: 'Pointer (L)', full: 'Full screen (F)', help: 'Keys (?)', close: 'Leave' };
+    const names = { prev: 'Back (←)', next: 'Next (→)', atlas: FILM ? 'All the slides (O)' : 'The whole book (O)', auto: 'Play on its own (A)', timer: 'Timer (T)', laser: 'Pointer (L)', full: 'Full screen (F)', help: 'Keys (?)', close: 'Leave' };
     tools = el('div', 'st-tools');
     Object.keys(names).forEach((k) => {
       if (k === 'close' && location.protocol === 'file:') return;
@@ -622,12 +630,16 @@
       b.dataset.do = k; b.title = names[k]; b.setAttribute('aria-label', names[k]);
       tools.appendChild(b);
     });
-    tools.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { e.stopPropagation(); DO[b.dataset.do](); } });
-    help = el('div', 'st-help', '<div><h2>Presenting</h2><dl>' + [
+    tools.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { e.stopPropagation(); b.blur(); DO[b.dataset.do](); } });   // blur: Space must not press it again
+    help = el('div', 'st-help', '<div><h2>Presenting</h2><dl>' + (FILM ? [
+      ['→ Space', 'Next: the next part of the slide, then the next slide'], ['←', 'Back one step'], ['↓ ↑', 'Next or previous slide'],
+      ['O', 'All the slides: click one to go there'], [`1…${slides.length} then Enter`, 'Go to that slide'], ['F', 'Full screen'], ['L', 'Pointer'],
+      ['T', 'Timer'], ['A', 'Play on its own, like a film'], ['B', 'Black screen'], ['R', 'Play this step again'], ['Home End', 'First or last slide'],
+    ] : [
       ['→ Space', 'Next step'], ['←', 'Back one step'], ['↓ ↑', 'Next or previous page'], ['Click', 'Close in on that part of the page. Click again to step back'],
       ['O', 'The whole book: click any page to go there'], ['1…20 then Enter', 'Go to that page'], ['F', 'Full screen'], ['L', 'Pointer'],
       ['T', 'Timer'], ['A', 'Play on its own'], ['B', 'Black screen'], ['R', 'Play this step again'], ['Home End', 'Start or end'],
-    ].map(([k, v]) => `<dt>${k.split(' ').map((x) => (x === 'then' ? 'then ' : `<kbd>${x}</kbd>`)).join('')}</dt><dd>${v}</dd>`).join('') + '</dl></div>');
+    ]).map(([k, v]) => `<dt>${k.split(' ').map((x) => (x === 'then' ? 'then ' : `<kbd>${x}</kbd>`)).join('')}</dt><dd>${v}</dd>`).join('') + '</dl></div>');
     help.addEventListener('click', () => help.classList.remove('on'));
     D.body.append(tools, help);
   }
@@ -638,9 +650,16 @@
     const k = e.key;
     if (help.classList.contains('on')) { help.classList.remove('on'); if (k === 'Escape' || k === '?') return; }
     if (black.classList.contains('on') && k !== 'b' && k !== 'B' && k !== '.') { black.classList.remove('on'); return; }
-    if (/^\d$/.test(k)) { typed = (typed + k).slice(-2); say('Page ' + typed + '  ·  Enter'); return; }
-    if (k === 'Enter' && typed) { const p = pages.find((x) => x.num === String(parseInt(typed, 10))); typed = ''; if (p) go(p.shot); else say('No such page'); return; }
+    if (/^\d$/.test(k)) { typed = (typed + k).slice(FILM ? -3 : -2); say((FILM ? 'Slide ' : 'Page ') + typed + '  ·  Enter'); return; }
+    if (k === 'Enter' && typed) {
+      const n = parseInt(typed, 10); typed = '';
+      if (FILM) { if (n >= 1 && n <= slides.length) filmJump(n - 1); else say('No such slide'); return; }
+      const p = pages.find((x) => x.num === String(n));
+      if (p) go(p.shot); else say('No such page');
+      return;
+    }
     typed = '';
+    if (FILM) { if (filmKey(k)) e.preventDefault(); return; }
     const map = {
       ArrowRight: next, ' ': next, PageDown: next, Enter: next, ArrowLeft: prev, PageUp: prev, Backspace: prev,
       ArrowDown: () => pageStep(1), ArrowUp: () => pageStep(-1), Home: () => go(0), End: () => go(shots.length - 1),
@@ -653,6 +672,7 @@
   }
   function onClick(e) {
     if (e.target.closest('.st-tools, .st-help')) return;
+    if (FILM) return filmClick(e);
     const pg = e.target.closest('.page'), p = pg && pages.find((x) => x.el === pg);
     if (mode === 'atlas') return p ? go(p.shot) : back();
     const s = shots[at];
@@ -667,7 +687,7 @@
   function listen() {
     addEventListener('keydown', onKey);
     stage.addEventListener('click', onClick);
-    titleBox.style.pointerEvents = 'none';
+    if (titleBox) titleBox.style.pointerEvents = 'none';
     addEventListener('mousemove', (e) => { wake(); laser.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`; });
     addEventListener('touchstart', (e) => { touch = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; wake(); }, { passive: true });
     addEventListener('touchend', (e) => {
@@ -680,11 +700,644 @@
     let rz = 0;
     addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => {
       vw = innerWidth; vh = innerHeight;
+      if (FILM) return filmResize();
       if (flight) { flight.recs.forEach(stop); tweens.delete(flight.land); flight = null; }
       plan();
       place(mode === 'atlas' ? atlas() : viewOf(shots[at]));
       if (shots[at].type === 'band') light(shots[at].p, shots[at].b.items);
     }, 120); });
+  }
+
+  /* ---------- film mode: a tab of slides, played like a film ----------
+     A built tab (<body data-tab>) has no book to fly over. One slide fills the screen: it arrives with a cut, builds
+     beat by beat (one press each), and the camera never quite stands still. The beats and the cuts are read from the
+     slide's own markup (the few classes are listed at the end of src/styles/tabs.css), so nothing is written here. */
+  const F_HEAD = '.eyebrow, h1, h2, .section-head, .running-head';
+  const F_DECOR = '[data-bleed], .backdrop, .shade, .dress, .page-footer, script, style, template';
+  const F_BOX = '.grid-2, .grid-3, .grid-4, .stack, .row';
+  const F_LIST = '.steps, .checks, .timeline, ul, ol';
+  const F_KEYED = '.eyebrow, h1, h2, h3, img, figure.chart';
+  const F_EASE = 'cubic-bezier(.65,0,.25,1)';
+  const CAM0 = 1.012, CAM1 = 1.05, PUSH = 36000;   // the camera starts a touch inside the slide and creeps in for as long as it is up
+  let screenBox, camBox, underBox, wipeBox, gridBox, gridPlan = null, camRec = null;
+  let slides = [], si = 0, bi = 0, SW = 960, SH = 540, fitK = 1, busyUntil = 0, lastCut = '', gridOn = false, gridAt = 0;
+
+  const fKids = (node) => [...node.children].filter((k) => !k.matches(F_DECOR));
+  const fKey = (n) => {
+    if (n.matches('img')) { const s = n.currentSrc || n.getAttribute('src') || ''; return s ? 'img|' + s.length + '|' + s.slice(-80) : ''; }
+    if (n.matches('figure.chart')) return n.dataset.chart ? 'chart|' + n.dataset.chart : '';
+    const t = n.textContent.replace(/\s+/g, ' ').trim();
+    return t.length > 1 ? n.tagName + '|' + t : '';
+  };
+  const fForced = (s) => (s.el.className.match(/(?:^|\s)cut-(fade|push|zoom|wipe|morph|none)(?=\s|$)/) || [])[1] || '';
+
+  /* The storyboard of one slide. Beat 0 is what arrives with the slide: its head (eyebrow and title; on a title card
+     or a quote slide, everything) and anything marked with-slide. Then one beat for each part that follows; a short
+     list (steps, checks, a timeline) gives one beat for each item. with-last joins the beat before; at-once makes one beat. */
+  function storyboard(node) {
+    let parts = fKids(node);
+    if (parts.length === 1 && parts[0].matches(F_BOX)) parts = fKids(parts[0]);   // one wrapper around everything: its columns are the parts
+    const head = (k) => k.matches(F_HEAD) || (k.matches(F_BOX) && k.children.length > 0 && [...k.children].every((c) => c.matches(F_HEAD)));
+    const quote = parts.some((k) => k.matches('.quote, blockquote'));
+    const whole = node.classList.contains('at-once') || quote || parts.some((k) => k.matches('h1'));
+    const beats = [[]];
+    let lead = true;
+    for (const k of parts) {
+      if (whole || k.classList.contains('with-slide') || (lead && head(k))) { beats[0].push(k); continue; }
+      lead = false;
+      if (k.classList.contains('with-last')) { beats.at(-1).push(k); continue; }
+      const rails = k.matches(F_LIST) ? [...k.children].filter((c) => c.matches('.tl-rail')) : [];
+      const items = k.matches(F_LIST) ? [...k.children].filter((c) => !c.matches('.tl-rail')) : [];
+      if (items.length < 2 || items.length > 6) { beats.push([k]); continue; }
+      items.forEach((it, n) => {
+        if (!it.classList.contains('with-last')) beats.push([]);
+        if (!n) beats.at(-1).push(...rails);   // the line of a timeline is drawn with its first step
+        beats.at(-1).push(it);
+      });
+    }
+    if (!beats[0].length && beats.length > 1) beats.shift();   // no head: the first part comes with the slide
+    return { beats, quote, title: node.classList.contains('accent') || parts.some((k) => k.matches('h1')) };
+  }
+
+  // What two slides share: the same words in the same kind of element, the same picture, the same chart.
+  // how = 'plan' (all of a, the arrival of b), 'go' (what is showing of a, the arrival of b), 'built' (what is showing of both)
+  function fPairs(a, b, how) {
+    const pool = new Map(), out = [], arrive = b.beats[0];
+    a.el.querySelectorAll(F_KEYED).forEach((n) => {
+      const k = fKey(n);
+      if (!k || (how !== 'plan' && n.closest('.st-wait'))) return;
+      if (!pool.has(k)) pool.set(k, []);
+      pool.get(k).push(n);
+    });
+    b.el.querySelectorAll(F_KEYED).forEach((n) => {
+      if (how === 'built' ? n.closest('.st-wait') : !arrive.some((p) => p === n || p.contains(n))) return;
+      if (out.some((p) => p.te.contains(n))) return;
+      const list = pool.get(fKey(n));
+      if (list && list.length) out.push({ fe: list.shift(), te: n });
+    });
+    return out;
+  }
+  // A picture or a chart that is on both slides stays on screen through the cut, so on the second slide it arrives with the slide
+  function fPromote(a, b) {
+    const have = new Set([...a.el.querySelectorAll('img, figure.chart')].map(fKey).filter(Boolean));
+    if (!have.size) return;
+    for (let j = b.beats.length - 1; j >= 1; j--) {
+      b.beats[j] = b.beats[j].filter((p) => {
+        const n = p.matches('img, figure.chart') ? p : p.matches('figure') ? p.querySelector('img') : null;
+        if (!n || !have.has(fKey(n))) return true;
+        b.beats[0].push(p);
+        return false;
+      });
+      if (!b.beats[j].length) b.beats.splice(j, 1);
+    }
+  }
+  // The cut that brings slide b in after slide a: the slide's own cut-* class, or the one the film chooses
+  function fCutFor(a, b) {
+    const forced = fForced(b);
+    if (forced) return forced;
+    if (b.el.classList.contains('accent')) return 'wipe';      // a title card sweeps in, in its section's colour
+    if (a.title && b.i === a.i + 1) return 'zoom';            // from a title card, through it, into its first slide
+    if (b.quote) return 'fade';
+    return fPairs(a, b, 'plan').length ? 'morph' : 'push';     // neighbours that share something: a match cut
+  }
+  function filmPlan(nodes, numbers) {
+    slides = nodes.map((node, i) => {
+      const cs = getComputedStyle(node);
+      return { el: node, i, n: numbers.get(node), file: node.dataset.file || '', tone: cs.getPropertyValue('--accent').trim(), bg: cs.backgroundColor, live: [], cell: null, cut: 'open', ...storyboard(node) };
+    });
+    slides.forEach((b, i) => {
+      const a = slides[i - 1];
+      if (!a) return;
+      const forced = fForced(b);
+      if (forced === 'morph' || (!forced && !b.el.classList.contains('accent') && !a.title && !b.quote)) fPromote(a, b);
+      b.cut = fCutFor(a, b);
+    });
+  }
+
+  /* ---- how each kind of part comes in. Every one returns the moment (ms from now) it has arrived ---- */
+  // Something to put back when an entrance ends. It also runs if the next press comes first (clearScene finishes it).
+  const fDone = (ms, fn) => { let did = false; return tween({ delay: ms, dur: 1, tick: (q) => { if (q >= 1 && !did) { did = true; fn(); } } }); };
+  const fFade = (node, d = 0, dur = 300) => animate(node, [{ opacity: 0 }, { opacity: 1 }], { duration: dur, delay: d, easing: 'ease-out', keep: true });
+  function fRise(node, d, dy = 22, dur = 720) {
+    animate(node, [{ opacity: 0, translate: `0 ${dy}px` }, { opacity: 1, translate: '0 0' }], { duration: dur, delay: d, easing: OUT });
+    return d + dur;
+  }
+  const fEach = (list, d, gap, skip, fn = fEnter) => list.reduce((end, n, i) => Math.max(end, fn(n, d + i * gap, skip)), d);
+
+  // A title or a quote cut into its lines, exactly as the browser wrapped it, so each line (or word) can move on its
+  // own. Only while it moves: the slide gets its own markup back when the entrance ends, and the source is never touched.
+  function fSplit(node, open) {
+    const html = node.innerHTML, units = [], gap = new Map();
+    let space = false;
+    for (const n of [...node.childNodes]) {
+      if (n.nodeType === 3) {
+        const frag = D.createDocumentFragment();
+        n.nodeValue.split(/(\s+)/).forEach((w) => {
+          if (!w) return;
+          if (!w.trim()) { frag.append(' '); space = true; return; }
+          const s = el('span', 'st-w');
+          s.textContent = w;
+          gap.set(s, space); space = false; units.push(s); frag.append(s);
+        });
+        node.replaceChild(frag, n);
+      } else if (n.nodeType === 1) {
+        if (n.tagName === 'BR') { space = false; continue; }
+        gap.set(n, space); space = false; units.push(n);
+      }
+    }
+    const lines = [];
+    let bottom = -Infinity;
+    if (units.length && !units.some((u) => u.getClientRects().length > 1)) {
+      units.forEach((u) => {
+        const r = u.getBoundingClientRect();
+        if (r.top > bottom - r.height * 0.5) { lines.push([]); bottom = r.bottom; }
+        lines.at(-1).push(u);
+        bottom = Math.max(bottom, r.bottom);
+      });
+    }
+    if (!lines.length) { node.innerHTML = html; return null; }
+    node.textContent = '';
+    const inners = lines.map((line) => {
+      const ln = el('span', 'st-ln' + (open ? ' st-open' : '')), li = el('span', 'st-li');
+      line.forEach((u, i) => { if (i && gap.get(u)) li.append(' '); li.appendChild(u); });
+      ln.appendChild(li); node.appendChild(ln);
+      return li;
+    });
+    return { html, inners, words: units };
+  }
+  // The small label: its letters start spread out and settle into their spacing as it fades in
+  function fEyebrowIn(node, d) {
+    const text = node.textContent.trim(), cs = getComputedStyle(node), em = parseFloat(cs.fontSize) || 12;
+    if (node.children.length || !text || text.length > 64 || node.offsetHeight > em * 2.4) return fRise(node, d, 10, 620);
+    const html = node.innerHTML, chars = [...text], mid = /center/.test(cs.textAlign) ? (chars.length - 1) / 2 : 0;
+    node.innerHTML = chars.map((c) => `<span class="st-ch">${esc(c)}</span>`).join('');
+    node.classList.add('st-row');
+    [...node.children].forEach((c, i) => animate(c, [{ opacity: 0, translate: `${((i - mid) * em * 0.2).toFixed(1)}px 0` }, { opacity: 1, translate: '0 0' }], { duration: 950, delay: d, easing: OUT }));
+    fDone(d + 950, () => { node.innerHTML = html; node.classList.remove('st-row'); });
+    return d + 700;
+  }
+  // A title: line by line, each rising out of a mask
+  function fHeadIn(node, d) {
+    const sp = fSplit(node);
+    if (!sp) {
+      animate(node, [{ opacity: 0, clipPath: 'inset(0 0 100% 0)', translate: '0 40%' }, { opacity: 1, clipPath: NONE, translate: '0 0' }], { duration: 860, delay: d, easing: OUT });
+      return d + 860;
+    }
+    sp.inners.forEach((li, i) => animate(li, [{ opacity: 0, translate: '0 125%' }, { opacity: 1, offset: 0.28 }, { opacity: 1, translate: '0 0' }], { duration: 920, delay: d + i * 115, easing: OUT }));
+    const end = d + (sp.inners.length - 1) * 115 + 920;
+    fDone(end, () => { node.innerHTML = sp.html; });
+    return end;
+  }
+  // A quote: word by word, in reading order
+  function fQuoteIn(node, d) {
+    const sp = fSplit(node, true);
+    if (!sp) return fRise(node, d, 26, 900);
+    const gap = Math.min(64, 1500 / sp.words.length);
+    sp.words.forEach((w, i) => {
+      w.classList.add('st-wd');
+      animate(w, [{ opacity: 0, translate: '0 0.34em', filter: 'blur(5px)' }, { opacity: 1, translate: '0 0', filter: 'blur(0px)' }], { duration: 640, delay: d + i * gap, easing: OUT });
+    });
+    const end = d + (sp.words.length - 1) * gap + 640;
+    fDone(end, () => { node.innerHTML = sp.html; });
+    return end;
+  }
+  // A number with its label: the rule above it draws in, the number counts up, the label follows
+  function fKpiIn(node, d) {
+    animate(node, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: NONE }], { duration: 760, delay: d, easing: OUT });
+    [...node.children].forEach((c, i) => animate(c, [{ opacity: 0, translate: '0 18px' }, { opacity: 1, translate: '0 0' }], { duration: 680, delay: d + 160 + i * 140, easing: OUT }));
+    pick(node, '.value, .big').forEach((v) => countUp(v, d + 160));
+    return d + 160 + 1150;
+  }
+  function fChartIn(fig, d) {
+    animate(fig, [{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: d, easing: 'ease-out' });
+    chartIn(fig, d + 180);
+    return d + 180 + 1400;
+  }
+  // A photo: wiped open (afterwards it drifts for as long as the slide is up, see fDrift)
+  function fPhotoIn(node, d) {
+    const img = node.matches('img') ? null : node.querySelector('img'), cap = node.matches('img') ? null : node.querySelector('figcaption');
+    animate(node, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: NONE }], { duration: 1100, delay: d, easing: F_EASE });
+    if (img) animate(img, [{ scale: 1.08 }, { scale: 1 }], { duration: 1100, delay: d, easing: OUT });
+    if (cap) animate(cap, [{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: d + 650 });
+    return d + 1100;
+  }
+  function fTableIn(node, d) {
+    const rows = [...node.rows], gap = Math.min(75, 900 / Math.max(rows.length, 1));
+    animate(node, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: d });
+    rows.forEach((r, i) => animate(r, [{ opacity: 0, translate: '0 10px' }, { opacity: 1, translate: '0 0' }], { duration: 520, delay: d + i * gap, easing: OUT }));
+    return d + Math.max(0, rows.length - 1) * gap + 520;
+  }
+  // The loyalty card tips in with a little depth, then its dots land one by one
+  function fCardIn(node, d) {
+    animate(node, [{ opacity: 0, transform: 'perspective(1200px) translateY(38px) rotateX(15deg) rotateY(-11deg) scale(.94)' },
+      { opacity: 1, transform: 'perspective(1200px) translateY(0px) rotateX(0deg) rotateY(0deg) scale(1)' }], { duration: 1050, delay: d, easing: OUT });
+    const dots = [...node.querySelectorAll('.punch-dot')];
+    dots.forEach((dot, i) => animate(dot, [{ opacity: 0, scale: 0.2 }, { opacity: 1, scale: 1.2, offset: 0.6 }, { opacity: 1, scale: 1 }], { duration: 440, delay: d + 640 + i * 75, easing: 'ease-out' }));
+    return d + 640 + Math.max(0, dots.length - 1) * 75 + 440;
+  }
+  // A step, a check or a point on a timeline: its number or mark first, then its words
+  function fStepIn(node, d) {
+    const [first, ...rest] = [...node.children];
+    if (!first || !rest.length) return fRise(node, d, 16, 600);
+    animate(first, [{ opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1 }], { duration: 480, delay: d, easing: OUT });
+    rest.forEach((c, i) => animate(c, [{ opacity: 0, translate: '18px 0' }, { opacity: 1, translate: '0 0' }], { duration: 640, delay: d + 180 + i * 80, easing: OUT }));
+    return d + 180 + (rest.length - 1) * 80 + 640;
+  }
+  function fEnter(node, d, skip) {
+    if (skip && skip.size) {   // what glides over from the slide before is already there
+      if (skip.has(node)) return d;
+      if ([...skip].some((s) => node.contains(s))) return fEach([...node.children], d, 90, skip);
+    }
+    if (node.matches('.tl-rail')) { animate(node, [{ scale: '0 1' }, { scale: '1 1' }], { duration: 900, delay: d, easing: OUT }); return d + 300; }
+    if (node.matches('.eyebrow')) return fEyebrowIn(node, d);
+    if (node.matches('h1, h2')) return fHeadIn(node, d);
+    if (node.matches('.quote, blockquote')) return fQuoteIn(node, d);
+    if (node.matches('.kpis')) return fEach([...node.children], d, 170, skip);
+    if (node.matches('.kpi, .stat')) return fKpiIn(node, d);
+    if (node.matches('figure.chart')) return fChartIn(node, d);
+    if (node.matches('img') || (node.matches('figure, .photo, .framed') && node.querySelector('img'))) return fPhotoIn(node, d);
+    if (node.matches('table')) return fTableIn(node, d);
+    if (node.matches('.loyalty')) return fCardIn(node, d);
+    if (node.matches('.step, .check, .tl-step')) return fStepIn(node, d);
+    if (node.matches(F_LIST)) return fEach([...node.children], d, 130, skip);
+    if (node.matches(F_BOX)) return fEach(fKids(node), d, 170, skip);
+    const end = fRise(node, d, node.matches('p, li, .lede, .by') ? 16 : 24, 720);   // anything else: a soft rise
+    pick(node, '.value, .big').forEach((v) => countUp(v, d + 120));
+    pick(node, 'figure.chart').forEach((f) => chartIn(f, d + 220));
+    return end;
+  }
+  // One beat: its parts in order, each a moment after the one before (a title or a quote is given time to land first)
+  function fPlay(nodes, d, skip) {
+    if (REDUCED) { nodes.forEach((n) => fFade(n, d, 280)); return d + 280; }
+    let t = d, end = d;
+    nodes.forEach((n) => {
+      const e = fEnter(n, t, skip);
+      end = Math.max(end, e);
+      t = n.matches('h1, h2, .quote, blockquote') ? Math.max(t + 180, e - 520) : t + 160;
+    });
+    return end;
+  }
+  const fShow = (s, upto) => s.beats.forEach((nodes, j) => nodes.forEach((n) => n.classList.toggle('st-wait', j > upto)));
+  const fStill = (s) => { s.live.forEach(stop); s.live = []; };
+  // Photos keep moving a little inside their frames for as long as their slide is up
+  function fDrift(s) {
+    fStill(s);
+    s.el.querySelectorAll('img').forEach((img) => {
+      const cs = getComputedStyle(img), m = cs.objectPosition.match(/^([\d.]+)% ([\d.]+)%$/);
+      if (cs.objectFit !== 'cover' || !m) return;
+      const to = (v) => clamp(parseFloat(v) + (parseFloat(v) > 50 ? -14 : 14), 0, 100);
+      const rec = animate(img, [{ objectPosition: `${m[1]}% ${m[2]}%` }, { objectPosition: `${to(m[1])}% ${to(m[2])}%` }],
+        { duration: 16000, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out', fill: 'none', scene: false });
+      if (rec) s.live.push(rec);
+    });
+  }
+
+  /* ---- the camera: a very slow push-in while a slide is up, and a small move toward each new beat ---- */
+  const camTf = (c) => `translate(${c.x.toFixed(2)}px, ${c.y.toFixed(2)}px) scale(${c.s.toFixed(5)})`;
+  function camNow() {
+    const m = getComputedStyle(camBox).transform.match(/matrix\(([^)]+)\)/);
+    if (!m) return { s: 1, x: 0, y: 0 };
+    const v = m[1].split(',').map(parseFloat);
+    return { s: v[0], x: v[4], y: v[5] };
+  }
+  function camMove(mid, midDur, end) {   // from where it is now to `mid`, then on to `end` as slowly as the slide stays
+    if (REDUCED) return;
+    const from = camNow(), total = midDur + PUSH;
+    if (camRec) stop(camRec);
+    camBox.style.transform = camTf(from);
+    camRec = animate(camBox, [{ transform: camTf(from), easing: 'cubic-bezier(.45,0,.2,1)' }, { transform: camTf(mid), offset: midDur / total, easing: 'cubic-bezier(.2,.4,.5,1)' }, { transform: camTf(end) }],
+      { duration: total, fill: 'both', hold: true, scene: false });
+  }
+  function fNudge(nodes) {
+    if (REDUCED || !nodes.length) return;
+    const c = camNow(), o = slides[si].el.getBoundingClientRect(), k = o.width / SW || 1;
+    let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+    nodes.forEach((n) => { const q = n.getBoundingClientRect(); l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom); });
+    const s = clamp(c.s + 0.006, CAM0, CAM1), room = ((s - 1) / 2) * 0.8;
+    const x = clamp((SW / 2 - ((l + r) / 2 - o.left) / k) * 0.035, -SW * room, SW * room);
+    const y = clamp((SH / 2 - ((t + b) / 2 - o.top) / k) * 0.035, -SH * room, SH * room);
+    camMove({ s, x, y }, 1500, { s: Math.min(s + 0.03, CAM1 + 0.012), x, y });
+  }
+
+  /* ---- the cuts. `a` leaves, `b` arrives; back = the same cut mirrored and quicker ---- */
+  function fCut(kind, a, b, back) {
+    const q = back ? 0.62 : 1, dirn = back ? -1 : 1, held = [], undo = [];
+    const hold = (node, frames, o) => { const rec = animate(node, frames, { fill: 'both', hold: true, ...o }); if (rec) held.push(rec); };
+    let dur = 0, at = 0, skip = null;
+    b.el.classList.remove('st-off');
+    b.el.style.zIndex = 2;
+    if (a) a.el.style.zIndex = 1;
+    const finish = () => {
+      held.forEach(stop);
+      undo.forEach((fn) => fn());
+      if (a) { a.el.classList.add('st-off'); a.el.style.zIndex = ''; a.el.style.transformOrigin = ''; a.el.style.visibility = ''; fStill(a); }
+      b.el.style.zIndex = ''; b.el.style.transformOrigin = '';
+      wipeBox.style.display = ''; underBox.style.display = '';
+    };
+    if (!a) {                               // the film opens
+      dur = REDUCED ? 320 : 900; at = REDUCED ? 0 : 380;
+      animate(b.el, [{ opacity: 0 }, { opacity: 1 }], { duration: dur, easing: 'ease-out', keep: true });
+    } else if (kind === 'fade') {           // a dissolve
+      dur = REDUCED ? 320 : 820 * q; at = REDUCED ? 0 : dur * 0.7;
+      animate(b.el, [{ opacity: 0 }, { opacity: 1 }], { duration: dur, easing: 'ease-in-out', keep: true });
+    } else if (kind === 'push') {           // the old slide leaves, the new one enters from the reading direction; what is on them moves a little faster
+      dur = 1080 * q; at = dur * 0.4;
+      hold(a.el, [{ transform: 'translateX(0%)', opacity: 1 }, { transform: `translateX(${-30 * dirn}%)`, opacity: 0.3 }], { duration: dur, easing: F_EASE });
+      fKids(a.el).forEach((k) => hold(k, [{ translate: '0 0' }, { translate: `${-110 * dirn}px 0` }], { duration: dur, easing: F_EASE }));
+      animate(b.el, [{ transform: `translateX(${100 * dirn}%)` }, { transform: 'translateX(0%)' }], { duration: dur, easing: F_EASE });
+      if (back) fKids(b.el).forEach((k) => animate(k, [{ translate: `${90 * dirn}px 0` }, { translate: '0 0' }], { duration: dur * 1.1, easing: OUT }));
+    } else if (kind === 'zoom') {           // the camera goes through the old slide into the new one
+      dur = 1150 * q; at = dur * 0.46;
+      const front = back ? b : a, rear = back ? a : b;
+      underBox.style.background = rear.bg; underBox.style.display = 'block';
+      front.el.style.zIndex = 3;
+      const o = front.el.getBoundingClientRect(), r = (front.el.querySelector('h1, h2') || front.el).getBoundingClientRect();
+      front.el.style.transformOrigin = `${(((r.left + r.width / 2 - o.left) / o.width) * 100).toFixed(1)}% ${(((r.top + r.height / 2 - o.top) / o.height) * 100).toFixed(1)}%`;
+      if (!back) {
+        hold(a.el, [{ transform: 'scale(1)', opacity: 1 }, { opacity: 1, offset: 0.3 }, { transform: 'scale(3.4)', opacity: 0 }], { duration: dur * 0.8, easing: 'cubic-bezier(.5,0,.85,.35)' });
+        animate(b.el, [{ transform: 'scale(.84)' }, { transform: 'scale(1)' }], { duration: dur, easing: OUT });
+      } else {
+        animate(b.el, [{ transform: 'scale(3.4)', opacity: 0 }, { opacity: 1, offset: 0.7 }, { transform: 'scale(1)', opacity: 1 }], { duration: dur, easing: OUT });
+        hold(a.el, [{ transform: 'scale(1)' }, { transform: 'scale(.84)' }], { duration: dur, easing: 'ease-in' });
+      }
+    } else if (kind === 'wipe') {           // a panel in the new slide's own colour sweeps across with a slanted edge, the slide behind it
+      dur = 1180 * q; at = dur * 0.5;
+      const S = 16, B = 34, x = (v) => (back ? 100 - v : v), side = back ? 100 : 0;
+      const poly = (top) => `polygon(${side}% 0%, ${x(top)}% 0%, ${x(top - S)}% 100%, ${side}% 100%)`;
+      const band = (t, l) => `polygon(${x(t)}% 0%, ${x(l)}% 0%, ${x(l - S)}% 100%, ${x(t - S)}% 100%)`;
+      wipeBox.style.background = b.el.classList.contains('accent') ? b.bg : (b.tone || '#9C6C28');
+      wipeBox.style.display = 'block';
+      animate(b.el, [{ clipPath: poly(-B) }, { clipPath: poly(100 + S + 2) }], { duration: dur, easing: F_EASE });
+      hold(wipeBox, [{ clipPath: band(-B - 1, 0) }, { clipPath: band(100 + S + 1, 100 + S + B + 2) }], { duration: dur, easing: F_EASE });
+    } else if (kind === 'morph') {          // a match cut: what both slides have glides from its old place to its new one
+      const A = 340 * q, G = 860 * q;
+      dur = A + G; at = A + G * 0.3;
+      const prs = fPairs(a, b, back ? 'built' : 'go');
+      skip = new Set(prs.map((p) => p.te));
+      const fes = new Set(prs.map((p) => p.fe));
+      a.el.style.zIndex = 3;
+      const oa = a.el.getBoundingClientRect(), ob = b.el.getBoundingClientRect(), k = oa.width / SW || 1;
+      const leave = (n) => {                // the rest of the old slide leaves
+        if (fes.has(n) || n.classList.contains('st-wait')) return;
+        if ([...fes].some((f) => n.contains(f))) { [...n.children].forEach(leave); return; }
+        hold(n, [{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '0 -14px' }], { duration: A, easing: 'ease-in' });
+      };
+      fKids(a.el).forEach(leave);
+      prs.forEach(({ fe, te }) => {
+        const f = fe.getBoundingClientRect(), t = te.getBoundingClientRect();
+        if (!t.width || !t.height) return;
+        const words = !te.matches('img, figure'), fs = words ? parseFloat(getComputedStyle(fe).fontSize) / (parseFloat(getComputedStyle(te).fontSize) || 1) : 1;
+        const sx = words ? fs : f.width / t.width, sy = words ? fs : f.height / t.height;
+        const dx = ((f.left - oa.left) - (t.left - ob.left)) / k, dy = ((f.top - oa.top) - (t.top - ob.top)) / k;
+        te.style.transformOrigin = '0 0';
+        undo.push(() => { te.style.transformOrigin = ''; });
+        animate(te, [{ transform: `translate(${dx.toFixed(2)}px, ${dy.toFixed(2)}px) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})` }, { transform: 'translate(0px, 0px) scale(1, 1)' }], { duration: G, delay: A, easing: F_EASE });
+      });
+      const bleed = ':scope > .backdrop, :scope > [data-bleed]';
+      if (a.bg === b.bg && !a.el.querySelector(bleed) && !b.el.querySelector(bleed)) fDone(A, () => { a.el.style.visibility = 'hidden'; });   // same paper: the swap is not seen
+      else hold(a.el, [{ opacity: 1 }, { opacity: 0 }], { duration: 300 * q, delay: A, easing: 'ease-out' });
+      if (back) {                           // going back, the slide is already built: the rest of it simply comes up
+        const come = (n) => {
+          if (skip.has(n) || n.classList.contains('st-wait')) return;
+          if ([...skip].some((s) => n.contains(s))) { [...n.children].forEach(come); return; }
+          animate(n, [{ opacity: 0 }, { opacity: 1 }], { duration: 320, delay: A, easing: 'ease-out' });
+        };
+        fKids(b.el).forEach(come);
+      }
+    }
+    lastCut = (a ? kind : 'open') + (back ? ' back' : '');
+    if (dur) fDone(dur, finish); else finish();
+    return { dur, at, skip };
+  }
+
+  /* ---- moving through the film ---- */
+  // o.first = the film opens; o.built = arrive with every beat up to j showing (no build-up); o.cut = this cut; o.replay = play the beat again
+  function filmGo(i, j, o = {}) {
+    if (j && typeof j === 'object') { o = j; j = undefined; }
+    i = clamp(i, 0, slides.length - 1);
+    clearScene();
+    if (gridOn) fGridClose();
+    const from = o.first ? null : slides[si], to = slides[i], last = to.beats.length - 1;
+    if (o.first) slides.forEach((s) => s.el.classList.add('st-off'));
+    const back = !!from && i < si, built = o.built ?? back;
+    let dur = 0;
+    if (from === to) {
+      j = clamp(j ?? bi, 0, last);
+      const fresh = j > bi || !!o.replay;
+      fShow(to, j);
+      if (fresh) { dur = fPlay(to.beats[j], 0); if (j > bi) fNudge(to.beats[j]); }
+    } else {
+      j = clamp(j ?? (built ? last : 0), 0, last);
+      fShow(to, j);
+      const kind = o.cut || (REDUCED ? (fForced(back ? from : to) === 'none' ? 'none' : 'fade')
+        : back ? (i === si - 1 ? from.cut : 'fade') : (i === si + 1 ? to.cut : from ? fCutFor(from, to) : 'open'));
+      const c = fCut(kind, from, to, back);
+      dur = built ? c.dur : Math.max(c.dur, fPlay(to.beats[0], c.at, c.skip));
+      setTone(to.tone);
+      camMove({ s: CAM0, x: 0, y: 0 }, Math.max(c.dur, 700), { s: CAM1, x: 0, y: 0 });
+      fDrift(to);
+    }
+    si = i; bi = j;
+    busyUntil = now() + dur + 40;
+    fHud();
+    filmArm(dur);
+    return dur;
+  }
+  function fHud() {
+    where.innerHTML = `<b>${si + 1}</b><span>/ ${slides.length}</span>` + (gridOn ? '<small>All the slides · pick one</small>' : '');
+    let done = 0, all = 0;
+    slides.forEach((s, k) => { all += s.beats.length; if (k < si) done += s.beats.length; });
+    fill.style.width = (((done + bi + 1) / all) * 100).toFixed(2) + '%';
+    try { history.replaceState(null, '', '#s' + slides[si].n + (bi ? '.' + (bi + 1) : '')); } catch {}
+  }
+  function filmNext() {
+    if (gridOn) return fGridPick(gridAt);
+    if (bi < slides[si].beats.length - 1) return filmGo(si, bi + 1);
+    if (si < slides.length - 1) return filmGo(si + 1, 0);
+    if (autoOn && Q.get('loop')) return filmGo(0, 0, { built: false, cut: 'fade' });
+    stopAuto();   // the end: the last slide stays up
+  }
+  function filmPrev() {
+    if (gridOn) return fGridMove(-1);
+    if (bi > 0) return filmGo(si, bi - 1);       // one step back: shown at once, as it was
+    if (si > 0) return filmGo(si - 1);           // the slide before, fully built
+  }
+  function filmSlide(dir) {
+    if (gridOn) return fGridMove(dir * gridPlan.cols);
+    if (dir > 0) return si < slides.length - 1 ? filmGo(si + 1, 0) : filmGo(si, slides[si].beats.length - 1);
+    if (si > 0) return filmGo(si - 1);
+  }
+  const filmJump = (i) => (i === si ? null : filmGo(i, i > si ? 0 : undefined));   // forward: it builds; back: it is there
+  function filmArm(dur) {
+    if (auto) { tweens.delete(auto); auto = null; }
+    if (!autoOn || gridOn) return;
+    const nodes = slides[si].beats[bi];
+    const words = nodes.reduce((n, p) => n + p.textContent.trim().split(/\s+/).filter(Boolean).length, 0);
+    const look = nodes.some((p) => p.matches('figure, table, img') || p.querySelector('figure, table, img')) ? 1800 : 0;   // a chart or a photo takes a moment to read too
+    const stay = dwell() || clamp(1300 + words * 290 + look, 2400, 12000);
+    auto = after((dur || 0) + stay, () => { auto = null; next(); }, true);
+  }
+
+  /* ---- all the slides at once, to pick one ---- */
+  function fGridPlan() {
+    const n = slides.length, pad = Math.max(26, vw * 0.035), gap = Math.max(12, vw * 0.014);
+    let best = null;
+    for (let cols = 1; cols <= n; cols++) {
+      const rows = Math.ceil(n / cols);
+      const w = Math.min((vw - pad * 2 - gap * (cols - 1)) / cols, ((vh - pad * 2 - 34 - gap * (rows - 1)) / rows) * (SW / SH));
+      if (!best || w > best.w) best = { cols, rows, w };
+    }
+    const w = Math.max(best.w, 20), h = (w * SH) / SW;
+    const x0 = (vw - (best.cols * w + (best.cols - 1) * gap)) / 2, y0 = (vh - 20 - (best.rows * h + (best.rows - 1) * gap)) / 2;
+    return { cols: best.cols, w, h, at: (i) => ({ x: x0 + (i % best.cols) * (w + gap), y: y0 + Math.floor(i / best.cols) * (h + gap) }) };
+  }
+  function fGridOpen(quiet) {
+    clearScene();
+    if (auto) { tweens.delete(auto); auto = null; }
+    const frame = screenBox.getBoundingClientRect();
+    gridOn = true; gridAt = si; gridPlan = fGridPlan();
+    gridBox.textContent = '';
+    slides.forEach((s, i) => {
+      const p = gridPlan.at(i), cell = el('div', 'st-cell' + (i === si ? ' cur' : ''));
+      cell.style.cssText = `left:${p.x.toFixed(1)}px;top:${p.y.toFixed(1)}px;width:${gridPlan.w.toFixed(1)}px;height:${gridPlan.h.toFixed(1)}px`;
+      cell.dataset.i = i;
+      s.el.style.transform = `scale(${(gridPlan.w / SW).toFixed(5)})`;
+      cell.append(s.el, el('b', '', String(i + 1)));
+      gridBox.appendChild(cell);
+      s.cell = cell;
+    });
+    gridBox.classList.add('on');
+    screenBox.style.visibility = 'hidden';
+    mark('atlas', true);
+    fHud();
+    if (quiet) return;
+    const cur = slides[si].cell, r = cur.getBoundingClientRect();   // the slide on screen draws back to its place among the others
+    cur.classList.add('st-flip');
+    fDone(620, () => cur.classList.remove('st-flip'));
+    animate(cur, [{ transform: `translate(${(frame.left - r.left).toFixed(1)}px, ${(frame.top - r.top).toFixed(1)}px) scale(${(frame.width / r.width).toFixed(4)})` }, { transform: 'translate(0px, 0px) scale(1)' }], { duration: 620, easing: F_EASE });
+    slides.forEach((s, i) => { if (i !== si) animate(s.cell, [{ opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1 }], { duration: 420, delay: 140 + Math.min(i * 16, 400), easing: OUT }); });
+    busyUntil = now() + 700;
+  }
+  function fGridClose() {
+    if (!gridOn) return;
+    gridOn = false;
+    slides.forEach((s) => { s.el.style.transform = ''; camBox.insertBefore(s.el, wipeBox); s.cell = null; });
+    gridBox.classList.remove('on');
+    gridBox.textContent = '';
+    screenBox.style.visibility = '';
+    mark('atlas', false);
+    fHud();
+  }
+  function fGridMove(d) {
+    const i = clamp(gridAt + d, 0, slides.length - 1);
+    slides[gridAt].cell.classList.remove('cur');
+    gridAt = i;
+    slides[i].cell.classList.add('cur');
+  }
+  function fGridPick(i) {
+    const r = slides[i].cell.getBoundingClientRect();
+    clearScene();
+    fGridClose();
+    if (i !== si) filmGo(i, undefined, { built: true, cut: 'none' });   // a slide picked from the grid is there in full
+    else filmArm(0);
+    const s = slides[i], o = s.el.getBoundingClientRect(), k = o.width / SW || 1;
+    s.el.style.transformOrigin = '0 0';                                  // and it grows from where it was in the grid
+    animate(s.el, [{ transform: `translate(${((r.left - o.left) / k).toFixed(1)}px, ${((r.top - o.top) / k).toFixed(1)}px) scale(${(r.width / o.width).toFixed(4)})` }, { transform: 'translate(0px, 0px) scale(1)' }], { duration: 560, easing: F_EASE });
+    fDone(560, () => { s.el.style.transformOrigin = ''; });
+    busyUntil = now() + 600;
+  }
+  const filmGrid = () => (gridOn ? (fGridClose(), filmArm(0)) : fGridOpen());
+
+  /* ---- input, the screen, the start ---- */
+  function filmKey(k) {
+    const blackOut = () => black.classList.toggle('on');
+    const map = gridOn ? {
+      ArrowRight: () => fGridMove(1), ArrowLeft: () => fGridMove(-1), ArrowDown: () => fGridMove(gridPlan.cols), ArrowUp: () => fGridMove(-gridPlan.cols),
+      Enter: () => fGridPick(gridAt), ' ': () => fGridPick(gridAt), Home: () => fGridMove(-slides.length), End: () => fGridMove(slides.length),
+      o: filmGrid, O: filmGrid, Escape: filmGrid,
+    } : {
+      // PageDown and PageUp are what a presentation clicker sends, so they step like → and ←
+      ArrowRight: next, ' ': next, Enter: next, PageDown: next, ArrowLeft: prev, Backspace: prev, PageUp: prev,
+      ArrowDown: () => filmSlide(1), ArrowUp: () => filmSlide(-1),
+      Home: () => filmGo(0, 0, { built: false }), End: () => filmGo(slides.length - 1, undefined, { built: true }),
+      o: filmGrid, O: filmGrid, Escape: filmGrid, r: () => filmGo(si, bi, { replay: true }), R: () => filmGo(si, bi, { replay: true }),
+    };
+    Object.assign(map, { f: full, F: full, b: blackOut, B: blackOut, '.': blackOut, t: toggleTimer, T: toggleTimer, l: DO.laser, L: DO.laser,
+      a: toggleAuto, A: toggleAuto, '?': DO.help, h: DO.help, H: DO.help });
+    if (!map[k]) return false;
+    map[k]();
+    return true;
+  }
+  function filmClick(e) {
+    if (!gridOn) return next();
+    const cell = e.target.closest('.st-cell');
+    return cell ? fGridPick(+cell.dataset.i) : filmGrid();
+  }
+  function filmFit() {
+    fitK = Math.min(vw / SW, vh / SH);
+    screenBox.style.transform = `translate(-50%, -50%) scale(${fitK.toFixed(5)})`;
+  }
+  function filmResize() {
+    const open = gridOn;
+    clearScene();
+    if (open) fGridClose();
+    filmFit();
+    if (open) fGridOpen(true);
+  }
+  const filmSlides = () => slides.map((s) => ({ type: 'slide', page: String(s.n), file: s.file, beats: s.beats.length, cut: s.cut, title: s.title, quote: s.quote, section: '' }));
+  const filmState = () => ({ film: true, at: si, slide: si + 1, slides: slides.length, beat: bi, beats: slides[si] ? slides[si].beats.length : 0, busy: now() < busyUntil,
+    mode: gridOn ? 'grid' : 'show', grid: gridOn, cut: lastCut, zoom: fitK, camera: camBox ? camNow() : null, spot: false, flying: false,
+    running: running.size, tweens: tweens.size, auto: autoOn });
+
+  function filmStart() {
+    const nodes = [...D.querySelectorAll('.page')];
+    if (!nodes.length) { root.classList.add('st-on'); loader.textContent = 'This tab has no pages yet'; api.ready = true; return; }
+    SW = nodes[0].offsetWidth || SW; SH = nodes[0].offsetHeight || SH;
+    const numbers = new Map(nodes.map((n, i) => [n, i + 1]));   // #s7 counts the slides of the file, hidden ones included
+    // ?hide=file,file leaves slides out of this showing (the editor passes the ones hidden there); the tab itself keeps them
+    const hide = new Set((Q.get('hide') || '').split(',').map((f) => f.trim()).filter(Boolean));
+    const out = (n) => { const f = n.dataset.file || ''; return !!f && (hide.has(f) || hide.has(f.split('/').pop())); };
+    let keep = nodes.filter((n) => !out(n));
+    if (!keep.length) keep = nodes;
+    nodes.forEach((n) => { if (!keep.includes(n)) n.remove(); });
+    filmPlan(keep, numbers);
+
+    root.classList.add('st-on', 'st-film');
+    stage = el('div', 'st-stage');
+    tints = [el('div', 'st-tint'), el('div', 'st-tint')];
+    tints.forEach((t) => { t.style.opacity = '0'; faded.set(t, 0); });
+    screenBox = el('div', 'st-screen'); camBox = el('div', 'st-cam'); underBox = el('div', 'st-under'); wipeBox = el('div', 'st-wipe'); gridBox = el('div', 'st-grid');
+    screenBox.style.width = SW + 'px'; screenBox.style.height = SH + 'px';
+    camBox.appendChild(underBox);
+    slides.forEach((s) => { s.el.classList.add('st-off'); camBox.appendChild(s.el); });
+    camBox.appendChild(wipeBox);
+    screenBox.appendChild(camBox);
+    stage.append(tints[0], tints[1], screenBox, gridBox);
+    D.body.appendChild(stage);
+    hud = el('div', 'st-hud', '<div class="st-where"></div><div class="st-clock"></div><div class="st-bar"><i></i></div>');
+    where = hud.querySelector('.st-where'); clockBox = hud.querySelector('.st-clock'); bar = hud.querySelector('.st-bar'); fill = bar.querySelector('i');
+    toast = el('div', 'st-toast'); black = el('div', 'st-black'); laser = el('div', 'st-laser');
+    D.body.append(hud, toast, black, laser);
+    buildTools();
+    filmFit();
+    listen();
+    wake();
+
+    // open on the first slide, or on the one named in the address (#s7, #s7.2 = with its second beat showing)
+    const m = decodeURIComponent(location.hash.slice(1)).match(/^s(\d+)(?:\.(\d+))?$/);
+    let first = 0, beat = 0;
+    if (m) {
+      const k = slides.findIndex((s) => s.n >= +m[1]);
+      first = k < 0 ? slides.length - 1 : k;
+      if (slides[first].n === +m[1] && m[2]) beat = clamp(+m[2] - 1, 0, slides[first].beats.length - 1);
+    }
+    requestAnimationFrame(frame);
+    filmGo(first, beat, { first: true });
+    loader.classList.add('gone');
+    setTimeout(() => loader.remove(), 800);
+    if (Q.get('auto')) { autoOn = true; mark('auto', true); filmArm(1400); }
+    if (Q.get('timer')) toggleTimer();
+    api.ready = true;
   }
 
   /* ---------- start ---------- */
@@ -695,6 +1348,7 @@
       new Promise((r) => setTimeout(r, 4000)),
     ]);
     scrollTo(0, 0);
+    if (FILM) return filmStart();
     build();
     listen();
     wake();
@@ -718,9 +1372,11 @@
   /* For tests and for filming a show frame by frame: capture.begin() freezes the clock, step(ms) moves it. */
   const api = window.__stage = {
     ready: false,
-    get shots() { return shots.map((s) => ({ type: s.type, page: s.p ? s.p.num || s.p.name : '', part: s.n ?? null, section: s.sec || '' })); },
-    get state() { const v = view(); return { at, mode, spot: !!spot, flying: !!flight, zoom: vw / v.w, view: v, running: running.size, tweens: tweens.size, auto: autoOn }; },
-    go: (i, o) => go(i, o), next, prev, overview, pageStep, toggleAuto,
+    film: FILM,
+    get shots() { return FILM ? filmSlides() : shots.map((s) => ({ type: s.type, page: s.p ? s.p.num || s.p.name : '', part: s.n ?? null, section: s.sec || '' })); },
+    get state() { if (FILM) return filmState(); const v = view(); return { at, mode, spot: !!spot, flying: !!flight, zoom: vw / v.w, view: v, running: running.size, tweens: tweens.size, auto: autoOn }; },
+    go: (i, o, x) => (FILM ? filmGo(i, o, x) : go(i, o)), next, prev, overview, pageStep, toggleAuto,
+    settle() { clearScene(); busyUntil = now(); },   // finish what is moving right now (a test can then look at the settled screen)
     capture: {
       begin() { clock.t = now(); clock.manual = true; running.forEach((r) => { try { r.a.pause(); r.a.currentTime = Math.max(0, clock.t - r.start); } catch {} }); },
       step(ms) { clock.t += ms; tick(clock.t); return clock.t; },
