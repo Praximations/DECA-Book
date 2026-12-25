@@ -214,6 +214,27 @@ figure.chart .chart-svg { width: 100%; }
 .ta-center { text-align: center; }
 .ta-right  { text-align: right; }
 
+/* Text size, set with A− / A+ in the studio (points, like everything else here). On a list it sizes the
+   points, on a table the cells. !important because a size chosen by hand has to win over the block it sits in. */
+.fs-7, .fs-7 > li, table.fs-7 td { font-size: 7pt !important; }
+.fs-8, .fs-8 > li, table.fs-8 td { font-size: 8pt !important; }
+.fs-9, .fs-9 > li, table.fs-9 td { font-size: 9pt !important; }
+.fs-10, .fs-10 > li, table.fs-10 td { font-size: 10pt !important; }
+.fs-11, .fs-11 > li, table.fs-11 td { font-size: 11pt !important; }
+.fs-12, .fs-12 > li, table.fs-12 td { font-size: 12pt !important; }
+.fs-14, .fs-14 > li, table.fs-14 td { font-size: 14pt !important; }
+.fs-16, .fs-16 > li, table.fs-16 td { font-size: 16pt !important; }
+.fs-18, .fs-18 > li, table.fs-18 td { font-size: 18pt !important; }
+.fs-21, .fs-21 > li, table.fs-21 td { font-size: 21pt !important; }
+.fs-24, .fs-24 > li, table.fs-24 td { font-size: 24pt !important; }
+.fs-28, .fs-28 > li, table.fs-28 td { font-size: 28pt !important; }
+.fs-32, .fs-32 > li, table.fs-32 td { font-size: 32pt !important; }
+.fs-36, .fs-36 > li, table.fs-36 td { font-size: 36pt !important; }
+.fs-42, .fs-42 > li, table.fs-42 td { font-size: 42pt !important; }
+.fs-48, .fs-48 > li, table.fs-48 td { font-size: 48pt !important; }
+.fs-60, .fs-60 > li, table.fs-60 td { font-size: 60pt !important; }
+.fs-72, .fs-72 > li, table.fs-72 td { font-size: 72pt !important; }
+
 /* Fills for pages, cards and panels (after .card so they win over its default fill) */
 .bg-white { background: var(--color-surface); }
 .bg-paper { background: var(--color-paper); }
