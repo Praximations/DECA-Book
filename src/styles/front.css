@@ -13,8 +13,8 @@
 .fr-frame { position: absolute; inset: 0; border: 0.04in solid var(--color-gold); }
 
 /* A photo corner: a square box (--s wide) whose photo is cut on the 45° diagonal, with a
-   gold band on the cut. On the title page a wide, soft stripe runs beside the band. */
-.corner { --turn: 45deg; position: absolute; width: var(--s); height: var(--s); }
+   gold band on the cut. On the title page a narrow, lighter stripe runs beside the band. */
+.corner { --turn: 45deg; --off: 0.07in; position: absolute; width: var(--s); height: var(--s); }
 .corner.tl, .corner.br { --turn: 135deg; }
 .corner img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .corner.tl img { clip-path: polygon(0 0, 100% 0, 0 100%); }
@@ -23,8 +23,10 @@
 .corner.bl img { clip-path: polygon(0 0, 100% 100%, 0 100%); }
 .corner .band, .corner .stripe { position: absolute; left: 50%; top: 50%; transform: rotate(var(--turn)); }
 .corner .band { width: calc(var(--s) * 1.5); height: 0.1in; margin: -0.05in 0 0 calc(var(--s) * -0.75); background: var(--color-gold); }
-/* The stripe is centred on the cut; the photo covers its inner half */
-.corner .stripe { --w: 0.8in; width: calc(var(--s) * 1.5 + var(--w)); height: var(--w); margin: calc(var(--w) / -2) 0 0 calc(var(--s) * -0.75 - var(--w) / 2); background: var(--color-gold-soft); }
+/* The stripe runs beside the band, on the sand */
+.corner .stripe { width: calc(var(--s) * 1.5 + 0.3in); height: 0.11in; background: var(--color-gold-light); }
+.corner.tr .stripe { margin: calc(var(--off) - 0.055in) 0 0 calc(var(--s) * -0.75 - 0.15in - var(--off)); }
+.corner.bl .stripe { margin: calc(var(--off) * -1 - 0.055in) 0 0 calc(var(--s) * -0.75 - 0.15in + var(--off)); }
 
 /* Small gold label in the serif, letterspaced */
 .fr-label {
@@ -35,12 +37,12 @@
 
 /* Title page ------------------------------------------------------------- */
 .cover > * { position: absolute; }
-.cover .corner--tl { --s: 2.9in; left: 0;     top: 0; }
-.cover .corner--br { --s: 2.9in; left: 5.6in; top: 8.1in; }
+.cover .corner--tr { --s: 2.9in; left: 5.6in; top: 0; }
+.cover .corner--bl { --s: 3.1in; left: 0;     top: 7.9in; }
 
 .cv-date {
-  right: 0.62in; top: 0.5in;
-  font-family: var(--font-display); font-size: 15pt; font-weight: 500; line-height: 1.2; color: var(--color-ink);
+  left: 0.62in; top: 0.5in;
+  font-family: var(--font-display); font-size: 14pt; font-weight: 500; line-height: 1.2; color: var(--color-ink);
 }
 
 /* Event, name, subtitle: one centred column */
@@ -49,8 +51,8 @@
   display: flex; flex-direction: column; align-items: center;
 }
 .cv-event {
-  font-family: var(--font-display); font-size: 24pt; font-weight: 500; line-height: 1.22; text-align: center;
-  color: var(--color-ink); margin-bottom: 0.2in;
+  font-family: var(--font-display); font-size: 14pt; font-weight: 600; line-height: 1.65; text-align: center;
+  letter-spacing: 0.26em; margin: 0 -0.26em 0.24in 0; text-transform: uppercase; color: var(--color-ink);
 }
 .cv-name {
   font-family: var(--font-display); font-size: 62pt; font-weight: 600; line-height: 1;
@@ -78,7 +80,7 @@
 }
 .cv-info > :empty, .cv-sub:empty { display: none; }
 .cv-info .fr-label { font-size: 11pt; font-weight: 600; letter-spacing: 0.18em; margin-right: -0.18em; }
-.cv-value { font-family: var(--font-display); font-size: 18pt; font-weight: 500; line-height: 1.3; color: var(--color-ink); text-align: center; }
+.cv-value { font-family: var(--font-display); font-size: 18pt; font-weight: 400; line-height: 1.3; color: var(--color-ink); text-align: center; }
 .fr-label + .cv-value { margin-bottom: 14px; }
 
 /* Table of contents ------------------------------------------------------
