@@ -38,8 +38,9 @@ A DECA Business Operations Research written entry (2026–27 topic: customer loy
   the text beside it, `grow` takes the space left on the page, so a page fills itself. If such a photo gets very low, the page has too much text.
 - Sample data: the user asked for the research and figures to be made up so that the draft reads as a finished book. They are listed in
   `docs/sample-data.md` and must stay consistent with each other: change a number there and on every page that uses it. While `"sampleData": true`
-  is set in `book.config.json`, the footer and the charts say so and `npm run check` warns. Set it to `false` only when the numbers are the
-  team's real ones. The sources in the bibliography are real: never add one that has not been looked up.
+  is set in `book.config.json`, the charts say so and `npm run check` warns. Set it to `false` only when the numbers are the
+  team's real ones. The words beside the page number are their own setting, `"footer"` (any text, or empty for none; in the editor, click
+  them on a page or open Book details). The team may change or remove them; the page number itself always stays. The sources in the bibliography are real: never add one that has not been looked up.
 - Pictures still to add use `photo-placeholder.jpg`, `-wide` or `-tall`; the `alt` text says which photo belongs there. `npm run check` counts them,
   and any `[text in brackets]` or `00%`, by page.
 - Photos: the user has given permission to use Blis photos. Copy them from `/home/user/blis/assets/` into

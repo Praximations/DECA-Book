@@ -528,11 +528,17 @@ function updateBadge() {
    breadcrumb, and Esc steps out one box at a time.
    ===================================================================== */
 const isInlineEl = (el) => el.tagName !== 'IMG' && ['inline', 'contents'].includes(cs(el).display);
+/* The words at the foot of every body page. The book draws them itself from "footer" in book.config.json, so
+   they are in no page's file: picked here, they are changed or removed on every page at once. The page number
+   beside them cannot be picked, because DECA requires one on every page. */
+const isFooter = (el) => !!el?.matches?.('.page-footer .footer-left');
+const footerIsSetting = () => typeof state?.config?.footer === 'string';
 function deepest(t) {
   if (!t || t.nodeType !== 1) return null;
   let el = t.closest('svg') || t;
   const gen = el.closest('[data-generated]');
-  if (gen) { if (gen.classList.contains('page-footer')) return null; el = gen; }
+  if (gen?.classList.contains('page-footer')) { const words = el.closest('.footer-left'); return words && footerIsSetting() ? words : null; }
+  if (gen) el = gen;
   const page = el.closest('.page');
   if (!page || el === page) return null;
   while (el.parentElement !== page && isInlineEl(el)) el = el.parentElement;
@@ -567,6 +573,7 @@ function byPath(d, file, p) {
   return n || null;
 }
 function isEditable(el) {
+  if (isFooter(el)) return footerIsSetting();
   if (el.closest('[data-generated]')) return false;
   if (el.matches('ul, ol')) return el.children.length > 0 && [...el.children].every((c) => c.tagName === 'LI');
   if (['IMG', 'svg', 'TABLE', 'THEAD', 'TBODY', 'TR', 'HR', 'BR', 'FIGURE'].includes(el.tagName)) return false;
@@ -576,6 +583,7 @@ function isEditable(el) {
 function kindOf(el) {
   if (el.tagName === 'IMG') return 'image';
   if (el.matches('figure.chart')) return 'chart';
+  if (isFooter(el)) return 'footer';
   if (el.closest('[data-generated]')) return 'generated';
   if (el.matches('ul, ol')) return 'list';
   if (isEditable(el)) return 'text';
@@ -590,7 +598,7 @@ function onDown(e) {
   if (grid) return;
   const pick = pickAt(e.target);
   justSelected = false;
-  if (!pick) return;
+  if (!pick) { if (e.target.closest?.('.page-footer .page-number')) toast('The page number stays: DECA takes points off for a page without one.'); return; }
   // Inside what is selected already: leave it, so it can be dragged. The click that follows goes further in.
   if (sel && sel.el.isConnected && sel.el.contains(pick)) return;
   select(pick);
@@ -655,7 +663,7 @@ function select(el, opts = {}) {
   if (sel?.el && sel.el !== el) sel.el.removeAttribute('draggable');
   const page = el.closest('.page');
   sel = { el, file: page.dataset.file, path: pathOf(el), front: page.classList.contains('front-page') };
-  if (!sel.front && !editing) el.setAttribute('draggable', 'true');
+  if (!sel.front && !editing && !isFooter(el)) el.setAttribute('draggable', 'true');
   setCurrent(sel.file, true);
   hideHover();
   renderFloat();
@@ -686,7 +694,7 @@ function restoreSelection() {
   if (!want) { positionOverlay(); renderToolbar(); return; }
   const el = want.path ? byPath(doc(), want.file, want.path) : null;
   // what was selected may be gone (an undo took it back): never land on a part the book draws itself, such as the page footer
-  if (el && !el.classList.contains('page') && !el.closest('[data-generated]')) select(el, { scroll: reveal });
+  if (el && !el.classList.contains('page') && (isFooter(el) || !el.closest('[data-generated]'))) select(el, { scroll: reveal });
   else { clearSel(); if (reveal && want.file) scrollToPage(want.file); }
 }
 function revealEl(el) {
@@ -723,6 +731,11 @@ function renderFloat() {
   f.replaceChildren();
   if (!sel) return;
   const el = sel.el;
+  if (isFooter(el)) {
+    f.append(btn({ icon: 'edit', title: 'Change the footer text (Enter)', onClick: () => startEdit() }),
+      btn({ icon: 'trash', title: 'Remove the footer text from every page (Del)', onClick: deleteSel }));
+    return;
+  }
   if (!sel.front) {
     const grip = btn({ icon: 'grip', title: 'Drag to move', cls: 'grip' });
     grip.draggable = true;
@@ -768,11 +781,11 @@ function startEdit(fromDblClick, at) {
   if (el.tagName === 'LI') { el = el.parentElement; select(el); }
   if (!isEditable(el)) return toast("This element's text can't be edited here: pick the text inside it", true);
   el.removeAttribute('draggable');
-  editing = { el, file: sel.file, path: sel.path, before: cleanHTML(el.innerHTML), tag: el.tagName.toLowerCase(), baseText: el.textContent };
+  editing = { el, file: sel.file, path: sel.path, before: cleanHTML(el.innerHTML), tag: el.tagName.toLowerCase(), baseText: el.textContent, footer: isFooter(el) };
   el.setAttribute('contenteditable', 'true');
   el.focus();
   // Tell the others; if a teammate is already typing here, step back
-  api('lock', { file: sel.file, path: sel.path }, true).catch((e) => { if (e.status === 423 && editing?.el === el) { abortEdit(); toast(e.message, true); } });
+  if (!editing.footer) api('lock', { file: sel.file, path: sel.path }, true).catch((e) => { if (e.status === 423 && editing?.el === el) { abortEdit(); toast(e.message, true); } });
   const d = doc();
   if (at) {
     // clicked again on a selected text: the caret goes where the click was
@@ -793,8 +806,15 @@ async function commitEdit() {
   const after = cleanHTML(ed.el.innerHTML);
   ed.el.removeAttribute('contenteditable');
   ed.el.ownerDocument.getSelection()?.removeAllRanges();
-  if (sel?.el === ed.el && !sel.front) ed.el.setAttribute('draggable', 'true');
+  if (sel?.el === ed.el && !sel.front && !ed.footer) ed.el.setAttribute('draggable', 'true');
   positionOverlay(); renderToolbar();
+  if (ed.footer) {
+    // the footer is one setting for the whole book: plain words, saved in the book details
+    const words = ed.el.textContent.replace(/\s+/g, ' ').trim();
+    if (words !== ed.baseText.replace(/\s+/g, ' ').trim()) await saveFooter(words);
+    else if (reloadPending) { reloadPending = false; reloadAll(); }
+    return;
+  }
   if (after !== ed.before) {
     reloadPending = false;
     try { await api('edit', { file: ed.file, path: ed.path, innerHTML: after, guard: { tag: ed.tag, baseText: ed.baseText } }); }
@@ -808,6 +828,14 @@ async function commitEdit() {
     api('unlock', {}, true).catch(() => {});
     if (reloadPending) { reloadPending = false; reloadAll(); }
   }
+}
+/** The footer's words, on every body page at once ("footer" in the book details). Empty takes them away. */
+async function saveFooter(words) {
+  reloadPending = false;
+  try {
+    await api('config', { key: 'footer', value: words });
+    toast(words ? 'Footer changed on every page' : 'Footer text removed from every page. Undo brings it back, and so does More → Book details.');
+  } catch (e) { toast(e.message, true); reloadAll(); }
 }
 /** Leaves a text without saving it (a teammate got there first). */
 function abortEdit() {
@@ -824,6 +852,7 @@ function abortEdit() {
 async function textCommand(cmd) {
   const d = doc();
   front().contentWindow.focus();
+  if (editing?.footer || isFooter(sel?.el)) return;   // the footer is plain words
   if (editing) return d.execCommand(cmd);
   if (!sel || !isEditable(sel.el)) return;
   startEdit();
@@ -852,7 +881,7 @@ function intoPart(spot, item) {
   return { ...spot, el: el.firstElementChild, where: 'before', axis: 'y' };
 }
 function insertSpot() {
-  if (sel && !sel.front && sel.el.isConnected) {
+  if (sel && !sel.front && sel.el.isConnected && !isFooter(sel.el)) {
     const s = intoPart({ el: blockOf(sel.el), where: 'after' });
     return { file: sel.file, path: pathOf(s.el), where: s.where };
   }
@@ -866,6 +895,7 @@ async function addHtml(html, label) {
 }
 async function deleteSel() {
   if (!sel) return;
+  if (isFooter(sel.el)) { await commitEdit(); clearSel(); return saveFooter(''); }
   if (sel.front) return toast('The title page and contents keep their layout: edit their text instead', true);
   if (sel.el.matches('h1[data-section]') || sel.el.querySelector('h1[data-section]')) {
     if (!confirm('This removes a section title that the outline check and the table of contents need. Delete it anyway?')) return;
@@ -873,10 +903,11 @@ async function deleteSel() {
   const s = sel; clearSel();
   await op('remove', { file: s.file, path: s.path });
 }
-async function duplicateSel() { if (sel && !sel.front) await op('duplicate', { file: sel.file, path: sel.path }); }
-async function shiftSel(dir) { if (sel && !sel.front) await op('shift', { file: sel.file, path: sel.path, dir }); }
+async function duplicateSel() { if (sel && !sel.front && !isFooter(sel.el)) await op('duplicate', { file: sel.file, path: sel.path }); }
+async function shiftSel(dir) { if (sel && !sel.front && !isFooter(sel.el)) await op('shift', { file: sel.file, path: sel.path, dir }); }
 async function copySel(cut) {
   if (!sel || sel.front) return;
+  if (isFooter(sel.el)) return cut ? deleteSel() : undefined;   // not an element in a page's file
   try {
     clipboard = (await api('outer', { file: sel.file, path: sel.path }, true)).html;
     if (cut) await deleteSel(); else toast('Copied: paste with Ctrl+V on any body page');
@@ -1207,6 +1238,12 @@ function renderToolbar() {
   if (grid) { tb.append(h('div', { class: 'what' }, 'Grid view', h('small', {}, 'Click a page to open it · drag pages in the strip below to reorder'))); return; }
   if (!sel) return pageTools(tb);
   const el = sel.el, kind = kindOf(el);
+  if (kind === 'footer') {
+    tb.append(h('div', { class: 'what' }, h('b', {}, 'Footer'), h('small', {}, 'the same words on every body page')),
+      editing ? h('span', { class: 'hint' }, 'Enter saves it on every page') : btn({ icon: 'edit', label: 'Edit text', onClick: () => startEdit() }),
+      btn({ icon: 'trash', label: 'Remove', cls: 'ghost danger', title: 'Remove the footer text from every page (the page number stays)', onClick: deleteSel }));
+    return;
+  }
   // where this sits: the boxes around it are one click away
   const what = h('div', { class: 'what' });
   const around = chainOf(el).slice(0, -1);
@@ -1675,7 +1712,9 @@ function detailsPanel(b) {
     const multi = Array.isArray(v) || /<br>/.test(v) || v.length > 60;
     const inp = h(multi ? 'textarea' : 'input', { type: multi ? null : 'text', value: Array.isArray(v) ? v.join('\n') : v });
     inp.addEventListener('change', () => op('config', { key: k, value: inp.value }));
-    b.append(h('div', { class: 'field' }, h('label', {}, words(k)), inp));
+    const field = h('div', { class: 'field' }, h('label', {}, words(k)), inp);
+    if (k === 'footer') { inp.placeholder = 'Nothing: only the page number shows'; field.append(h('p', { class: 'hint' }, 'The words beside the page number on every body page. Empty it to have none.')); }
+    b.append(field);
   }
 }
 /* ---------- Layers: every element on the page in view, as a tree ---------- */
@@ -1917,8 +1956,9 @@ function openCheck() {
   openPop($('#checkBtn'), box, 'right');
 }
 function shortcuts(from) {
-  const rows = [['Click', 'Select (again to go into a group)'], ['Ctrl + click', 'Select the innermost element'], ['Double-click', 'Edit text'], ['Enter', 'Edit / finish editing'],
-    ['Shift + Enter', 'New line while editing'], ['Esc', 'Finish editing / deselect'], ['Delete', 'Delete the selection'], ['Ctrl + D', 'Duplicate'],
+  const rows = [['Click', 'Select what you clicked'], ['Click again', 'Type in the selected text (double-click works too)'], ['Enter', 'Edit / finish editing'],
+    ['Shift + Enter', 'New line while editing'], ['Esc', 'Finish editing / step out one box'], ['Delete', 'Delete the selection'], ['Ctrl + D', 'Duplicate'],
+    ['Ctrl + Shift + . / ,', 'Text larger or smaller'],
     ['Ctrl + C / X / V', 'Copy, cut, paste'], ['Alt + ↑ / ↓', 'Move up or down'], ['Ctrl + F', 'Find and replace'], ['Ctrl + Z', 'Undo'], ['Ctrl + Shift + Z', 'Redo'],
     ['Ctrl + scroll', 'Zoom'], ['Ctrl + 0', 'Zoom to fit']];
   const k = h('div', { class: 'keys' });
