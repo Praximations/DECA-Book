@@ -12,6 +12,7 @@
     "Yuvan Shandalingam"
   ],
   "date": "January 1st, 2027",
+  "footer": "Blis Farms · Draft with sample data",
   "sampleData": true,
   "limits": {
     "bodyPages": 20,

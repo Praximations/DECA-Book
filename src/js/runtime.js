@@ -20,9 +20,13 @@
         footer.dataset.generated = '1';
         page.appendChild(footer);
       }
-      // "sampleData": true in book.config.json marks a draft whose research and figures are made up
+      // The words beside the page number are "footer" in book.config.json (Book details in the editor, or click
+      // them on a page): any text, or none. A config without that key gets the business name, plus a draft note
+      // while "sampleData" is true. The page number itself always stays: DECA requires it.
+      const B = window.BOOK;
+      const words = typeof B.footer === 'string' ? B.footer : B.business + (B.sampleData ? ' · Draft with sample data' : '');
       footer.innerHTML =
-        `<span class="footer-left">${window.BOOK.business}${window.BOOK.sampleData ? ' · Draft with sample data' : ''}</span>` +
+        `<span class="footer-left">${esc(words)}</span>` +
         `<span class="page-number">${i + 1}</span>`;
     });
   }
