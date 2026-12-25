@@ -14,7 +14,7 @@
   --size-body: 16pt; --size-text: 16pt; --size-lede: 23pt; --size-small: 12.5pt; --size-caption: 11pt;
   --chart-zoom: 1.7;
   font-size: var(--size-body); line-height: 1.42;
-  background: var(--color-paper);
+  background: var(--color-paper); isolation: isolate;   /* so a backdrop photo (z-index -1) stays above the slide's own fill */
 }
 .page.sheet { background: var(--color-surface); }
 .page.sheet.wide   { --page-w: 11in; --page-h: 8.5in; }
