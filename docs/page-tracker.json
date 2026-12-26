@@ -15,9 +15,9 @@
 
   "research-process": {"owner":"live/yuvanshandalingam","status":"review"},
 
-  "findings": {"owner":"live/yuvanshandalingam","status":"doing"},
+  "findings": {"owner":"live/yuvanshandalingam","status":"review"},
 
-  "findings-2": {"owner":"live/yuvanshandalingam","status":"doing"},
+  "findings-2": {"owner":"live/yuvanshandalingam","status":"review"},
 
   "conclusions": {"owner":"","status":"todo"},
 
