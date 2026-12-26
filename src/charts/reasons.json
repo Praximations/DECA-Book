@@ -9,20 +9,20 @@
     1
   ],
   "labels": [
-    "Quality and taste",
-    "Trust in where food comes from",
-    "Personal service",
-    "Variety",
-    "Price"
+    "Product quality",
+    "Trust in product sourcing",
+    "Customer service",
+    "Product variety",
+    "Competitive pricing"
   ],
   "series": [
     {
       "name": "Share",
       "values": [
         71,
-        48,
-        44,
-        23,
+        48.1,
+        43.9,
+        22.9,
         14
       ]
     }
