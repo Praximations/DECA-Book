@@ -58,6 +58,7 @@
 
   --size-title:   34pt;   /* section titles (I., II., ...) */
   --size-title-l: 42pt;   /* a larger section title (.section-head.title-l) */
+  --size-title-s: 26pt;   /* a smaller section title (.section-head.title-s) */
   --size-h2:      17pt;   /* subsection titles (A., B., ...) */
   --size-h3:      12pt;
   --size-body:    10pt;

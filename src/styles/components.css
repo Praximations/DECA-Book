@@ -43,7 +43,7 @@
 .fill-top, .fill-side, .fill-bottom { position: absolute; background: var(--accent); z-index: -1; }
 .fill-top { left: 0; right: 0; top: 0; height: 3.45in; }
 .fill-top.low { height: 1.95in; }
-.fill-top.slim { height: 1.5in; }
+.fill-top.slim { height: 1.3in; }
 .fill-side { left: 0; top: 0; bottom: 0; width: 2.35in; }
 .fill-bottom { left: 0; right: 0; bottom: 0; height: 5.62in; background: var(--accent-paper); }
 .on-accent, .on-accent h1, .on-accent h2, .on-accent h3, .on-accent .eyebrow, .on-accent .letter, .on-accent .lede { color: var(--color-on-dark); }
@@ -57,6 +57,7 @@
 .section-head { display: flex; flex-direction: column; gap: 4px; }
 :where(.section-head) h1 { color: var(--accent); }
 .section-head.title-l h1 { font-size: var(--size-title-l); }
+.section-head.title-s h1 { font-size: var(--size-title-s); }
 .section-head.centered { align-items: center; text-align: center; }
 .dress + .section-head h1 { max-width: 4.95in; text-wrap: balance; }   /* long titles wrap before the photo corner */
 .section-head .rule { width: 30px; height: 1px; background: var(--color-gold); margin-top: 7px; }
