@@ -13,10 +13,12 @@ same sample data: when a number changes here and in the book, change it on its s
 those follow by themselves.
 
 ## Not made up
+- Pages 4 to 6 (Research Methods) are the team's own text. They describe the team's real plan (100 surveys, 8 to 12 customer interviews,
+  three market sessions, five weeks), so they do **not** match the sample results below until those are replaced.
 - Page 3 (Introduction) is the team's own text, and the facts about the company on pages 1 and 9 come from it.
-- The ten published sources in the bibliography are real, and so are the figures quoted from them on pages 1, 5, 11, 14 and 15.
+- The ten published sources in the bibliography are real, and so are the figures quoted from them on pages 1, 11, 14 and 15.
 
-## Research (pages 1, 4 to 9)
+## Research (pages 1, 7 to 9 and 20)
 | What | Value |
 |---|---|
 | Study dates | September 14 to November 22, 2026 |
