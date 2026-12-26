@@ -95,6 +95,9 @@ Then open http://localhost:4321 in a browser. With the team, it's the same edito
 | A brand-new layout or design | Ask Claude |
 | Final small touch-ups | Canva: import the PowerPoint from the Canva kit |
 | Present the book | Studio: the **Present** button (see below) |
+| Work on the presentation slides | Studio: the **Presentation** tab at the top, next to **Book** |
+| Start a hand-out, a poster or a card | Studio: the **+** next to the tabs: give it a name and pick a shape |
+| How a slide moves in the film | Studio: open the slides tab, click a slide's bar, then **Film** |
 
 Two things to know:
 - **The Studio builds with the book's own blocks.** Everything it adds matches the design and exports cleanly. For something it doesn't have, ask Claude.
@@ -117,6 +120,29 @@ A pin appears on the page and the comment is listed under **Comments**. To have 
 **Photos.** The **Photos** panel has three tabs: **In use** (grouped by page, with a list of spots still waiting for a photo), **Might use** (photos you starred) and **All**. Star a photo to keep it in mind. Make a folder with **+ Folder** and drag photos onto it.
 
 **Working with an AI (Claude, Codex or another).** The project explains itself to an agent: `AGENTS.md` is where it starts and `docs/AI.md` is the how-to. An agent can list the book (`npm run book -- map`), read what people asked for (`npm run book -- todo`), and get a brief for every picture the book still needs (`npm run book -- briefs`), with the right shape and size and the book's picture style. A picture made by an AI is marked **AI** in the Photos panel so nobody mistakes it for a real Blis photo.
+
+**Tabs: the presentation and everything else beside the book.** The strip at the top of the Studio starts with **Book**. Next to it is **Presentation**, a set of slides, and **+** adds more: give the tab a name and pick one of four shapes.
+
+| Shape | Size | Good for |
+|---|---|---|
+| Slides | 16:9 | The presentation |
+| Pages | 8.5 × 11 in, upright | A hand-out to leave with the judge |
+| Wide pages | 11 × 8.5 in | A journey map, a poster, a one-page plan |
+| Squares | 8 × 8 in | A loyalty card, a social post |
+
+- **Editing is the same as in the book.** Click to select, click again to type, add from Text, Elements, Photos and Visuals, undo with Ctrl+Z. The slides use the book's colours, fonts and charts, in sizes made for a screen.
+- **A tab is not part of the 20 pages.** It has no page limit, no page numbers and no penalty check, and nothing in it changes the book.
+- **The first Presentation was made from the book.** Each slide is a piece of the book as it stood then: a section title, a row of numbers, a chart, a quote. It is a first cut to trim and reword. Later changes to the book's text do not reach the slides; the charts do, because both use the same chart files. A new slides tab can start the same way: tick **Start with slides made from the book**.
+- **Rename or delete a tab:** click the open tab's name. Deleting can be undone.
+- **Download** in a tab gives that tab only: a PDF, an editable PowerPoint, the film as one offline file, or every page as a picture.
+- **Everyone sees the tabs.** They are saved with the book (`src/tabs/`), so teammates and AI sessions work on them the same way.
+
+**The film.** In a slides tab, **Present** plays the slides as a film: each slide builds itself part by part, numbers count up, charts draw, and one slide turns into the next. With no settings at all the film chooses what suits each slide. To direct it yourself, click a slide's bar and press **Film**:
+- **Arrives:** how the slide comes in. Auto, Fade, Push, Zoom, Wipe, Morph (what both slides share glides into place) or Cut.
+- **Builds:** step by step (each part on its own click) or all at once.
+- **Content sits:** top, middle or bottom.
+- For one part of a slide, select it and use **Appears**: on its own click, with the one before, or already there when the slide arrives.
+- **Play from here** starts the film on that slide. Slides you hid with the eye are left out.
 
 **Presenting.** The **Present** button turns the book into an animated show: a camera flies from page to page, each page builds itself, and the close-ups count the numbers up and draw the charts. Press → to move and ? for all the keys. For the day itself, `npm run present` makes one file that runs with no internet. The full how-to is in `docs/PRESENT.md`.
 
@@ -180,6 +206,7 @@ The team shares one live copy of the book. Full instructions are in [`LIVE.md`](
 | `npm run canva` | The PowerPoint and the Canva kit |
 | `npm run condense` | A smaller PDF with lighter photos, if the full one ever gets heavy |
 | `npm run present` | The presentation as one file that works offline (see `PRESENT.md`) |
+| `npm run tab -- presentation pdf` | A tab's download without the editor: `pdf`, `pptx`, `film` or `images` |
 | `npm run check` | The DECA check only |
 | `npm run book -- map` | For an AI agent: every page with its status, blanks and open comments (`todo`, `page`, `briefs`, `photos`, `place`, `done` are in `AI.md`) |
 

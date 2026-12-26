@@ -76,6 +76,7 @@ if (report.execPages < 1 || report.execPages > 3) errors.push(`Executive Summary
 report.overflow.forEach((m) => warnings.push(m));
 if (report.blanks.length) warnings.push(`Blanks still to fill in ([brackets], zeros, placeholder photos): ${report.blanks.join(', ')}`);
 if (cfg.sampleData) warnings.push('The research and figures are made-up sample data (docs/sample-data.md). Replace them with real ones, then set "sampleData" to false in book.config.json');
+if (!cfg.sampleData && /sample data|draft/i.test(cfg.footer || '')) warnings.push(`The footer still says "${cfg.footer}" although "sampleData" is false. Change it under Book details in the editor ("footer" in book.config.json)`);
 if (report.todos.length) warnings.push(`Placeholder blocks still to write on: ${[...new Set(report.todos)].join(', ')}`);
 
 // PDF file checks

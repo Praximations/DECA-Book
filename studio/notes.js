@@ -22,7 +22,9 @@ let filter = 'all', showDone = false;
 let anchors = new Map();   // comment id -> the element it is on, in the page document on screen
 let anchorDoc = null;
 
-const all = () => studio.state?.comments || [];
+/* Comments of what is open: the book's, or those of the tab in view (a tab's page is named "<tab>/…"). */
+const tabOfFile = (f) => (String(f || '').includes('/') ? String(f).split('/')[0] : '');
+const all = () => (studio.state?.comments || []).filter((c) => tabOfFile(c.file) === (studio.tab || ''));
 const open = () => all().filter((c) => !c.done);
 const flat = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 const quoteOf = (el) => (el.tagName === 'IMG' ? flat(el.getAttribute('alt')) || (el.getAttribute('src') || '').split('/').pop() : flat(el.textContent)).slice(0, 160);
@@ -199,7 +201,7 @@ function panel(body) {
       : `No ${filter === 'like' ? 'likes' : filter === 'prompt' ? 'prompts' : 'plans'} yet.`));
   }
   // in book order, a heading per page
-  const files = studio.state.pages || [];
+  const files = studio.tabInfo()?.files || studio.state.pages || [];   // the pages of what is open: the book, or a tab
   const groups = new Map();
   for (const c of shown) { const k = c.file || ''; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(c); }
   for (const f of [...files, '']) {

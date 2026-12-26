@@ -399,3 +399,40 @@ body.strip-closed .strip { display: none; }
   .panel, .pop.open { animation: none; }
   .tile:hover, .chart-tile:hover { transform: none; }
 }
+
+/* ---------- tabs: the book, the presentation and what else the team makes (studio/tabs.js) ---------- */
+.tabs { display: flex; align-items: center; gap: 2px; margin-left: 10px; padding-left: 10px; border-left: 1px solid var(--ui-line); min-width: 0; flex: 0 1 auto; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs .tab { height: 32px; padding: 0 12px; border-radius: 9px; color: var(--ui-muted); font-weight: 500; white-space: nowrap; gap: 4px; }
+.tabs .tab:hover { background: var(--ui-hover); color: var(--ui-text); }
+.tabs .tab.cur { background: var(--ui-gold-wash); color: var(--ui-text); font-weight: 600; box-shadow: inset 0 0 0 1px var(--ui-gold-tile); }
+.tabs .tab svg { width: 13px; height: 13px; color: var(--ui-gold-deep); margin-right: -4px; }
+.tabs .tab-add { color: var(--ui-muted); }
+/* in a tab there is no DECA page limit and no penalty check: those are the book's */
+body[data-doc="tab"] #checkBtn { display: none; }
+
+.pop .newtab { width: 372px; padding: 2px 8px 8px; }
+.pop .newtab h4, .pop .film h4 { margin-left: 2px; }
+.pop .shapes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0 4px; }
+.pop .shapes button { height: auto; flex-direction: column; gap: 3px; padding: 10px 4px 9px; border: 1px solid var(--ui-line); border-radius: 12px; background: #fff; text-align: center; white-space: normal; }
+.pop .shapes button:hover { border-color: var(--ui-gold); background: var(--ui-gold-wash); }
+.pop .shapes button.sel { border-color: var(--ui-select); background: var(--ui-select-wash); box-shadow: 0 0 0 1px var(--ui-select); }
+.pop .shapes .art { height: 40px; display: grid; place-items: center; }
+.pop .shapes .art i { display: block; border: 1.5px solid var(--ui-muted); border-radius: 3px; background: #fff; }
+.pop .shapes button.sel .art i { border-color: var(--ui-select); }
+.pop .shapes b { font-size: 12.5px; font-weight: 600; }
+.pop .shapes small { font-size: 11px; color: var(--ui-muted); line-height: 1.25; }
+.pop label.check { display: flex; gap: 9px; align-items: flex-start; margin: 10px 2px 0; font-size: 12.5px; cursor: pointer; }
+.pop label.check[hidden] { display: none; }
+.pop label.check input { width: auto; margin: 2px 0 0; flex: none; accent-color: var(--ui-select); }
+.pop label.check small { display: block; color: var(--ui-muted); font-size: 11.5px; }
+.pop .row-end { display: flex; justify-content: flex-end; gap: 6px; margin-top: 12px; }
+
+.pop .film { width: 404px; padding: 2px 6px 8px; box-sizing: border-box; }
+.pop .film-row { margin-top: 10px; }
+.pop .film-row label { display: block; font-size: 12px; color: var(--ui-muted); margin: 0 2px 5px; }
+.pop .film-row small { display: block; color: var(--ui-faint); font-size: 11.5px; margin: 5px 2px 0; min-height: 16px; }
+.pop .seg { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--ui-hover); }
+.pop .seg button { flex: 1 1 0; min-width: 0; height: 28px; padding: 0 2px; border-radius: 8px; font-size: 12.5px; color: var(--ui-muted); justify-content: center; }
+.pop .seg button:hover { color: var(--ui-text); }
+.pop .seg button.sel { background: #fff; color: var(--ui-text); font-weight: 600; box-shadow: 0 1px 2px rgba(31, 35, 40, .12); }

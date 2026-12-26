@@ -217,11 +217,13 @@
       if (!d) { fig.innerHTML = `<div class="todo">Missing chart data: ${fig.dataset.chart}</div>`; return; }
       fig.dataset.generated = '1';
       const box = css = getComputedStyle(fig); // colours come from the section the chart sits in
-      const W = fig.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight), H = parseFloat(fig.dataset.height || 2.2) * 96;
+      // --chart-zoom (a slide sets it) draws the same chart larger, labels and all, so a room can read it
+      const k = parseFloat(box.getPropertyValue('--chart-zoom')) || 1;
+      const W = (fig.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight)) / k, H = (parseFloat(fig.dataset.height || 2.2) * 96) / k;
       const svg = RENDERERS[d.type](d, W, H);
       fig.innerHTML =
         (d.title ? `<div class="chart-title">${esc(d.title)}</div>` : '') +
-        `<svg class="chart-svg" xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" overflow="visible">${svg}</svg>` +
+        `<svg class="chart-svg" xmlns="http://www.w3.org/2000/svg" width="${W * k}" height="${H * k}" viewBox="0 0 ${W} ${H}" overflow="visible">${svg}</svg>` +
         (d.caption ? `<figcaption>${esc(d.caption)}${window.BOOK.sampleData ? ' Sample data.' : ''}</figcaption>` : '');
     });
   }

@@ -13,6 +13,7 @@
     "condense": "node scripts/condense.mjs",
     "studio": "node scripts/studio.mjs",
     "present": "node scripts/present.mjs",
+    "tab": "node scripts/export-tab.mjs",
     "live": "node scripts/live.mjs",
     "sync": "node scripts/live-sync.mjs",
     "book": "node scripts/book.mjs",
