@@ -9,7 +9,11 @@ const embedded = window.parent !== window;   // inside VS Code: its side panel c
 
 const tone = (name) => { let n = 0; for (const c of String(name)) n = (n * 31 + c.charCodeAt(0)) % 360; return n; };
 const initials = (name) => String(name).split(/\s+/).map((w) => (w.match(/[\p{L}\p{N}]/u) || [''])[0]).join('').slice(0, 2).toUpperCase() || '?';
-const label = (f) => String(f || '').replace(/^p?\d+-?/, '').replace(/\.html$/, '').replace(/-/g, ' ');
+/** "findings" for p07-findings.html; "presentation: what we found" for a page of a tab. */
+const label = (f) => {
+  const [a, b] = String(f || '').split('/'), nice = (x) => x.replace(/^p?\d+-?/, '').replace(/\.html$/, '').replace(/-/g, ' ');
+  return b ? `${a.replace(/-/g, ' ')}: ${nice(b)}` : nice(a);
+};
 const teamOpen = () => studio.panel === 'team' && !document.body.classList.contains('panel-closed');
 
 /* ---------- who is here ---------- */
@@ -75,7 +79,7 @@ function tell() {
 }
 function goTo(file) {
   if (!ready) { wanted = file; return; }   // asked for before the book has loaded: go there once it has
-  if (!studio.state?.pages.includes(file)) return;
+  if (!studio.state?.pages.includes(file) && !studio.state?.tabs?.some((t) => t.files.includes(file))) return;   // a page of the book or of a tab
   studio.clearSel();
   if (studio.grid) studio.toggleGrid(false);
   studio.scrollToPage(file, true);

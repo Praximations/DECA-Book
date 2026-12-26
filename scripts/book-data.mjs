@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { ROOT } from './lib.mjs';
+import { allTabFiles, pagePath, isTabFile } from './tabs.mjs';
 
 export const COMMENTS = path.join(ROOT, 'docs', 'comments');
 export const PHOTOS = path.join(ROOT, 'docs', 'photos.json');
@@ -27,8 +28,12 @@ const cleanName = (s) => String(s ?? '').replace(/[<>"\\\x00-\x1f]/g, '').trim()
 const fail = (message) => Object.assign(new Error(message), { status: 400 });
 
 /** A page's name without its number (p07-findings.html → findings): it stays the same when pages are reordered. */
-export const pageKey = (file) => String(file || '').replace(/^p?\d+-?/, '').replace(/\.html$/, '') || String(file || '');
-const pageFiles = () => (fs.existsSync(PAGES) ? fs.readdirSync(PAGES).filter((f) => f.endsWith('.html')).sort() : []);
+export const pageKey = (file) => {
+  const f = String(file || '');
+  if (isTabFile(f)) { const [tab, name] = f.split('/'); return `${tab}/${name.replace(/^\d+-?/, '').replace(/\.html$/, '') || name}`; }   // a page in a tab (tabs.mjs)
+  return f.replace(/^p?\d+-?/, '').replace(/\.html$/, '') || f;
+};
+const pageFiles = () => [...(fs.existsSync(PAGES) ? fs.readdirSync(PAGES).filter((f) => f.endsWith('.html')).sort() : []), ...allTabFiles()];
 /** The file a comment's page is in now (pages are renumbered when they move). */
 export const fileOf = (c, files = pageFiles()) => files.find((f) => pageKey(f) === c.page) || (files.includes(c.file) ? c.file : null);
 
@@ -194,7 +199,7 @@ export function photoUse() {
       if (!use.get(k).includes(where)) use.get(k).push(where);
     }
   };
-  for (const f of pageFiles()) note(fs.readFileSync(path.join(PAGES, f), 'utf8'), f);
+  for (const f of pageFiles()) note(fs.readFileSync(pagePath(f), 'utf8'), f);
   if (fs.existsSync(STYLES)) for (const f of fs.readdirSync(STYLES).filter((x) => x.endsWith('.css'))) note(fs.readFileSync(path.join(STYLES, f), 'utf8'), 'styles/' + f);
   return use;
 }

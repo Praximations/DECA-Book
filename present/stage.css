@@ -99,4 +99,43 @@ html.st-pointing body, html.st-pointing .st-world, html.st-pointing .st-world > 
 .st-load { position: fixed; inset: 0; z-index: 12; display: grid; place-items: center; background: #0e0d0c; color: #ba9561; font: 400 22px/1 "EB Garamond", Georgia, serif; letter-spacing: .3em; text-transform: uppercase; transition: opacity .6s; }
 .st-load.gone { opacity: 0; pointer-events: none; }
 
+/* ---------- film mode: a tab of slides, one filling the screen (the film part of stage.js) ---------- */
+html.st-film .st-stage { perspective: none; }
+.st-screen { position: absolute; left: 50%; top: 50%; overflow: hidden; background: #0e0d0c; transform-origin: 50% 50%; box-shadow: 0 30px 120px rgba(0, 0, 0, .6); }
+.st-cam { position: absolute; inset: 0; transform-origin: 50% 50%; }
+html.st-on .st-cam > .page, html.st-on .st-cell > .page { position: absolute; left: 0; top: 0; margin: 0; isolation: isolate; }
+html.st-on .st-cam > .page.st-off { display: none; }
+html.st-on .st-wait { visibility: hidden; }                 /* a part whose beat has not come yet */
+.st-under, .st-wipe { position: absolute; inset: 0; display: none; pointer-events: none; }
+.st-wipe { z-index: 6; }
+/* a title or a quote cut into lines and words while it arrives; stage.js gives the slide its own markup back afterwards */
+.st-ln { display: block; white-space: nowrap; clip-path: inset(-0.2em -2em -0.28em -2em); }
+.st-ln.st-open { clip-path: none; }
+.st-li { display: block; }
+.st-wd, .st-ch { display: inline-block; white-space: pre; }
+.st-row { white-space: nowrap; }
+html.st-on .tl-rail { transform-origin: 0 50%; }
+
+/* all the slides, to pick one */
+.st-grid { position: absolute; inset: 0; display: none; }
+.st-grid.on { display: block; }
+.st-cell { position: absolute; overflow: hidden; border-radius: 5px; cursor: pointer; transform-origin: 0 0; box-shadow: 0 2px 6px rgba(0, 0, 0, .35), 0 18px 44px rgba(0, 0, 0, .45); }
+html.st-on .st-cell > .page { transform-origin: 0 0; pointer-events: none; }
+html.st-on .st-cell .st-wait { visibility: visible; }     /* in the grid every slide is shown in full */
+.st-cell > b { position: absolute; left: 7px; bottom: 6px; min-width: 20px; padding: 4px 6px; border-radius: 6px; background: rgba(20, 19, 17, .78); color: var(--st-cream); font: 500 11px/1 var(--st-ui); text-align: center; }
+.st-cell.cur { outline: 3px solid var(--st-gold); outline-offset: 3px; }
+.st-cell.st-flip { z-index: 2; border-radius: 0; outline-color: transparent; }   /* the slide that was on screen, on its way to its place */
+.st-cell.st-flip > b { opacity: 0; }
+.st-cell:hover { outline: 3px solid var(--st-cream); outline-offset: 3px; }
+
+/* the slide fills the screen, so the controls sit on it: small, and gone when the mouse rests */
+html.st-film .st-hud { height: 48px; background: none; }
+html.st-film .st-where, html.st-film .st-clock { bottom: 14px; padding: 7px 12px 6px; border-radius: 10px; background: rgba(20, 19, 17, .74); opacity: 1; transition: opacity .35s; }
+html.st-film .st-where { left: 16px; gap: 7px; }
+html.st-film .st-where b { font-size: 20px; }
+html.st-film .st-clock { right: 16px; }
+html.st-film.st-idle .st-where { opacity: 0; }
+html.st-film .st-bar { background: none; }
+html.st-film.st-idle .st-cam > .page { cursor: none; }
+
 @media print { .st-hud, .st-tools, .st-title, .st-card, .st-help, .st-toast, .st-black, .st-laser, .st-load { display: none !important; } }

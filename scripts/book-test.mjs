@@ -137,6 +137,12 @@ function main() {
   console.log('Book tools test (npm run book)\n');
   makeCopy();
   fs.writeFileSync(pagePath(FIX), FIXTURE);
+  // and a tab of its own (src/tabs/): two slides whose lines are known
+  const TAB_DIR = path.join(COPY, 'src', 'tabs', 'zz-test');
+  fs.mkdirSync(TAB_DIR, { recursive: true });
+  fs.writeFileSync(path.join(TAB_DIR, 'tab.json'), JSON.stringify({ name: 'Test deck', shape: 'slide', order: 99 }));
+  fs.writeFileSync(path.join(TAB_DIR, '01-opening.html'), '<section class="page slide middle">\n  <h1>Opening</h1>\n</section>\n');
+  fs.writeFileSync(path.join(TAB_DIR, '02-numbers.html'), '<section class="page slide">\n  <h2>Three numbers</h2>\n  <p>One sentence about {{business}}.</p>\n</section>\n');
   // start without comments or photo marks, whatever the project has: the counts below are then exact
   fs.rmSync(path.join(COPY, 'docs', 'comments'), { recursive: true, force: true });
   fs.rmSync(path.join(COPY, 'docs', 'photos.json'), { force: true });
@@ -202,6 +208,24 @@ function main() {
   check('the plain tree folds table cells in and shows the row', /^3\.1\.0\s+21\s+tr\s+Members \| 120$/m.test(tree.out) && !/^3\.1\.0\.0\b/m.test(tree.out) && /^2\.1\.0\s+14\s+img\s+PHOTO TO ADD/m.test(tree.out), tree.out);
   const noPage = run('page', 'p77');
   check('an unknown page is refused', noPage.code === 1 && /no page/i.test(noPage.err), noPage.err);
+
+  /* ----- tabs ----- */
+  console.log('\ntabs');
+  const tabRow = json('map').data?.tabs?.find((t) => t.id === 'zz-test');
+  check('map lists a tab after the book, with its pages', !!tabRow && tabRow.name === 'Test deck' && tabRow.unit === 'slide' && tabRow.pages.length === 2 &&
+    tabRow.pages[1].id === 'zz-test/2' && tabRow.pages[1].title === 'Three numbers' && tabRow.pages[1].words > 5 && /Tab "Test deck" · 2 slides/.test(run('map').out), JSON.stringify(tabRow, null, 1));
+  const slide = json('page', 'zz-test/2');
+  check('a page of a tab is read like a page of the book: path, line, text', slide.code === 0 && slide.data?.source === 'src/tabs/zz-test/02-numbers.html' &&
+    slide.data.elements?.some((e) => e.path === '0' && e.line === 2 && e.text === 'Three numbers'), slide.err || JSON.stringify(slide.data, null, 1).slice(0, 600));
+  const sameSlide = [json('page', 'zz-test/numbers'), json('page', 'zz-test/02-numbers.html'), json('page', 'src/tabs/zz-test/02-numbers.html'), json('page', 'Test deck/2')].map((r) => r.data?.file);
+  check('it can be named by number, name or file', sameSlide.every((f) => f === 'zz-test/02-numbers.html'), sameSlide.join(', '));
+  const noTab = run('page', 'no-such-tab/1'), noSlide = run('page', 'zz-test/9');
+  check('an unknown tab or page is refused, naming what there is', noTab.code === 1 && /zz-test/.test(noTab.err) && noSlide.code === 1 && /has 2/.test(noSlide.err), noTab.err + noSlide.err);
+  const onSlide = json('comment', 'zz-test/2', '1', 'prompt', 'Say this in fewer words');
+  const slideTodo = json('todo').data?.prompts?.find((c) => c.id === onSlide.data?.id);
+  check('a prompt on a slide is in the to-do list with its file and line', onSlide.code === 0 && !!slideTodo && slideTodo.where === 'src/tabs/zz-test/02-numbers.html:3' && /slide 2 of Test deck/.test(slideTodo.pageName),
+    onSlide.err + JSON.stringify(slideTodo));
+  if (onSlide.data?.id) fs.rmSync(path.join(COPY, 'docs', 'comments', onSlide.data.id + '.json'), { force: true });
 
   /* ----- comments ----- */
   console.log('\ncomment, todo, done');

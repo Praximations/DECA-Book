@@ -38,8 +38,9 @@ A DECA Business Operations Research written entry (2026–27 topic: customer loy
   the text beside it, `grow` takes the space left on the page, so a page fills itself. If such a photo gets very low, the page has too much text.
 - Sample data: the user asked for the research and figures to be made up so that the draft reads as a finished book. They are listed in
   `docs/sample-data.md` and must stay consistent with each other: change a number there and on every page that uses it. While `"sampleData": true`
-  is set in `book.config.json`, the footer and the charts say so and `npm run check` warns. Set it to `false` only when the numbers are the
-  team's real ones. The sources in the bibliography are real: never add one that has not been looked up.
+  is set in `book.config.json`, the charts say so and `npm run check` warns. Set it to `false` only when the numbers are the
+  team's real ones. The words beside the page number are their own setting, `"footer"` (any text, or empty for none; in the editor, click
+  them on a page or open Book details). The team may change or remove them; the page number itself always stays. The sources in the bibliography are real: never add one that has not been looked up.
 - Pictures still to add use `photo-placeholder.jpg`, `-wide` or `-tall`; the `alt` text says which photo belongs there. `npm run check` counts them,
   and any `[text in brackets]` or `00%`, by page.
 - Photos: the user has given permission to use Blis photos. Copy them from `/home/user/blis/assets/` into
@@ -105,11 +106,32 @@ A DECA Business Operations Research written entry (2026–27 topic: customer loy
   points and numbers as a chart, number row, steps, timeline or table). They plug into `studio.js` through `studio.on(...)` and
   `studio.addPanel(...)`; add a new panel the same way. `npm run test:book` must pass after a change to `scripts/book*.mjs`.
 
+## Tabs: the presentation and what else the team makes beside the book
+- The editor's strip at the top is `Book | Presentation | +`. A tab is a folder `src/tabs/<id>/`: `tab.json` (`name`, `shape`, `order`) and its
+  pages `01-name.html`, `02-…` in order. Shapes: `slide` (16:9, `class="page slide"`), `sheet` (8.5 × 11, `page sheet`), `wide`
+  (`page sheet wide`) and `square` (`page sheet square`). A tab's page is named `<id>/01-name.html` everywhere (the editor, comments,
+  `npm run book -- page presentation/3`); a name with a `/` is always a tab's page.
+- A tab is never part of the 20 pages: its pages are not `.body`, so they get no page number, footer or index tab, and `npm run check`
+  does not read them. Keep it that way: never give a tab's page the class `body`.
+- Tabs are content (`src/`), so they sync without the host's approval and need no claim. The Presentation tab was made from the book
+  (`deckFromBook()` in `scripts/tabs.mjs`: titles, number rows, charts and quotes copied word for word). Its figures are the sample data:
+  keep them the same as the book and `docs/sample-data.md`. Never put a number on a slide that the book does not have.
+- Slides build from the book's blocks; `src/styles/tabs.css` only resizes them for a screen (through the size tokens on `.page.slide`).
+  On a slide: `middle` / `foot` place the content, `accent` is a title card in the section's colour (`tone-*`).
+- How a slide moves in the film is a class, all optional: on the slide `cut-fade | cut-push | cut-zoom | cut-wipe | cut-morph | cut-none`
+  and `at-once`; on one of its own blocks `with-last` or `with-slide`. The editor's **Film** and **Appears** controls set exactly these.
+- Code: `scripts/tabs.mjs` (the one place that reads and writes tabs), `scripts/export-tab.mjs` (a tab's PDF, PowerPoint, film file and
+  pictures; `npm run tab -- <id> pdf`), `studio/tabs.js` (the strip, the + chooser, the film controls), and the tab parts of
+  `scripts/studio-server.mjs` (`tab` and `page` actions, `/present?tab=<id>`). `build.mjs` writes `dist/tab-<id>.html` beside `book.html`.
+
 ## Present mode (read `docs/PRESENT.md`)
 - The editor's **Present** button (`/present`) and `npm run present` (one offline file in `dist/`) show the real book as an
   animated presentation: a camera flies page to page, pages build, close-ups count numbers up and draw the charts.
 - It is `present/stage.js` + `present/stage.css`, added to the built book after `runtime.js` (`scripts/present.mjs`). The
   storyboard is worked out from each page's layout, so pages need no extra markup and nothing is written twice.
+- A tab plays in the same presenter as a film (`body[data-tab]` switches it on): one slide fills the screen, its parts build one
+  press at a time, and the cut between two slides is chosen from what they are (wipe into a title card, zoom out of one, fade into
+  a quote, morph when they share a label or chart, push otherwise). `npm run present -- <tab>` writes `dist/<name>-<Tab>-Film.html`.
 - Keep it that way: no content in `present/`, nothing invented (blanks stay blanks; zeros don't count up), and all movement
   goes through the stage's `animate()`/`tween()` so it stays on the one clock. New page components animate if they use the
   usual classes (`.value`, `figure.chart`, `.meter-fill`, `table`, `.timeline`…).

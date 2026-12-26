@@ -278,7 +278,7 @@ export function nameOf(el) {
   if (t === 'tr') return 'Table row';
   if (t === 'td' || t === 'th') return 'Table cell';
   if (t === 'thead' || t === 'tbody') return 'Table body';
-  const named = [['section-head', 'Section header'], ['running-head', 'Running head'], ['kpis', 'Number row'], ['kpi', 'Number box'], ['lede', 'Opening line'], ['ruled', 'Part'], ['sub-head', 'Small heading'], ['panel', 'Panel'], ['fig', 'Photo with caption'], ['big', 'Big number'], ['by', 'Source line'], ['loyalty', 'Loyalty card'], ['card', 'Card'], ['callout', 'Key insight'], ['stat', 'Big number'],
+  const named = [['footer-left', 'Footer'], ['section-head', 'Section header'], ['running-head', 'Running head'], ['kpis', 'Number row'], ['kpi', 'Number box'], ['lede', 'Opening line'], ['ruled', 'Part'], ['sub-head', 'Small heading'], ['panel', 'Panel'], ['fig', 'Photo with caption'], ['big', 'Big number'], ['by', 'Source line'], ['loyalty', 'Loyalty card'], ['card', 'Card'], ['callout', 'Key insight'], ['stat', 'Big number'],
     ['grid-2', 'Two columns'], ['grid-3', 'Three columns'], ['grid-4', 'Four columns'], ['col', 'Column'], ['row', 'Row'], ['half', 'Half page'], ['spread', 'Spread'],
     ['dash', 'Gold rule'], ['divider', 'Divider'], ['rule', 'Rule'], ['todo', 'Placeholder'], ['quote', 'Pull quote'], ['note', 'Handwritten note'],
     ['eyebrow', 'Label'], ['caption', 'Caption'], ['small', 'Small text'], ['value', 'Number'], ['label', 'Number label'], ['tag', 'Tag'], ['corner', 'Photo corner'],

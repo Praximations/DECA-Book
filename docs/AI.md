@@ -76,6 +76,32 @@ npm run book -- comment p07 4.0.1 plan "This figure needs the team's real survey
 Use the word `page` in place of the path for a note on the whole page. Notes show in the editor's Comments panel.
 `--by Name` signs it; without it the note carries your session's name.
 
+## Tabs: the presentation and other things beside the book
+
+The team keeps its presentation slides, hand-outs and posters in tabs. A tab is a folder, `src/tabs/<id>/`, with a `tab.json`
+(`name`, `shape`: `slide` 16:9, `sheet` 8.5 × 11, `wide` 11 × 8.5 or `square`) and its pages as `01-name.html`, `02-…`, in order.
+`npm run book -- map` lists the tabs after the book, and a tab's page is named `<tab>/<number>`:
+
+```bash
+npm run book -- page presentation/3
+```
+
+```bash
+npm run book -- comment presentation/3 1 prompt "Say this in fewer words"
+```
+
+- A tab's page is a `<section class="page slide">` (or `page sheet`, `page sheet wide`, `page sheet square`) built from the same blocks as the
+  book. It is not a body page: no `.section-head`, no page number, and none of the DECA limits apply. `npm run check` does not read it.
+- Slides have less room than a page: a title and one idea (a row of numbers, one chart, one quote, three steps). On a slide, `middle` or
+  `foot` places the content, and `accent` makes a title card in the section's colour (set the colour with a `tone-*` class, as in the book).
+- How a slide moves in the film is a class too, and all of them are optional: `cut-fade`, `cut-push`, `cut-zoom`, `cut-wipe`, `cut-morph` or
+  `cut-none` on the slide (how it arrives), `at-once` (no part-by-part build), and on one of the slide's own blocks `with-last` (appears with
+  the block before) or `with-slide` (already there). With none, the film chooses. `docs/PRESENT.md` has the details.
+- Figures and quotes on a slide come from the book and `docs/sample-data.md`. Never put a number on a slide that the book does not have.
+- Tabs are content: they sync without the host's approval, and no claim is needed for a tab's page. Pull first, and say in your sync
+  message which tab you changed. To add, move or remove a page by hand, keep the `01-`, `02-` numbering in order.
+- Downloads: `node scripts/export-tab.mjs <tab> pdf|pptx|film|images` (the editor's Download button does the same).
+
 ## Building a page
 
 `npm run book -- blocks` lists the building blocks (cards, tables, quotes, timelines…) with their HTML. Use those

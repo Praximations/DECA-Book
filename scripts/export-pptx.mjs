@@ -14,7 +14,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { DIST, openBook, config, mb } from './lib.mjs';
+import { DIST, openBook, config, mb, exportTab } from './lib.mjs';
+import { readTab, tabOutputBase } from './tabs.mjs';
 
 const require = createRequire(import.meta.url);
 const PptxGenJS = require('pptxgenjs');
@@ -27,7 +28,10 @@ fs.rmSync(ASSETS, { recursive: true, force: true });
 fs.mkdirSync(ASSETS, { recursive: true });
 const IN = (px) => px / 96;
 
-const { browser, page } = await openBook({ scale: SCALE });
+// A tab (DECA_TAB, set by export-tab.mjs) is exported at its own page size; the book at 8.5 x 11
+const TAB = exportTab() ? readTab(exportTab()) : null;
+const PAGE_W = TAB ? TAB.w : 8.5, PAGE_H = TAB ? TAB.h : 11;
+const { browser, page } = await openBook({ scale: SCALE, width: PAGE_W * 96 + 80 });
 
 await page.addStyleTag({ content: `
   html.pptx-capture, html.pptx-capture body, html.pptx-capture .page { background: transparent !important; box-shadow: none !important; }
@@ -368,9 +372,9 @@ for (const s of slides) {
 /* 4. Write the PowerPoint                                              */
 /* ------------------------------------------------------------------ */
 const pres = new PptxGenJS();
-pres.defineLayout({ name: 'LETTER_PORTRAIT', width: 8.5, height: 11 });
-pres.layout = 'LETTER_PORTRAIT';
-pres.title = `${cfg.projectTitle} — ${cfg.business}`;
+pres.defineLayout({ name: 'BOOK_PAGE', width: PAGE_W, height: PAGE_H });
+pres.layout = 'BOOK_PAGE';
+pres.title = TAB ? `${TAB.name} — ${cfg.business}` : `${cfg.projectTitle} — ${cfg.business}`;
 pres.author = cfg.participants.join(', ');
 pres.subject = cfg.event;
 const display = cfg.fonts[0].family, body = (cfg.fonts[1] || cfg.fonts[0]).family;
@@ -442,7 +446,7 @@ for (const s of slides) {
   }
 }
 
-const out = path.join(DIST, `${cfg.outputName || 'DECA-Book'}.pptx`);
+const out = path.join(DIST, `${TAB ? tabOutputBase(cfg, TAB) : cfg.outputName || 'DECA-Book'}.pptx`);
 await pres.writeFile({ fileName: out });
 const count = (t) => slides.reduce((n, s) => n + s.items.filter((i) => i.type === t).length, 0);
 console.log(`✓ PowerPoint written: ${path.relative(process.cwd(), out)} (${mb(fs.statSync(out).size)}, ${slides.length} slides: ` +

@@ -45,7 +45,7 @@ function pages() {
 const shortOf = (p) => (p.num ? 'p' + p.num : p.label === 'Title page' ? 'Title' : p.label === 'Table of contents' ? 'Contents' : 'Front');
 /** The page a use points at: a page file, or the cover's stylesheet (which counts as the title page). */
 function pageOfUse(use, list = pages()) {
-  if (use.startsWith('styles/')) return list.find((p) => p.label === 'Title page') || list[0] || null;
+  if (use.startsWith('styles/')) return list.find((p) => p.label === 'Title page') || (studio.tab ? null : list[0]) || null;   // the cover's photos belong to the book, not to a tab's first page
   return list.find((p) => p.file === use) || null;
 }
 const pagesOf = (img, list = pages()) => [...new Set(img.usedOn.map((u) => pageOfUse(u, list)).filter(Boolean))].sort((a, b) => list.indexOf(a) - list.indexOf(b));
@@ -269,7 +269,7 @@ function render(body) {
   root.append(tabs);
 
   if (tab === 'used') {
-    const title = pageList.find((p) => p.label === 'Title page') || pageList[0];
+    const title = pageList.find((p) => p.label === 'Title page') || (studio.tab ? null : pageList[0]);
     let any = false;
     for (const p of pageList) {
       const list = inUse.filter((i) => i.usedOn.includes(p.file) || (p === title && i.usedOn.every((u) => u.startsWith('styles/'))));
