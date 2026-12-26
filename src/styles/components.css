@@ -55,6 +55,7 @@
 /* Section header: eyebrow number + title */
 .section-head { display: flex; flex-direction: column; gap: 4px; }
 :where(.section-head) h1 { color: var(--accent); }
+.section-head.title-l h1 { font-size: var(--size-title-l); }
 .dress + .section-head h1 { max-width: 4.95in; text-wrap: balance; }   /* long titles wrap before the photo corner */
 .section-head .rule { width: 30px; height: 1px; background: var(--color-gold); margin-top: 7px; }
 

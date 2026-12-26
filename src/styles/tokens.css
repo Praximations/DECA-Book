@@ -57,6 +57,7 @@
   --font-hand:    "Caveat", cursive;                 /* notes   [font-hand]  */
 
   --size-title:   34pt;   /* section titles (I., II., ...) */
+  --size-title-l: 42pt;   /* a larger section title (.section-head.title-l) */
   --size-h2:      17pt;   /* subsection titles (A., B., ...) */
   --size-h3:      12pt;
   --size-body:    10pt;
