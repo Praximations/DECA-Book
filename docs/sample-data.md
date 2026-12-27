@@ -18,6 +18,12 @@ those follow by themselves.
 - Page 3 (Introduction) is the team's own text, and the facts about the company on pages 1 and 9 come from it.
 - The ten published sources in the bibliography are real, and so are the figures quoted from them on pages 1, 11, 14 and 15.
 
+## Section IV now uses text supplied by the team (not yet confirmed as real data)
+Pages 7 to 9 carry the text the team supplied: owner and employee interviews, the survey, observation (3 market days, 140 stopped, 63 bought,
+12 told how to reorder; 2 warehouse visits, 20 orders) and the competitor comparison. Customer interviews are left blank for the team.
+The survey rows below still match. The observation, interview, Net Promoter Score, contact details, reward and online record rows below are
+no longer in Section IV, but pages 1, 2, 10 to 12, 15, 17, 18 and 20 still use them: update those pages next.
+
 ## Research (pages 1, 7 to 9 and 20)
 | What | Value |
 |---|---|

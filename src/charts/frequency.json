@@ -1,0 +1,31 @@
+{
+  "type": "hbar",
+  "title": "How often customers buy",
+  "unit": "%",
+  "max": 33,
+  "labelWidth": 126,
+  "highlight": [
+    3,
+    4
+  ],
+  "labels": [
+    "Weekly (26)",
+    "2–3 times per month (39)",
+    "Monthly (58)",
+    "A few times per year (62)",
+    "First-time customer (29)"
+  ],
+  "series": [
+    {
+      "name": "Share",
+      "values": [
+        12.1,
+        18.2,
+        27.1,
+        29.0,
+        13.6
+      ]
+    }
+  ],
+  "caption": "Customers in parentheses, n = 214."
+}

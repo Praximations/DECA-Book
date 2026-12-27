@@ -1,15 +1,15 @@
 {
   "type": "hbar",
-  "title": "What keeps customers from buying more often",
+  "title": "Barriers to buying more often",
   "unit": "%",
   "max": 38,
-  "labelWidth": 206,
+  "labelWidth": 126,
   "highlight": [
     0,
     1
   ],
   "labels": [
-    "Unsure when or where Blis is available",
+    "Unsure when or where",
     "Forgot to reorder or visit",
     "Pricing",
     "Product availability",
@@ -27,5 +27,5 @@
       ]
     }
   ],
-  "caption": "Survey question 7, one answer each, n = 214."
+  "caption": "One answer each, n = 214."
 }

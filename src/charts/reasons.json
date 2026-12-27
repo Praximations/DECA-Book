@@ -3,7 +3,7 @@
   "title": "Why customers come back",
   "unit": "%",
   "max": 80,
-  "labelWidth": 168,
+  "labelWidth": 126,
   "highlight": [
     0,
     1
@@ -27,5 +27,5 @@
       ]
     }
   ],
-  "caption": "Survey question 5, two answers each, n = 214."
+  "caption": "Two answers each, n = 214."
 }
