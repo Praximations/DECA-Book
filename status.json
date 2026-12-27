@@ -1,0 +1,212 @@
+{
+ "v": 1,
+ "online": true,
+ "link": "https://select-triple-incidents-clarity.trycloudflare.com",
+ "branch": "main",
+ "people": [
+  {
+   "name": "ari",
+   "page": "p07-findings.html"
+  }
+ ],
+ "claims": [],
+ "branches": {
+  "claude/ecstatic-maxwell-s4y4x1": {
+   "sha": "37bb8d668fc55e1113829b11a8be42cab0e5a6d3",
+   "state": "merged",
+   "at": "2026-12-26T21:26:59.367Z",
+   "name": "claude/ecstatic-maxwell-s4y4x1",
+   "files": [
+    "CLAUDE.md",
+    "README.md",
+    "docs/AI.md",
+    "docs/GUIDE.md",
+    "docs/PRESENT.md",
+    "docs/sample-data.md",
+    "package.json",
+    "present/stage.css",
+    "present/stage.js",
+    "scripts/book-data.mjs",
+    "scripts/book-test.mjs",
+    "scripts/book.mjs",
+    "scripts/build.mjs",
+    "scripts/check.mjs",
+    "scripts/export-pptx.mjs",
+    "scripts/export-tab.mjs",
+    "scripts/lib.mjs",
+    "scripts/live-test.mjs",
+    "scripts/present.mjs",
+    "scripts/studio-server.mjs",
+    "scripts/tabs.mjs",
+    "src/js/runtime.js",
+    "src/styles/tabs.css",
+    "src/tabs/presentation/01-title.html",
+    "src/tabs/presentation/02-executive-summary.html",
+    "src/tabs/presentation/03-what-we-found.html",
+    "src/tabs/presentation/04-know-our-customers.html",
+    "src/tabs/presentation/05-introduction.html",
+    "src/tabs/presentation/06-research-methods-used-in-the.html",
+    "src/tabs/presentation/07-chart-survey-age.html",
+    "src/tabs/presentation/08-b-process-used-to-conduct-th.html",
+    "src/tabs/presentation/09-b-process-used-to-conduct-th-2.html",
+    "src/tabs/presentation/10-findings-and-conclusions-of-.html",
+    "src/tabs/presentation/11-chart-barriers.html",
+    "src/tabs/presentation/12-quote.html",
+    "src/tabs/presentation/13-chart-reasons.html",
+    "src/tabs/presentation/14-quote-2.html",
+    "src/tabs/presentation/15-proposed-strategic-plan.html",
+    "src/tabs/presentation/16-quote-3.html",
+    "src/tabs/presentation/17-proposed-strategic-plan-numb.html",
+    "src/tabs/presentation/18-card.html",
+    "src/tabs/presentation/19-quote-4.html",
+    "src/tabs/presentation/20-chart-repeat-target.html",
+    "src/tabs/presentation/21-proposed-budget.html",
+    "src/tabs/presentation/22-chart-budget-payback.html",
+    "src/tabs/presentation/tab.json",
+    "studio/index.html",
+    "studio/library.js",
+    "studio/live.js",
+    "studio/notes.js",
+    "studio/photos.js",
+    "studio/studio.css",
+    "studio/studio.js",
+    "studio/tabs.js",
+    "studio/team.html"
+   ],
+   "subject": "Tabs beside the book, and a film mode for slides",
+   "claimsRefused": []
+  },
+  "live/yuvanshandalingam": {
+   "sha": "5e40cd172ebac394714d9c269ed8b52a6c214a15",
+   "state": "noop",
+   "at": "2026-12-27T00:14:45.470Z",
+   "name": "live/yuvanshandalingam",
+   "files": [],
+   "subject": "Finished with p07-findings, p08-findings-2, p09-conclusions",
+   "claimsRefused": []
+  }
+ },
+ "activity": [
+  {
+   "at": "2026-12-26T22:59:59.558Z",
+   "kind": "claim",
+   "who": "live/yuvanshandalingam",
+   "text": "is working on p08-findings-2"
+  },
+  {
+   "at": "2026-12-26T23:01:35.313Z",
+   "kind": "merge",
+   "who": "live/yuvanshandalingam",
+   "text": "Merge remote-tracking branch 'origin/main' into live/yuvanshandalingam (barriers.json, reasons.json, p07-findings, p08-findings-2 and 1 more)",
+   "files": [
+    "src/charts/barriers.json",
+    "src/charts/reasons.json",
+    "src/pages/p07-findings.html",
+    "src/pages/p08-findings-2.html",
+    "src/tabs/presentation/11-chart-barriers.html"
+   ]
+  },
+  {
+   "at": "2026-12-26T23:01:51.808Z",
+   "kind": "claim",
+   "who": "live/yuvanshandalingam",
+   "text": "released p07-findings"
+  },
+  {
+   "at": "2026-12-26T23:01:51.808Z",
+   "kind": "claim",
+   "who": "live/yuvanshandalingam",
+   "text": "released p08-findings-2"
+  },
+  {
+   "at": "2026-12-26T23:02:35.587Z",
+   "kind": "save",
+   "who": "Yuvi",
+   "text": "edited text on page 5",
+   "files": [
+    "src/pages/p05-research-methods-2.html"
+   ]
+  },
+  {
+   "at": "2026-12-26T23:02:50.992Z",
+   "kind": "save",
+   "who": "Yuvi",
+   "text": "edited text on page 5",
+   "files": [
+    "src/pages/p05-research-methods-2.html"
+   ]
+  },
+  {
+   "at": "2026-12-26T23:04:09.806Z",
+   "kind": "save",
+   "who": "Yuvi",
+   "text": "deleted element on page 7",
+   "files": [
+    "src/pages/p07-findings.html"
+   ]
+  },
+  {
+   "at": "2026-12-26T23:57:16.651Z",
+   "kind": "save",
+   "who": "Host",
+   "text": "edited Blis-Farms-DECA-Book-compact.pdf on the host computer",
+   "files": [
+    "exports/Blis-Farms-DECA-Book-compact.pdf"
+   ]
+  },
+  {
+   "at": "2026-12-27T00:11:21.239Z",
+   "kind": "claim",
+   "who": "live/yuvanshandalingam",
+   "text": "is working on p07-findings"
+  },
+  {
+   "at": "2026-12-27T00:11:21.239Z",
+   "kind": "claim",
+   "who": "live/yuvanshandalingam",
+   "text": "is working on p08-findings-2"
+  },
+  {
+   "at": "2026-12-27T00:11:21.239Z",
+   "kind": "claim",
+   "who": "live/yuvanshandalingam",
+   "text": "is working on p09-conclusions"
+  },
+  {
+   "at": "2026-12-27T00:14:28.801Z",
+   "kind": "merge",
+   "who": "live/yuvanshandalingam",
+   "text": "Merge remote-tracking branch 'origin/main' into live/yuvanshandalingam (sample-data.md, barriers.json, frequency.json, reasons.json and 4 more)",
+   "files": [
+    "docs/sample-data.md",
+    "src/charts/barriers.json",
+    "src/charts/frequency.json",
+    "src/charts/reasons.json",
+    "src/pages/p07-findings.html",
+    "src/pages/p08-findings-2.html",
+    "src/pages/p09-conclusions.html",
+    "src/tabs/presentation/11-chart-barriers.html"
+   ]
+  },
+  {
+   "at": "2026-12-27T00:14:45.385Z",
+   "kind": "claim",
+   "who": "live/yuvanshandalingam",
+   "text": "released p07-findings"
+  },
+  {
+   "at": "2026-12-27T00:14:45.385Z",
+   "kind": "claim",
+   "who": "live/yuvanshandalingam",
+   "text": "released p08-findings-2"
+  },
+  {
+   "at": "2026-12-27T00:14:45.385Z",
+   "kind": "claim",
+   "who": "live/yuvanshandalingam",
+   "text": "released p09-conclusions"
+  }
+ ],
+ "head": "91047cf780ddc5df228d957bb65dc1c0583c7674",
+ "updated": "2026-12-27T02:36:11.776Z"
+}
